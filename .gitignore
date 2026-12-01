@@ -1,0 +1,10 @@
+# OS
+.DS_Store
+
+# Local agent settings and secrets (never commit)
+.claude/settings.local.json
+.env
+.env.*
+
+# Local drafts (research before it moves to a research/* branch)
+.scratch/
