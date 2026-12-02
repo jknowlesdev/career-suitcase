@@ -2,7 +2,8 @@
 .DS_Store
 
 # Local agent settings and secrets (never commit)
-.claude/settings.local.json
+*.local
+*.local.*
 .env
 .env.*
 
