@@ -6,5 +6,5 @@
 .env
 .env.*
 
-# Local drafts (research before it moves to a research/* branch)
+# Local temporary files and drafts (see AGENTS.md)
 .scratch/
