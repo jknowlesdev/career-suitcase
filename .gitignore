@@ -9,3 +9,6 @@
 
 # Local temporary files and drafts (see AGENTS.md)
 .scratch/
+
+# Claude Code agent worktrees (temporary checkouts)
+.claude/worktrees/
