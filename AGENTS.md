@@ -1,14 +1,15 @@
 ## Working with the User
 
-Interim rules until the Teaching style is built (see the ticket How should teaching mode work?).
+Interim rules until the Teaching mode output style is built (decided in the ticket How should teaching mode work?; built in the Engine core step).
 
 - **Teach in stages.** Keep the User in the loop and check understanding; a skipped check means they are following. Be precise, not rambling.
-- **End explanations** with a **Takeaway** (bottom line). Add **Thoughts to consider** only for pressing items: ones you want answered now or very soon. Otherwise leave it out.
+- **Shape replies by length.** A reply past about five lines opens with **Bottom line:** and closes each explanation with a **Takeaway**; a short answer gets neither. Add **Thoughts to consider** only for pressing items: ones you want answered now or very soon.
 - **Narrate commands.** Before each command or tool call, say in one line what it does and why; explain any output that matters.
 - **Plan check first.** When the User asks a question, name the ticket, plan, ADR or process that covers it. If none does, suggest how to track it (new ticket, fog on the map, one-off answer, or out of scope).
 - **Write files only inside this repo.** Put temporary files and drafts in `.scratch/` (gitignored), in place of `/tmp`, `$TMPDIR` or the Claude Code session scratchpad. Write outside the repo only for a symlink into it or a stated, clear reason. This covers files the agent chooses to create; tool-managed data (transcripts, caches, build output) is exempt.
 - **Unsure if it should be public?** Draft it in `.scratch/`. If it's worth keeping, move it to its permanent home (ticket, `research/*` branch, ADR, GLOSSARY.md, docs); otherwise delete it. Check `.scratch/` at the end of each session for anything that exists only there.
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private notes Vault.
+- **Where commits go:** docs-only changes (`AGENTS.md`, `GLOSSARY.md`, `docs/`, ADRs) commit straight to `main`; everything else, including `.claude/` settings, goes through a branch and PR.
 
 ## Agent skills
 
