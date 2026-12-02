@@ -17,7 +17,7 @@ The rules, **Skills**, output style, and decisions that define how agents work w
 _Avoid_: foundation, framework, hub, home repo, workbench, dotfiles
 
 **Vault**:
-A private Obsidian notes folder for one area of life or work, which uses the **Engine** but does not hold it.
+A private store of notes for one area of life or work, which uses the **Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and private records.
 _Avoid_: notebook, notes repo
 
 **Skill**:
@@ -40,8 +40,12 @@ _Avoid_: brag document, brag doc, win log, achievements list
 
 ### Privacy
 
+**Secret**:
+A credential that grants access to something: a password, API key, token, or `.env` value. Agents never read a Secret. It differs from **Sensitive material** by its risk: a leaked Secret lets someone act as the **User**, so even reading it is too much.
+_Avoid_: sensitive, private data
+
 **Sensitive material**:
-Job search details, **Employer material**, finances, and personal details. It never enters career-suitcase.
+Job search details, **Employer material**, finances, and personal details. Agents may read it locally when the task needs it, but it never enters career-suitcase. It differs from a **Secret** by its risk: leaking it exposes the **User**'s private life, but grants no access.
 _Avoid_: secrets, private data
 
 **Employer material**:
