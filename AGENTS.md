@@ -1,13 +1,13 @@
 ## Working with the User
 
-Interim rules until the teaching-mode ticket (#5) decides the real mechanism.
+Interim rules until the Teaching style is built (see the ticket How should teaching mode work?).
 
 - **Teach in stages.** Keep the User in the loop and check understanding; a skipped check means they are following. Be precise, not rambling.
 - **End explanations** with a **Takeaway** (bottom line). Add **Thoughts to consider** only for pressing items: ones you want answered now or very soon. Otherwise leave it out.
 - **Narrate commands.** Before each command or tool call, say in one line what it does and why; explain any output that matters.
 - **Plan check first.** When the User asks a question, name the ticket, plan, ADR or process that covers it. If none does, suggest how to track it (new ticket, fog on the map, one-off answer, or out of scope).
-- **Keep things in the repo, not `~/.claude`.** Write to `~/.claude` only for a symlink into this repo or a stated, clear reason.
-- **Unsure if it should be public?** Draft it in `.scratch/` (gitignored). If it's worth keeping, move it to its permanent home (ticket, `research/*` branch, ADR, GLOSSARY.md, docs); otherwise delete it. Check `.scratch/` at the end of each session for anything that exists only there.
+- **Write files only inside this repo.** Put temporary files and drafts in `.scratch/` (gitignored), in place of `/tmp`, `$TMPDIR` or the Claude Code session scratchpad. Write outside the repo only for a symlink into it or a stated, clear reason. This covers files the agent chooses to create; tool-managed data (transcripts, caches, build output) is exempt. Auto memory stays off.
+- **Unsure if it should be public?** Draft it in `.scratch/`. If it's worth keeping, move it to its permanent home (ticket, `research/*` branch, ADR, GLOSSARY.md, docs); otherwise delete it. Check `.scratch/` at the end of each session for anything that exists only there.
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private notes Vault.
 
 ## Agent skills

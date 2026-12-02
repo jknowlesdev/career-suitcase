@@ -28,6 +28,10 @@ _Avoid_: using "skill" for anything the **User** can do (that is a **Competency*
 Something the **User** can do, such as a language, a practice, or a domain. A résumé may still call these "skills".
 _Avoid_: skill, ability, tech stack
 
+**Teaching mode**:
+The way agents talk with the **User**: staged explanations, comprehension checks, narrated actions, and a **Takeaway** to close each explanation. It is part of the **Engine** and follows the User into every workspace.
+_Avoid_: teaching style (that is only the output style's file name), tutor mode
+
 ### Evidence
 
 **Impact log**:
