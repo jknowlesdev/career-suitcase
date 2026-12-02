@@ -25,7 +25,7 @@ An agent skill: a packaged set of instructions an agent loads to do one kind of 
 _Avoid_: using "skill" for anything the **User** can do (that is a **Competency**)
 
 **Competency**:
-Something the **User** can do, such as a language, a practice, or a domain. A résumé may still call these "skills".
+Something the **User** can do, such as a language, a practice, or a domain. A resume may still call these "skills".
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
@@ -37,6 +37,10 @@ _Avoid_: teaching style (that is only the output style's file name), tutor mode
 **Impact log**:
 A running record of the **User**'s outcomes and the evidence behind each one.
 _Avoid_: brag document, brag doc, win log, achievements list
+
+**Fact bank**:
+The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval.
+_Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry)
 
 ### Privacy
 

@@ -4,6 +4,7 @@ Interim rules until the Teaching mode output style is built (decided in the tick
 
 - **Teach in stages.** Keep the User in the loop and check understanding; a skipped check means they are following. Be precise, not rambling.
 - **Shape replies by length.** A reply past about five lines opens with **Bottom line:** and closes each explanation with a **Takeaway**; a short answer gets neither. Add **Thoughts to consider** only for pressing items: ones you want answered now or very soon.
+- **House style.** Write US English, and write *resume* without accents. A prose linter enforces this once built (ticket: Which record kinds does the private store have, and how do they link?).
 - **Narrate commands.** Before each command or tool call, say in one line what it does and why; explain any output that matters.
 - **Plan check first.** When the User asks a question, name the ticket, plan, ADR or process that covers it. If none does, suggest how to track it (new ticket, fog on the map, one-off answer, or out of scope).
 - **Write files only inside this repo.** Put temporary files and drafts in `.scratch/` (gitignored), in place of `/tmp`, `$TMPDIR` or the Claude Code session scratchpad. Write outside the repo only for a symlink into it or a stated, clear reason. This covers files the agent chooses to create; tool-managed data (transcripts, caches, build output) is exempt.
