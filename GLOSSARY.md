@@ -48,6 +48,10 @@ _Avoid_: sensitive, private data
 Job search details, **Employer material**, finances, and personal details. Agents may read it locally when the task needs it, but it never enters career-suitcase. It differs from a **Secret** by its risk: leaking it exposes the **User**'s private life, but grants no access.
 _Avoid_: secrets, private data
 
+**Suitcase folder**:
+The per-machine folder, outside every repo, holding the private inputs career-suitcase needs on that machine, such as the **Sensitive material** denylist. It never enters a repo.
+_Avoid_: local config, `.suitcase` inside a repo
+
 **Employer material**:
 Anything that belongs to or comes from an employer. career-suitcase may be used inside an employer's workspace, but never holds anything from one.
 _Avoid_: work notes, company notes
