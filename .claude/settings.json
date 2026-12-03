@@ -5,77 +5,9 @@
     "pr": ""
   },
   "permissions": {
-    "allow": [
-      "Bash(gh issue view*)",
-      "Bash(gh issue list*)",
-      "Bash(gh issue status*)",
-      "Bash(gh pr view*)",
-      "Bash(gh pr list*)",
-      "Bash(gh pr diff*)",
-      "Bash(gh pr checks*)",
-      "Bash(gh pr status*)",
-      "Bash(gh label list*)",
-      "Bash(gh repo view*)",
-      "Bash(gh search *)",
-      "Bash(gh status*)",
-      "Bash(gh run view*)",
-      "Bash(gh run list*)",
-      "Bash(gh release view*)",
-      "Bash(gh release list*)"
-    ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(gh issue create *)",
-      "Bash(gh issue edit *)",
-      "Bash(gh issue comment *)",
-      "Bash(gh issue close *)",
-      "Bash(gh issue reopen *)",
-      "Bash(gh issue delete *)",
-      "Bash(gh api *)",
-      "Bash(gh issue transfer*)",
-      "Bash(gh issue pin*)",
-      "Bash(gh issue unpin*)",
-      "Bash(gh issue lock*)",
-      "Bash(gh issue unlock*)",
-      "Bash(gh issue develop*)",
-      "Bash(gh pr create*)",
-      "Bash(gh pr edit*)",
-      "Bash(gh pr comment*)",
-      "Bash(gh pr review*)",
-      "Bash(gh pr merge*)",
-      "Bash(gh pr close*)",
-      "Bash(gh pr reopen*)",
-      "Bash(gh pr ready*)",
-      "Bash(gh pr lock*)",
-      "Bash(gh pr unlock*)",
-      "Bash(gh pr update-branch*)",
-      "Bash(gh pr revert*)",
-      "Bash(gh label create*)",
-      "Bash(gh label edit*)",
-      "Bash(gh label delete*)",
-      "Bash(gh label clone*)",
-      "Bash(gh repo create*)",
-      "Bash(gh repo edit*)",
-      "Bash(gh repo delete*)",
-      "Bash(gh repo fork*)",
-      "Bash(gh repo rename*)",
-      "Bash(gh repo archive*)",
-      "Bash(gh repo unarchive*)",
-      "Bash(gh repo sync*)",
-      "Bash(gh release create*)",
-      "Bash(gh release edit*)",
-      "Bash(gh release delete*)",
-      "Bash(gh release upload*)",
-      "Bash(gh workflow run*)",
-      "Bash(gh workflow enable*)",
-      "Bash(gh workflow disable*)",
-      "Bash(gh run rerun*)",
-      "Bash(gh run cancel*)",
-      "Bash(gh run delete*)",
-      "Bash(gh secret set*)",
-      "Bash(gh secret delete*)",
-      "Bash(gh variable set*)",
-      "Bash(gh variable delete*)"
+      "Bash(git commit *)",
+      "Bash(git push *)"
     ],
     "deny": [
       "Bash(git push --force*)",
@@ -87,6 +19,19 @@
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Bash(gh auth token*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-commands.sh"
+          }
+        ]
+      }
     ]
   }
 }
