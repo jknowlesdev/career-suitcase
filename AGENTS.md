@@ -15,7 +15,7 @@ Interim rules until the Teaching mode output style is built (decided in the tick
 
 ## Subagents
 
-Pick each subagent's model and effort from this guide, using judgment for the job at hand. Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background. Wait for the User's OK when the pick is opus at `high` or above, any `xhigh` or `max`, or three or more agents at once, and add one line naming the best alternative and why it isn't the pick; otherwise go. The User may override any pick.
+Pick each subagent's model and effort from this guide, using judgment for the job at hand. Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background. Wait for the User's OK when the pick is opus at `high` or above, any `xhigh` or `max`, or three or more agents at once, and add one line naming the best alternative and why it isn't the pick; otherwise go. The User may override any pick. A subagent is any agent this session starts, forks included (a fork keeps this session's model and effort). Subagents don't start their own subagents above the announce-only tier: when a job needs one, they report back and the main session asks the User.
 
 | Job | Model | Effort |
 |---|---|---|
