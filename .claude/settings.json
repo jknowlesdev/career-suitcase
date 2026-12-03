@@ -21,14 +21,15 @@
       "Bash(gh run view*)",
       "Bash(gh run list*)",
       "Bash(gh release view*)",
-      "Bash(gh release list*)"
-    ],
-    "ask": [
-      "Bash(git push *)",
+      "Bash(gh release list*)",
       "Bash(gh issue create *)",
       "Bash(gh issue edit *)",
       "Bash(gh issue comment *)",
       "Bash(gh issue close *)",
+      "Bash(gh api --paginate repos/*/issues/*/sub_issues*)"
+    ],
+    "ask": [
+      "Bash(git push *)",
       "Bash(gh issue reopen *)",
       "Bash(gh issue delete *)",
       "Bash(gh api *)",
