@@ -13,6 +13,23 @@ Interim rules until the Teaching mode output style is built (decided in the tick
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private notes Vault.
 - **Where commits go:** docs-only changes (`AGENTS.md`, `GLOSSARY.md`, `docs/`, ADRs) commit straight to `main`; everything else, including `.claude/` settings, goes through a branch and PR.
 
+## Subagents
+
+Pick each subagent's model and effort from this guide, using judgment for the job at hand. Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background. Wait for the User's OK when the pick is opus at `high` or above, any `xhigh` or `max`, or three or more agents at once, and add one line naming the best alternative and why it isn't the pick; otherwise go. The User may override any pick.
+
+| Job | Model | Effort |
+|---|---|---|
+| Reading a web page | haiku | low |
+| Searching the codebase, docs lookups | sonnet | medium |
+| Wayfinder research tickets, `/research` | opus | xhigh |
+| Judging what is public-safe in the private store | opus | high |
+| `/code-review` reviewers | opus | high |
+| `/implement-spec` explorer, merger | sonnet | medium |
+| `/implement-spec` implementer | sonnet (opus for hard tickets) | high |
+| Bulk mechanical edits | haiku | low |
+
+After a subagent reports, judge its result. If it is thin, says what it could not check, or contradicts itself, tell the User in one line what is missing and what rerun you would suggest (one level higher; `max` only this way); never rerun without the User's OK.
+
 ## Agent skills
 
 ### Issue tracker
