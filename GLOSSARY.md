@@ -46,6 +46,20 @@ _Avoid_: brag document, brag doc, win log, achievements list
 The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval.
 _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry)
 
+### Records
+
+**Record**:
+One file of the **User**'s private data, of a kind career-suitcase defines, that career-suitcase can check. Each record names its own kind, carries a status, and keeps a dated history.
+_Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**)
+
+**Record folder**:
+A folder of the **private store** whose files are all **Records**.
+_Avoid_: schema folder, checked area
+
+**Plain folder**:
+A folder of the **User**'s notes with a stated purpose but no defined kinds, which career-suitcase never checks. A plain folder's files become **Records** only once their kind is defined.
+_Avoid_: loose notes, unsorted, inbox
+
 ### Focus
 
 **Profile**:
