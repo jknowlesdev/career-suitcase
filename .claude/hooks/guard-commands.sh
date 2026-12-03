@@ -1,0 +1,96 @@
+#!/bin/bash
+# PreToolUse hook for Bash. Interim, until the guard checker is built
+# (ticket: What guards protect the public repo?).
+#   block (exit 2): destructive git commands
+#   ask (dialog):   every git commit and git push, and hard-to-undo gh writes
+#   no output:      everything else, left to settings.json
+# Each part of a chained command (&&, ||, ;, |, newline) is checked on its own,
+# and options before the subcommand (git -C <path>, gh -R <repo>) are skipped.
+
+COMMAND=$(jq -r '.tool_input.command // empty')
+
+ASK_REASON=""
+
+block() {
+  echo "BLOCKED: '$1' is destructive. The User has prevented agents from running it." >&2
+  exit 2
+}
+
+ask() {
+  [ -z "$ASK_REASON" ] && ASK_REASON="$1"
+}
+
+check_git() {
+  # $@: words after "git"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -C|-c|--git-dir|--work-tree|--namespace) shift 2 ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  local sub="$1"; shift
+  local args=" $* "
+  case "$sub" in
+    push)
+      case "$args" in
+        *" --force"*|*" -f "*|*" --mirror "*) block "git push $*" ;;
+      esac
+      ask "git push: the User approves every push" ;;
+    commit)  ask "git commit: the User reviews each commit message" ;;
+    reset)   [[ "$args" == *" --hard"* ]] && block "git reset $*" ;;
+    clean)   [[ "$args" =~ \ (-[a-zA-Z]*f[a-zA-Z]*|--force)\  ]] && block "git clean $*" ;;
+    branch)  [[ "$args" =~ \ (-D|-[a-zA-Z]*D[a-zA-Z]*)\  ]] && block "git branch $*" ;;
+    checkout|restore) [[ "$args" == *" . "* ]] && block "git $sub $*" ;;
+  esac
+}
+
+check_gh() {
+  # $@: words after "gh"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -R|--repo|--hostname) shift 2 ;;
+      -*) shift ;;
+      *) break ;;
+    esac
+  done
+  local group="$1" action="$2"
+  [ $# -gt 0 ] && shift; [ $# -gt 0 ] && shift
+  local args=" $* "
+  case "$group" in
+    pr)       [[ "$action" =~ ^(merge|close|lock|unlock|revert)$ ]] && ask "gh pr $action: hard to undo" ;;
+    issue)    [[ "$action" =~ ^(delete|transfer|lock|unlock|pin|unpin)$ ]] && ask "gh issue $action: hard to undo" ;;
+    repo)     [[ "$action" =~ ^(view|list|clone)$ ]] || ask "gh repo $action: changes a repo" ;;
+    label)    [[ "$action" =~ ^(list)$ ]] || ask "gh label $action: changes labels" ;;
+    release)  [[ "$action" =~ ^(view|list|download)$ ]] || ask "gh release $action: changes a release" ;;
+    secret|variable) [[ "$action" =~ ^(list|get)$ ]] || ask "gh $group $action: changes repo settings" ;;
+    workflow) [[ "$action" =~ ^(view|list)$ ]] || ask "gh workflow $action: runs or changes a workflow" ;;
+    run)      [[ "$action" =~ ^(view|list|watch|download)$ ]] || ask "gh run $action: changes a run" ;;
+    api)
+      # api has no action word: $action is the endpoint, $args the rest
+      local all=" $action $* "
+      if [[ "$all" =~ \ (-X|--method)[\ =]*([A-Za-z]+) ]] && [ "$(printf '%s' "${BASH_REMATCH[2]}" | tr a-z A-Z)" != "GET" ]; then
+        ask "gh api ${BASH_REMATCH[2]}: writes to GitHub"
+      elif [[ "$all" =~ \ (-f|-F|--field|--raw-field|--input)[\ =] ]] && ! [[ "$all" =~ \ (-X|--method)[\ =]*[Gg][Ee][Tt] ]]; then
+        ask "gh api with fields: writes to GitHub"
+      fi ;;
+  esac
+}
+
+while IFS= read -r part; do
+  read -ra words <<< "$part"
+  # skip leading VAR=value assignments and wrappers
+  while [ ${#words[@]} -gt 0 ] && [[ "${words[0]}" =~ ^[A-Za-z_][A-Za-z0-9_]*=|^(env|command|time|nohup)$ ]]; do
+    words=("${words[@]:1}")
+  done
+  [ ${#words[@]} -eq 0 ] && continue
+  case "$(basename -- "${words[0]}")" in
+    git) check_git "${words[@]:1}" ;;
+    gh)  check_gh "${words[@]:1}" ;;
+  esac
+done < <(printf '%s\n' "$COMMAND" | perl -pe 's/(&&|\|\||;|\|)/\n/g')
+
+if [ -n "$ASK_REASON" ]; then
+  jq -n --arg r "$ASK_REASON" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}'
+fi
+exit 0
