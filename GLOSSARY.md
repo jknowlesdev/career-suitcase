@@ -46,6 +46,20 @@ _Avoid_: brag document, brag doc, win log, achievements list
 The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval.
 _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry)
 
+### Session memory
+
+**Journal**:
+The **User**'s private record of working sessions, one **Session log** each, kept in the **private store**.
+_Avoid_: tracker, diary, memory, Memcrate
+
+**Session log**:
+A private, condensed record of one working session, written when the **User** asks.
+_Avoid_: journal entry, session note, transcript
+
+**Profile**:
+A short private page of what agents should know about the **User** right now: focus, priorities, deadlines, and a few private facts. How the User works belongs to the **Engine**; claims about the User belong to the **Fact bank**.
+_Avoid_: Context page, Current State, about me
+
 ### Privacy
 
 **Secret**:
