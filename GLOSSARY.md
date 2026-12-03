@@ -54,7 +54,7 @@ _Avoid_: tracker, diary, memory, Memcrate
 
 **Session log**:
 One entry in the **Journal**: a condensed record of one working session, written into the Journal when the **User** asks.
-_Avoid_: journal entry, session note, transcript
+_Avoid_: journal log, journal entry, session note, transcript
 
 **Profile**:
 A short private page of what agents should know about the **User** right now: focus, priorities, deadlines, and a few private facts. How the User works belongs to the **Engine**; claims about the User belong to the **Fact bank**.
