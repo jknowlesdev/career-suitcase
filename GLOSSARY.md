@@ -53,7 +53,7 @@ The **User**'s private record of working sessions, one **Session log** each, kep
 _Avoid_: tracker, diary, memory, Memcrate
 
 **Session log**:
-A private, condensed record of one working session, written when the **User** asks.
+One entry in the **Journal**: a condensed record of one working session, written into the Journal when the **User** asks.
 _Avoid_: journal entry, session note, transcript
 
 **Profile**:
