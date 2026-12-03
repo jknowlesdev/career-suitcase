@@ -17,8 +17,12 @@ The rules, **Skills**, output style, and decisions that define how agents work w
 _Avoid_: foundation, framework, hub, home repo, workbench, dotfiles
 
 **Vault**:
-A private store of notes for one area of life or work, which uses the **Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and private records.
+A private folder of notes for one area of life or work, which uses the **Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
 _Avoid_: notebook, notes repo
+
+**Private store**:
+Wherever the **User**'s private records live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its records follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**.
+_Avoid_: private repo, data store, database, using "Vault" when the form doesn't matter
 
 **Skill**:
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
