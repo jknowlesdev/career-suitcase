@@ -18,6 +18,10 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
+## Private work
+
+GitHub is public. A ticket, map or comment that would hold **Sensitive material**, or that concerns a **Record** in the private store, is private work: never file it here. Use the tracker that the private store's own `docs/agents/issue-tracker.md` describes, finding the private store through `git config --get career-suitcase.privateStore`. If the key is unset or `none`, stop and tell the User. When it is unclear whether work is private, ask the User before writing anything. Decided in [Does the private store need its career-suitcase plumbing, and is the notes Vault set up for the skills?](https://github.com/jknowlesdev/career-suitcase/issues/28).
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_

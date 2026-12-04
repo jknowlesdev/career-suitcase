@@ -21,8 +21,8 @@ A private folder of notes for one area of life or work, which uses the **Engine*
 _Avoid_: notebook, notes repo
 
 **Private store**:
-Wherever the **User**'s private records live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its records follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**.
-_Avoid_: private repo, data store, database, using "Vault" when the form doesn't matter
+Wherever the **User**'s private records live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its records follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
+_Avoid_: private repo, data store, database, using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
 
 **Skill**:
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
@@ -79,10 +79,6 @@ _Avoid_: secrets, private data
 **Exposure**:
 Whether a folder's contents may be seen by anyone (**public**) or only by the **User** and their agents (**private**). It decides where **Sensitive material** must be kept out.
 _Avoid_: visibility, access level
-
-**career-suitcase user config**:
-The per-machine folder, outside every repo, holding the **User**'s private lists that career-suitcase needs on that machine, such as the blocked terms. It never enters a repo.
-_Avoid_: Suitcase folder, Suitcase config, configuration, local config, `.suitcase`
 
 **Employer material**:
 Anything that belongs to or comes from an employer. career-suitcase may be used in an employer's folders, but never holds anything from one.
