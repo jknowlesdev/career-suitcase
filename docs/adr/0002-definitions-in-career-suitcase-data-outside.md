@@ -11,7 +11,7 @@ The User's private records (the **Fact bank**, private **Impact log** entries, a
 ## Consequences
 
 - Anyone reading the public repo sees schemas for data that isn't there; that is deliberate.
-- Where the private store lives and how agents reach it is decided in [What is the minimum the notes Vault must keep?](https://github.com/jknowlesdev/career-suitcase/issues/10).
+- Where the private store lives and how agents reach it is decided in [Where does private material live, and how do agents reach it?](https://github.com/jknowlesdev/career-suitcase/issues/10).
 
 ## Amendment, 2026-12-03
 
