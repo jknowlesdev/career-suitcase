@@ -40,17 +40,21 @@ _Avoid_: teaching style (that is only the output style's file name), tutor mode
 
 **Impact log**:
 A running record of the **User**'s outcomes and the evidence behind each one.
-_Avoid_: brag document, brag doc, win log, achievements list
+_Avoid_: brag document, brag doc, win log, achievements list, log (alone: in code, a log is program output)
 
 **Fact bank**:
-The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval.
-_Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry)
+The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others (resumes, applications, interviews, profiles, the portfolio) draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval. "Fact" alone always means one of its entries.
+_Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry), fact for anything not about the User (that is a finding)
 
 ### Records
 
 **Record**:
 One file of the **User**'s private data, of a kind career-suitcase defines, that career-suitcase can check. Each record names its own kind, carries a status, and keeps a dated history.
 _Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**)
+
+**Record kind**:
+A sort of **Record** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a record of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a record kind.
+_Avoid_: type, record type, schema (a schema defines a record kind; it is not the kind)
 
 **Record folder**:
 A folder of the **private store** whose files are all **Records**.
@@ -59,6 +63,20 @@ _Avoid_: schema folder, checked area
 **Plain folder**:
 A folder of the **User**'s notes with a stated purpose but no defined kinds, which career-suitcase never checks. A plain folder's files become **Records** only once their kind is defined.
 _Avoid_: loose notes, unsorted, inbox
+
+### Job search
+
+**Job search**:
+The **User**'s process of finding, judging and pursuing roles, from first sight of a role to its close.
+_Avoid_: job hunt, role search
+
+**Job opportunity**:
+One possible role at one company that the **User** has looked at, followed from first sight to its close, whether or not they applied. "Opportunity" alone is its short form. A role skipped at first look is still a Job opportunity, closed as skipped.
+_Avoid_: application (a Job opportunity may never be applied to; software is an "app"), job, lead (a recruiter lead is a Job opportunity that started with a recruiter)
+
+**Fit criteria**:
+What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
+_Avoid_: fit bar (its old name), anti-goals (one part of it), preferences
 
 ### Focus
 
