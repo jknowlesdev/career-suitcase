@@ -29,7 +29,7 @@ An agent skill: a packaged set of instructions an agent loads to do one kind of 
 _Avoid_: using "skill" for anything the **User** can do (that is a **Competency**)
 
 **Competency**:
-Something the **User** can do, such as a language, a practice, or a domain. A resume may still call these "skills".
+Something the **User** can do or show: a language, a practice, a domain, or a behavior such as ownership or handling disagreement. Interview questions probe these, behaviors most of all. A resume may still call the non-behavior ones "skills".
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
@@ -77,6 +77,20 @@ _Avoid_: application (a Job opportunity may never be applied to; software is an 
 **Fit criteria**:
 What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
 _Avoid_: fit bar (its old name), anti-goals (one part of it), preferences
+
+#### Answers
+
+**Career question**:
+A question that recurs across applications and interviews, such as "why us" or "tell me about a hard bug": how it is worded, what it tests, which **Competencies** it probes, and what a good answer draws on. "Question" alone is its short form among answers.
+_Avoid_: question type ("type" belongs to nothing here; see **Record kind**), question template (its old name, which also held fixed wording)
+
+**Career story**:
+One real event from the **User**'s past, told as situation, task, action, result and lesson, with every claim backed by the **Fact bank** and tagged with the few **Competencies** it shows. "Story" alone is its short form among answers.
+_Avoid_: user story, job story (both mean other things in software), example
+
+**Career answer**:
+The **User**'s answer to a **Career question**, built from **Career stories** and facts. It is either reusable, kept for any opportunity, or tailored to one **Job opportunity**, often starting from a reusable one. "Answer" alone is its short form among answers.
+_Avoid_: talk track, spoken answer, tailored answer (each is a Career answer), response
 
 ### Focus
 
