@@ -9,7 +9,7 @@ The **private store** (today the notes Vault) is a local folder of plain Markdow
 - **A database.** Rejected in career-suitcase ADR 0002.
 - **Encrypting files one by one** (age, git-crypt). Rejected: it breaks Obsidian editing and plain file reads by agents, and puts a key, a Secret, in the agent's path. git-crypt also leaves file names and commit messages visible.
 - **One-way awareness as a hard rule** (career-suitcase may read the private store, never the reverse). Dropped: leaks happen at commit and push, so that is where the guard enforces; forbidding local reads protects nothing.
-- **Rules for the private store in its own `AGENTS.md`.** Rejected: sessions start in career-suitcase, and Claude Code loads another folder's `CLAUDE.md` only when that folder is added with `--add-dir` and `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set. The rules live in the Engine instead.
+- **Rules for the private store in its own `AGENTS.md`.** Rejected: sessions start in career-suitcase, and Claude Code loads another folder's `CLAUDE.md` only when that folder is added with `--add-dir` and `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` is set. The rules live in the Steering Engine instead.
 
 ## Consequences
 

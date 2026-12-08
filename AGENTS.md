@@ -1,6 +1,6 @@
 ## Working with the User
 
-Interim rules until the Teaching mode output style is built (decided in the ticket How should teaching mode work?; built in the Engine core step).
+Interim rules until the Teaching mode output style is built (decided in the ticket How should teaching mode work?; built in the Steering Engine core step).
 
 - **Teach in stages.** Keep the User in the loop and check understanding; a skipped check means they are following. Be precise, not rambling.
 - **Shape replies by length.** A reply past about five lines opens with **Bottom line:** and closes each explanation with a **Takeaway**; a short answer gets neither. Add **Thoughts to consider** only for pressing items: ones you want answered now or very soon.

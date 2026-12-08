@@ -1,6 +1,6 @@
 # Glossary
 
-The shared vocabulary for career-suitcase: the public home of the **Engine** and of the work built on it.
+The shared vocabulary for career-suitcase: the public home of the **Steering Engine** and of the work built on it.
 
 ## Language
 
@@ -10,14 +10,18 @@ The shared vocabulary for career-suitcase: the public home of the **Engine** and
 The one person career-suitcase belongs to, who works with the agents.
 _Avoid_: owner, me, the person's name
 
-### The Engine and where it runs
+### career-suitcase, the Steering Engine, and where they run
 
-**Engine**:
-The rules, **Skills**, output style, and decisions that define how agents work with the **User**, wherever the User works. It names no employer.
-_Avoid_: foundation, framework, hub, home repo, workbench, dotfiles
+**career-suitcase**:
+The public repo the **User** works from: the **Steering Engine**, the definitions of **Record kinds** and the tools that check and create **Records**, the guards against leaks, and room for apps such as the showcase. It holds no **Records**: the User's data lives in the **private store**.
+_Avoid_: suitcase (alone), toolkit, the repo (when another repo could be meant)
+
+**Steering Engine**:
+The rules, **Skills**, output style, and decisions that steer how agents work with the **User**, wherever the User works, revised on purpose as the User learns what works. It names no employer. "Engine" alone is its short form, used only right after the full name in the same paragraph or piece; write the full name by default.
+_Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
 **Vault**:
-A private folder of notes for one area of life or work, which uses the **Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
+A private folder of notes for one area of life or work, which uses the **Steering Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
 _Avoid_: notebook, notes repo
 
 **Private store**:
@@ -33,7 +37,7 @@ Something the **User** can do or show: a language, a practice, a domain, or a be
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
-The way agents talk with the **User**: staged explanations, comprehension checks, narrated actions, and a **Takeaway** to close each explanation. It is part of the **Engine** and follows the User wherever they work.
+The way agents talk with the **User**: staged explanations, comprehension checks, narrated actions, and a **Takeaway** to close each explanation. It is part of the **Steering Engine** and follows the User wherever they work.
 _Avoid_: teaching style (that is only the output style's file name), tutor mode
 
 ### Evidence
@@ -95,7 +99,7 @@ _Avoid_: talk track, spoken answer, tailored answer (each is a Career answer), r
 ### Focus
 
 **Profile**:
-A short private page of what agents should know about the **User** right now across all their work: current focus and priorities, linking to the records they concern. A deadline belongs to its own record; how the User works belongs to the **Engine**; claims about the User belong to the **Fact bank**.
+A short private page of what agents should know about the **User** right now across all their work: current focus and priorities, linking to the records they concern. A deadline belongs to its own record; how the User works belongs to the **Steering Engine**; claims about the User belong to the **Fact bank**.
 _Avoid_: Context page, Current State, about me, Journal, Session log (there is no separate record of sessions; a session leaves its trace in the records it touched)
 
 ### Privacy
