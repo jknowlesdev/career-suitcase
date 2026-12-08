@@ -12,4 +12,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
+`ready-for-agent` also covers work the agent builds in the main session while the User watches; the issue body says "Built in the main session with the User". `ready-for-human` stays for work the User writes.
+
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
