@@ -53,7 +53,7 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 ### Records
 
 **Record**:
-One file of the **User**'s private data, of a kind career-suitcase defines, that career-suitcase can check. Each record names its own kind, carries a status, and keeps a dated history.
+One file of a kind career-suitcase defines, that career-suitcase can check. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each record names its own kind, carries a status, and keeps a dated history.
 _Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**)
 
 **Record kind**:
@@ -61,7 +61,7 @@ A sort of **Record** that career-suitcase defines, such as a **Job opportunity**
 _Avoid_: type, record type, schema (a schema defines a record kind; it is not the kind)
 
 **Record folder**:
-A folder of the **private store** whose files are all **Records**.
+A folder whose files are all **Records**: in the **private store**, or in career-suitcase for public and demo records.
 _Avoid_: schema folder, checked area
 
 **Plain folder**:
