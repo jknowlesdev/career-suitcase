@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: Job opportunity status and stage</title>
+<style>
+  :root { --accent: #2f6fdf; --ink: #1d2330; --muted: #6b7385; --line: #e3e6ec; --bad: #c0392b; --ok: #1e8449; --bg: #fafbfc; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); margin: 0; padding: 32px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; background: #fff3cd; color: #7a5b00; padding: 2px 8px; border-radius: 10px; margin-bottom: 8px; }
+  .intro { color: var(--muted); max-width: 820px; margin: 0 0 24px; }
+  .intro ul { margin: 6px 0 0; padding-left: 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .full { grid-column: 1 / -1; }
+  dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-weight: 500; }
+  .changed { background: #e8f0fe; border-radius: 4px; padding: 0 4px; }
+  pre { background: #f4f5f7; border-radius: 8px; padding: 12px 14px; margin: 0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 7px; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.done { opacity: .45; }
+  .group { margin-bottom: 10px; }
+  .group span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .msg { padding: 8px 12px; border-radius: 7px; margin-bottom: 12px; }
+  .msg.ok { background: #e9f7ef; color: var(--ok); }
+  .msg.bad { background: #fdecea; color: var(--bad); }
+  .problems li { color: var(--bad); }
+  .pass { color: var(--ok); font-weight: 600; }
+  .tabs button { margin-bottom: 0; border-radius: 7px 7px 0 0; }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .scenario { border-top: 2px solid var(--accent); padding-top: 14px; margin-top: -1px; }
+  .scenario p { margin: 0 0 12px; max-width: 820px; }
+  .steps button { display: block; text-align: left; }
+  label { font-size: 13px; color: var(--muted); }
+  input[type=text] { font: inherit; font-size: 14px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; width: 340px; }
+  table { border-collapse: collapse; font-size: 13px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">PROTOTYPE · throwaway · career-suitcase #41</div>
+  <h1>How does a Job opportunity's status and stage move through /job-search?</h1>
+  <div class="intro">
+    Walk one fictional Demo Academy, LLC role through the cases the two lists must handle. After each step you see the record's front matter and History, whether it has gone quiet, where <code>/job-search</code> would resume, and what <code>check:record</code> says.
+    <ul>
+      <li><b>status</b> is the field every Record kind has: <code>open</code> or <code>closed</code>. <b>stage</b> is this kind's own list. Every stage belongs to exactly one status.</li>
+      <li><b>Gone quiet</b> is worked out from <code>last_contact</code> and today's date. It is never stored.</li>
+      <li><b>Moves</b> (Log, offer, withdraw…) go through one function that refuses illegal transitions. <b>check:record</b> only sees the file as it is now, so it checks the snapshot rules, not the path taken.</li>
+    </ul>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Record</h2>
+      <div id="msg"></div>
+      <div id="fields"></div>
+    </div>
+    <div class="card">
+      <h2>File on disk</h2>
+      <pre id="file"></pre>
+    </div>
+    <div class="card">
+      <h2>Worked out, never stored</h2>
+      <div id="derived"></div>
+    </div>
+    <div class="card">
+      <h2>check:record</h2>
+      <div id="check"></div>
+    </div>
+
+    <div class="card full">
+      <h2>Guided walkthroughs</h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="scenario" id="scenario"></div>
+    </div>
+
+    <div class="card full">
+      <h2>Free play</h2>
+      <p style="margin:0 0 10px"><label>Reason for the next move: <input type="text" id="reason" value="Pay below the demo Fit criteria target"></label></p>
+      <div id="free"></div>
+    </div>
+
+    <div class="card full">
+      <h2>The rules in this draft</h2>
+      <div id="rules"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ===================================================================
+// Pure module: the part worth lifting into src/schemas/ and the records
+// module. No DOM in here.
+// ===================================================================
+const JobOpportunity = (() => {
+  const STAGES = {
+    open:   ['drafting', 'applied', 'interviewing', 'offer'],
+    closed: ['skipped', 'withdrawn', 'rejected', 'no-response', 'declined', 'accepted'],
+  };
+  const statusOf = stage => Object.keys(STAGES).find(s => STAGES[s].includes(stage));
+
+  // Stages where the User made the call: a reason is required (it can teach Fit criteria).
+  const REASON_REQUIRED = ['skipped', 'withdrawn', 'declined'];
+  // Stages that mean the application went in.
+  const AFTER_APPLY = ['applied', 'interviewing', 'offer', 'rejected', 'no-response', 'declined', 'accepted'];
+  const QUIET_DAYS = 14;
+  const QUIET_STAGES = ['applied', 'interviewing'];
+
+  // Each move: which stages it may start from, where it goes, what it sets.
+  const MOVES = {
+    createApply: { label: 'Records: create (Triage said apply)', from: [null], to: 'drafting', history: 'created; Triage verdict: apply' },
+    createSkip:  { label: 'Records: create (Triage said skip)', from: [null], to: 'skipped', history: 'created; Triage verdict: skip' },
+    logApplied:  { label: 'Log: applied', from: ['drafting'], to: 'applied', contact: true, setApplied: true, history: 'applied' },
+    interview:   { label: 'Interview invite or another round', from: ['applied', 'interviewing'], to: 'interviewing', contact: true, history: 'interview' },
+    offer:       { label: 'Offer received', from: ['interviewing'], to: 'offer', contact: true, history: 'offer received' },
+    accept:      { label: 'Accept the offer', from: ['offer'], to: 'accepted', contact: true, history: 'offer accepted' },
+    decline:     { label: 'Decline the offer', from: ['offer'], to: 'declined', contact: true, history: 'offer declined' },
+    reject:      { label: 'Rejection received', from: ['applied', 'interviewing', 'offer'], to: 'rejected', contact: true, history: 'rejected' },
+    withdraw:    { label: 'Withdraw', from: ['drafting', 'applied', 'interviewing', 'offer'], to: 'withdrawn', history: 'withdrawn' },
+    noResponse:  { label: 'Close as no response', from: ['applied', 'interviewing'], to: 'no-response', history: 'closed: no response' },
+    replied:     { label: 'They replied after all', from: ['no-response'], to: 'interviewing', contact: true, history: 'reopened: they replied' },
+  };
+
+  const BASE = {
+    schema: 'job-opportunity/v1',
+    id: 'demo-academy.opportunity',
+    company: 'demo-academy',
+    role: 'Learning Experience Designer',
+  };
+
+  function move(record, name, { date, reason }) {
+    const m = MOVES[name];
+    const from = record ? record.stage : null;
+    if (!m.from.includes(from)) {
+      const allowed = m.from.map(f => f ?? 'no record yet').join(', ');
+      return { ok: false, record, why: `"${m.label}" needs stage ${allowed}; this record is at ${from ?? 'no record yet'}.` };
+    }
+    if (REASON_REQUIRED.includes(m.to) && !reason) {
+      return { ok: false, record, why: `Moving to ${m.to} needs a reason.` };
+    }
+    const next = record ? { ...record, history: [...record.history] } : { ...BASE, history: [] };
+    if (!record && m.to !== 'skipped') next.posting = 'demo-academy.posting';
+    next.stage = m.to;
+    next.status = statusOf(m.to);
+    if (m.setApplied) next.applied = date;
+    if (m.contact) next.last_contact = date;
+    if (reason && (REASON_REQUIRED.includes(m.to) || m.to === 'rejected')) next.reason = reason;
+    next.history.push(`${date}: ${m.history}${reason && next.reason === reason && m.to !== 'drafting' ? ' (' + reason + ')' : ''}`);
+    return { ok: true, record: next };
+  }
+
+  function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+
+  function goneQuiet(record, today) {
+    if (!record || record.status !== 'open' || !QUIET_STAGES.includes(record.stage) || !record.last_contact) return { quiet: false, days: null };
+    const days = daysBetween(record.last_contact, today);
+    return { quiet: days >= QUIET_DAYS, days };
+  }
+
+  // Which /job-search phase picks this record up next.
+  function resumeAt(record) {
+    if (!record) return 'Intake (no record yet)';
+    return {
+      drafting: 'Match → Draft → Iterate (the Draft shows how far it got), then Log',
+      applied: 'update: wait, log a reply, or close',
+      interviewing: 'update or prep (prep steps are fog on the map)',
+      offer: 'update: accept, decline, or a rejection',
+    }[record.stage] ?? 'nothing: closed (report only)';
+  }
+
+  // Snapshot rules only: what one file, read alone, can be checked for.
+  function check(record) {
+    if (!record) return [];
+    const p = [];
+    const s = statusOf(record.stage);
+    if (!s) p.push({ rule: 'stage-known', message: `stage "${record.stage}" is not in the list` });
+    else if (record.status !== s) p.push({ rule: 'status-matches-stage', message: `stage ${record.stage} belongs to status ${s}, not ${record.status}` });
+    if (REASON_REQUIRED.includes(record.stage) && !record.reason) p.push({ rule: 'reason-required', message: `stage ${record.stage} needs a reason` });
+    if (AFTER_APPLY.includes(record.stage) && !record.applied) p.push({ rule: 'applied-date', message: `stage ${record.stage} needs an applied date` });
+    if (record.applied && !record.last_contact) p.push({ rule: 'last-contact', message: 'an applied record needs last_contact' });
+    if (record.applied && record.last_contact && record.last_contact < record.applied) p.push({ rule: 'last-contact', message: 'last_contact is before applied' });
+    if (record.stage !== 'skipped' && !record.posting) p.push({ rule: 'posting-link', message: 'only a skipped opportunity may lack a Posting' });
+    for (const k of ['gone_quiet', 'stale']) if (k in record) p.push({ rule: 'derived-not-stored', message: `${k} is worked out in views; it must not be stored` });
+    return p;
+  }
+
+  function toFile(record) {
+    if (!record) return '(no file yet: nothing is written before the User decides at Triage)';
+    const order = ['schema', 'id', 'company', 'role', 'posting', 'status', 'stage', 'applied', 'last_contact', 'reason', 'gone_quiet', 'stale'];
+    const fm = order.filter(k => record[k] !== undefined).map(k => `${k}: ${record[k]}`).join('\n');
+    return `# job-search/companies/demo-academy/${record.id}.md\n\n---\n${fm}\n---\n\n## History\n\n${record.history.map(h => '- ' + h).join('\n')}`;
+  }
+
+  return { STAGES, MOVES, REASON_REQUIRED, QUIET_DAYS, move, goneQuiet, resumeAt, check, toFile, statusOf };
+})();
+
+// ===================================================================
+// Page shell: throwaway.
+// ===================================================================
+const START = '2026-12-08';
+let state = { record: null, today: START, prev: null, msg: null };
+
+function addDays(d, n) { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function reasonInput() { return document.getElementById('reason').value.trim(); }
+
+function doMove(name, reason) {
+  const r = JobOpportunity.move(state.record, name, { date: state.today, reason: reason ?? reasonInput() });
+  state = { ...state, prev: state.record, record: r.record, msg: r.ok ? { ok: true, text: JobOpportunity.MOVES[name].label + ': done.' } : { ok: false, text: 'Refused. ' + r.why } };
+  render();
+}
+function advance(n) { state = { ...state, prev: state.record, today: addDays(state.today, n), msg: { ok: true, text: `Clock moved ${n} days.` } }; render(); }
+function handEdit(fn, text) {
+  if (!state.record) { state.msg = { ok: false, text: 'No file to edit yet.' }; return render(); }
+  const r = { ...state.record, history: [...state.record.history] }; fn(r);
+  state = { ...state, prev: state.record, record: r, msg: { ok: false, text: 'Hand edit (outside /job-search): ' + text } };
+  render();
+}
+function reset() { state = { record: null, today: START, prev: null, msg: null }; }
+
+function render() {
+  const r = state.record, p = state.prev;
+  const ch = k => p && r && p[k] !== r[k] ? 'changed' : (!p && r ? 'changed' : '');
+  document.getElementById('msg').innerHTML = state.msg ? `<div class="msg ${state.msg.ok ? 'ok' : 'bad'}">${state.msg.text}</div>` : '';
+  const rows = [['Today', state.today, '']];
+  if (r) for (const k of ['status', 'stage', 'applied', 'last_contact', 'reason', 'posting']) rows.push([k, r[k] ?? '—', ch(k)]);
+  document.getElementById('fields').innerHTML = '<dl>' + rows.map(([k, v, c]) => `<dt>${k}</dt><dd><span class="${c}">${v}</span></dd>`).join('') + '</dl>';
+  document.getElementById('file').textContent = JobOpportunity.toFile(r);
+  const q = JobOpportunity.goneQuiet(r, state.today);
+  document.getElementById('derived').innerHTML = `<dl>
+    <dt>Gone quiet?</dt><dd>${q.days === null ? 'n/a (only open applied or interviewing records)' : (q.quiet ? `<b style="color:var(--bad)">Yes</b>: ${q.days} days since last contact` : `No: ${q.days} days since last contact (quiet at ${JobOpportunity.QUIET_DAYS})`)}</dd>
+    <dt>Resume at</dt><dd>${JobOpportunity.resumeAt(r)}</dd></dl>`;
+  const probs = JobOpportunity.check(r);
+  document.getElementById('check').innerHTML = !r ? '<span style="color:var(--muted)">No file to check.</span>'
+    : probs.length ? '<ul class="problems">' + probs.map(x => `<li><code>${x.rule}</code>: ${x.message}</li>`).join('') + '</ul>' : '<span class="pass">Passes.</span>';
+}
+
+// ---------- free play ----------
+const FREE = [
+  ['Records', ['createApply', 'createSkip']],
+  ['Applying', ['logApplied']],
+  ['Hearing back', ['interview', 'offer', 'replied']],
+  ['Ending', ['accept', 'decline', 'reject', 'withdraw', 'noResponse']],
+];
+document.getElementById('free').innerHTML = FREE.map(([g, ms]) => `<div class="group"><span>${g}</span>${ms.map(m => `<button onclick="doMove('${m}')">${JobOpportunity.MOVES[m].label}</button>`).join('')}</div>`).join('')
+  + `<div class="group"><span>Time</span><button onclick="advance(1)">+1 day</button><button onclick="advance(7)">+7 days</button></div>
+     <div class="group"><span>Hand edits that break the file (to watch check:record)</span>
+       <button onclick="handEdit(r => r.stage = 'accepted', 'stage set to accepted, status left as is')">Set stage to accepted only</button>
+       <button onclick="handEdit(r => delete r.reason, 'reason removed')">Remove the reason</button>
+       <button onclick="handEdit(r => delete r.applied, 'applied date removed')">Remove the applied date</button>
+       <button onclick="handEdit(r => r.gone_quiet = true, 'gone_quiet: true added')">Store gone_quiet: true</button></div>
+     <div class="group"><span>Start over</span><button onclick="reset(); render()">Reset</button></div>`;
+
+// ---------- walkthroughs ----------
+const S = (label, fn) => ({ label, fn });
+const SCENARIOS = [
+  { name: 'Happy path', text: 'Step 1\'s path. Triage says apply, Records creates the opportunity at <b>drafting</b>, and Log moves it to <b>applied</b>. Watch: the file appears only at Records; <code>applied</code> and <code>last_contact</code> are set together at Log.',
+    steps: [S('Records: create (Triage said apply)', () => doMove('createApply')), S('+1 day (answers drafted and iterated)', () => advance(1)), S('Log: applied', () => doMove('logApplied'))] },
+  { name: 'Skip at Triage', text: 'Triage says skip for a role-level reason. The record is born closed at <b>skipped</b>, with no Posting. Watch: <code>new:record</code> as decided in #32 writes "the first status in the kind\'s list". A skip needs it to take a starting stage, or the Skill needs a second write.',
+    steps: [S('Records: create (Triage said skip), reason: pay below the demo Fit criteria target', () => doMove('createSkip', 'Pay below the demo Fit criteria target'))] },
+  { name: 'Gone quiet', text: 'Applied, then silence. Watch: nothing in the file changes as days pass; only the derived panel does. At 14 days it reads as quiet. An interview invite clears it by moving <code>last_contact</code>.',
+    steps: [S('Records: create (apply)', () => doMove('createApply')), S('Log: applied', () => doMove('logApplied')), S('+7 days', () => advance(7)), S('+7 days (now 14)', () => advance(7)), S('Interview invite arrives', () => doMove('interview'))] },
+  { name: 'Offer: accept or decline', text: 'Interviews lead to an offer. Watch: declining needs a reason (the User made the call); accepting does not. Press Reset and try Accept in free play to compare.',
+    steps: [S('Records: create (apply)', () => doMove('createApply')), S('Log: applied', () => doMove('logApplied')), S('+5 days', () => advance(5)), S('Interview invite', () => doMove('interview')), S('+7 days', () => advance(7)), S('Another round', () => doMove('interview')), S('+3 days', () => advance(3)), S('Offer received', () => doMove('offer')), S('Decline the offer (reason: Role scope changed at offer)', () => doMove('decline', 'Role scope changed at offer'))] },
+  { name: 'Rejected or withdrawn', text: 'Two other end states. A rejection after an interview keeps the reason optional (often none is given). A withdrawal while still drafting closes the record without an applied date, and that is allowed.',
+    steps: [S('Records: create (apply)', () => doMove('createApply')), S('Log: applied', () => doMove('logApplied')), S('Interview invite', () => doMove('interview')), S('Rejection received (no reason given)', () => doMove('reject', '')), S('Reset, then create (apply) again', () => { reset(); doMove('createApply'); }), S('Withdraw while drafting (reason: Found the role is contract-only)', () => doMove('withdraw', 'Found the role is contract-only'))] },
+  { name: 'No response, then a reply', text: 'Quiet for three weeks, so the User closes it as <b>no-response</b>. Then the company writes back. Watch: this draft lets no-response reopen (to interviewing), and no other closed stage.',
+    steps: [S('Records: create (apply)', () => doMove('createApply')), S('Log: applied', () => doMove('logApplied')), S('+7 days', () => advance(7)), S('+7 days', () => advance(7)), S('+7 days', () => advance(7)), S('Close as no response', () => doMove('noResponse', '')), S('+7 days', () => advance(7)), S('They replied after all', () => doMove('replied'))] },
+  { name: 'Should be refused', text: 'Moves the model must refuse, and file edits <code>check:record</code> must catch. Watch the red messages and the check panel.',
+    steps: [S('Records: create (apply)', () => doMove('createApply')), S('Log: applied', () => doMove('logApplied')), S('Try to skip now (refused: skip is only a Triage verdict)', () => doMove('createSkip')), S('Try an offer straight from applied (refused)', () => doMove('offer')), S('Rejection received', () => doMove('reject', '')), S('Try to reopen a rejection (refused)', () => doMove('replied')), S('Hand edit: store gone_quiet: true (check catches)', () => handEdit(r => r.gone_quiet = true, 'gone_quiet: true added')), S('Hand edit: set stage to offer, leave status closed (check catches)', () => handEdit(r => r.stage = 'offer', 'stage set to offer, status left closed'))] },
+];
+let active = 0, stepAt = 0;
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = SCENARIOS.map((s, i) => `<button class="${i === active ? 'active' : ''}" onclick="startScenario(${i})">${s.name}</button>`).join('');
+  const s = SCENARIOS[active];
+  document.getElementById('scenario').innerHTML = `<p>${s.text}</p><div class="steps">` + s.steps.map((st, i) =>
+    `<button class="${i < stepAt ? 'done' : i === stepAt ? 'primary' : ''}" ${i === stepAt ? `onclick="runStep()"` : 'disabled'}>${i + 1}. ${st.label}</button>`).join('') + '</div>';
+}
+function startScenario(i) { active = i; stepAt = 0; reset(); render(); renderTabs(); }
+function runStep() { SCENARIOS[active].steps[stepAt].fn(); stepAt++; renderTabs(); }
+
+// ---------- rules table ----------
+const M = JobOpportunity.MOVES;
+document.getElementById('rules').innerHTML = `
+  <p style="margin:0 0 8px"><b>Stages:</b> open = ${JobOpportunity.STAGES.open.join(', ')} · closed = ${JobOpportunity.STAGES.closed.join(', ')}. Reason required at: ${JobOpportunity.REASON_REQUIRED.join(', ')}.</p>
+  <table><tr><th>Move</th><th>From stage</th><th>To stage</th><th>Sets</th></tr>` +
+  Object.values(M).map(m => `<tr><td>${m.label}</td><td>${m.from.map(f => f ?? '(none)').join(', ')}</td><td>${m.to}</td><td>${[m.setApplied && 'applied', m.contact && 'last_contact'].filter(Boolean).join(', ') || '—'}</td></tr>`).join('') + '</table>';
+
+startScenario(0);
+</script>
+</body>
+</html>
