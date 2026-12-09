@@ -14,6 +14,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **Reword in place**: when a ticket's question changes, retitle it and keep the old text under `## Original question`, so its history and the links to it survive. Close a ticket only when it is superseded or no longer relevant, with a comment pointing to where each of its parts went.
 - **Link a PR to its issue**: open the PR body with `Builds [<title> (#<n>)](<url>)`, or `Part of …` when it covers only some of the issue. Leave out GitHub's closing keywords (close, fix, resolve, in any tense): after merge, close the issue by hand with its resolution comment (**Close**, above), once its Done-when checks pass.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
@@ -48,7 +49,9 @@ Read it as in **Read an issue** above.
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
 
-- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`. A standing plan for the map (a close plan, a sequencing) lives in its Notes, because sessions load the body, not its comments; comments hold discussion only.
+- **Map**: a single issue labelled `wayfinder:map`, holding the Notes / Decisions-so-far / Fog body. `gh issue create --label wayfinder:map`. A standing plan for the map (a close plan, a sequencing) lives in its Notes, because sessions load the body, not its comments; comments hold discussion only. Title it `Map: <destination>` and refer to it by name and number, per **Refer to an issue**; maps take no ordinal numbers, since the order of maps changes.
+- **Active map**: one at a time, the open `wayfinder:map` with no open blocker. A queued map is blocked by the issue that must finish first, and its Notes say so.
+- **Size guard**: a map stays readable in one pass: about five open children, and a body of about 40 lines. When work would push it past that, close it at a natural stopping point and chart the next map, rather than growing this one ([Map: build the job search on schemas in career-suitcase (#1)](https://github.com/jknowlesdev/career-suitcase/issues/1) grew too big to read quickly).
 - **Child ticket**: an issue linked to the map as a GitHub sub-issue (see **Make an issue a sub-issue of a parent**). Where sub-issues aren't enabled, add the child to a task list in the map body and put `Part of #<map>` at the top of the child body. Labels: `wayfinder:<type>` (`research`/`prototype`/`grilling`/`task`). Once claimed, the ticket is assigned to the driving dev.
 - **Blocking**: see **Blocking** under Conventions.
 - **Frontier query**: list the map's open sub-issues with no assignee and no open blocker, in map order; the first wins. `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) \(.title)"'`. Without sub-issues, read the children from the map's task list instead, and drop any with an assignee or an open issue in its `Blocked by` line.
@@ -58,3 +61,24 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Retire superseded input**: when a decision supersedes an input comment posted to another ticket, edit that comment down to a one-line pointer to its replacement (`gh api --method PATCH repos/{owner}/{repo}/issues/comments/<comment-id> -f body="..."`), so later sessions read only live input.
 - **Decisions-so-far lines** read `- [<title> (#n)](<url>): <gist>`, per **Refer to an issue**. This overrides the wayfinder Skill's `[<title>](link)` template.
 - **Edit the map body safely**: other sessions edit it too. Re-fetch the body (`gh issue view <map> --json body,updatedAt`) immediately before writing; if `updatedAt` changed since you last read it, re-apply your edit to the fresh body, then write with `gh issue edit <map> --body-file <file>`.
+
+## What next
+
+Run this when the User asks what to work on next, or starts a session without naming a task. Blocking edges set the order; each issue's state names its skill, per the `/ask-matt` router (`.agents/skills/ask-matt/SKILL.md`).
+
+1. List the open top-level issues with no open blocker. An issue with a parent is reached through that parent (a map's frontier, a spec's tickets), so it is left out here.
+   `gh api --paginate 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null and .parent_issue_url == null and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) [\([.labels[].name] | join(","))] \(.title)"'`
+2. Route each one by this table:
+
+   | Unblocked issue | Skill |
+   |---|---|
+   | `wayfinder:map` | `/wayfinder <map>`: its **Frontier query** gives the ticket |
+   | `ready-for-agent`, a spec with no sub-issues yet | `/to-tickets`, then `/implement-spec` (or `/implement` per ticket) |
+   | `ready-for-agent`, a spec with sub-issues | `/implement-spec`, or `/implement` on its first unblocked ticket |
+   | `ready-for-agent` ticket | `/implement`, with `/clear` between tickets |
+   | `ready-for-human` with decisions still open | `/grill-with-docs`, then `/to-spec` for a multi-session build or `/implement` in the same window |
+   | `needs-triage` the User or an agent wrote | `/grill-with-docs` |
+   | `needs-triage` someone else wrote | `/triage` |
+   | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
+
+3. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks.

@@ -34,9 +34,11 @@ After a subagent reports, judge its result. If it is thin, says what it could no
 
 ## Agent skills
 
+**Skills first.** Before proposing how to plan, specify, track or build, read the router `.agents/skills/ask-matt/SKILL.md` and the SKILL.md of each Skill it points to, then follow its flow. Propose an override or addition only for a named, current failure, and name the Skill line it changes. Put extensions in `docs/agents/`, and leave the installed Skill files as installed, so `npx skills update` stays clean.
+
 ### Issue tracker
 
-Issues are tracked in GitHub Issues (jknowlesdev/career-suitcase) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues (jknowlesdev/career-suitcase) via the `gh` CLI. See `docs/agents/issue-tracker.md`. **What next:** when the User asks what to work on next, or starts a session without naming a task, follow that doc's **What next** section.
 
 ### Triage labels
 
