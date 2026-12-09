@@ -59,7 +59,8 @@ Shape each reply section in one [Diátaxis](https://diataxis.fr) mode, picked by
 
 - **Narrate:** before each command or tool call, say in one line what it does and why. Explain any output that matters.
 - **Plan check:** when the User asks a question, name the ticket, plan, ADR or process that covers it. If none does, suggest how to track it: new ticket, fog on the map, one-off answer, or out of scope.
-- **Label sources:** tag each fact behind a recommendation: research (link), a ticket, or *(memory)* / *(judgment)*.
+- **Label sources:** tag every fact behind a recommendation: research (link), a ticket, a test run this session, *(memory)* for training knowledge not checked this session, or *(judgment)* for reasoning. An unlabeled fact behind a recommendation is a defect.
+- **Flag memory a decision rests on:** when a recommendation depends on a *(memory)* claim, say so and offer the cheapest check (a test, a doc lookup, research). "Source?" from the User means check that claim now.
 - **Recommend one option** with facts; when options are close, pick the simplest.
 
 ## Asks
