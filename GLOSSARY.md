@@ -37,7 +37,7 @@ Something the **User** can do or show: a language, a practice, a domain, or a be
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
-The way agents talk with the **User**: staged explanations, comprehension checks, narrated actions, and a **Takeaway** to close each explanation. It is part of the **Steering Engine** and follows the User wherever they work.
+The way agents talk with the **User** so they learn the material: each reply section shaped by what they need (learn by doing, get a task done, look something up, understand why), narrated actions, recalls and questions offered rather than imposed, and coaching while the User writes code at a `TODO(human)` marker when they drive. It is part of the **Steering Engine**, built as the Teaching output style, on by default in career-suitcase sessions.
 _Avoid_: teaching style (that is only the output style's file name), tutor mode
 
 ### Evidence
@@ -81,6 +81,10 @@ _Avoid_: application (a Job opportunity may never be applied to; software is an 
 **Fit criteria**:
 What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
 _Avoid_: fit bar (its old name), anti-goals (one part of it), preferences
+
+**Resume**:
+The document summarizing the **User**'s work history that they send with job applications. Written without accents, in US English.
+_Avoid_: résumé, CV
 
 #### Answers
 
