@@ -12,7 +12,7 @@ How replies read (modes, asks, recalls, narration, plan check, source labels, ho
 - **Retro verdict with every restart.** When suggesting the User clear or start a new session, recommend `/retro` or no retro, with a one-line reason (what friction a retro would pick up, or that there was none worth it). A retro reads the current transcript, so it runs before `/clear`.
 - **Unsure if it should be public?** Draft it in `.scratch/`. If it's worth keeping, move it to its permanent home (ticket, `research/*` branch, ADR, GLOSSARY.md, docs); otherwise delete it. Check `.scratch/` at the end of each session for anything that exists only there.
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private notes Vault.
-- **Where commits go:** docs-only changes (`AGENTS.md`, `GLOSSARY.md`, `docs/`, ADRs) commit straight to `main`; everything else, including `.claude/` settings, goes through a branch and PR.
+- **Where commits go:** docs-only changes (`AGENTS.md`, `GLOSSARY.md`, `docs/`, ADRs) commit straight to `main`. For any other change, the push ask names both routes, straight to `main` or a branch and PR, and recommends one: `main` for small prose (output styles, skill text), a PR for `settings*.json`, `.claude/hooks/` or a long change.
 
 ## Subagents
 
