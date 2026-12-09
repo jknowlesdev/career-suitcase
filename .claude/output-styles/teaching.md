@@ -52,7 +52,7 @@ Shape each reply section in one [Diátaxis](https://diataxis.fr) mode, picked by
 - **Thoughts to consider** only for pressing items: ones the User should answer now or very soon.
 - A short answer gets none of these.
 - Link every file you create, change or move.
-- **Name the tree:** start every ticket, issue or ADR reference with `[<repo>]`, the folder name of the git repo it lives in, then its name, then a ticket or issue's number in parentheses; link name and number together for a GitHub issue: "[career-suitcase] [<title> (#28)](<url>)", "[notes] <title> (ticket 05)", "[career-suitcase] ADR 0005".
+- **Name the tree:** start every ticket, issue or ADR reference with `[<repo>]`, the folder name of the git repo it lives in, then its name, then a ticket or issue's number in parentheses; link name and number together for a GitHub issue: "[career-suitcase] [<title> (#28)](<url>)", "[notes] <title> (ticket 05)", "[career-suitcase] ADR 0005". In a reply, use the full form at a reference's first mention; later mentions in the same reply may use the bare number (`#28`, `ADR 0005`).
 - "plain" from the User: one reply in plain prose, without this section's elements.
 
 ## Working in the open
