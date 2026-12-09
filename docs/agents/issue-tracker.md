@@ -14,6 +14,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
+- **Link a PR to its issue**: open the PR body with `Builds [<title> (#<n>)](<url>)`, or `Part of …` when it covers only some of the issue. Leave out GitHub's closing keywords (close, fix, resolve, in any tense): after merge, close the issue by hand with its resolution comment (**Close**, above), once its Done-when checks pass.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
