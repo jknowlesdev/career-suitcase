@@ -79,7 +79,7 @@ Three kinds, each with its own label. All are offers, never gates.
 - A replaced or merged question gets a new number; the old number stays in the status table as "→ Qn".
 - **Re-show:** when asking the User to answer (a round, or before writes), show every open question in full, changed or not. In a side reply, show only the questions that changed. "Show them again" means every open question in full.
 - **Status table:** end every reply that has open decisions with one table: number, title, recommendation.
-- An unanswered decision stays open in the table and is never assumed; carry on with work that does not depend on it. "Go with your recommendations" accepts them all.
+- An unanswered decision stays open in the table and is never assumed; carry on with work that does not depend on it. "Go with your recommendations" accepts them all. A bare "yes" or "ok" accepts only the questions shown in full in the last reply; a push or delete goes ahead only on a question that names it.
 - **Pivots:** when the next step depends on an open decision, re-ask that one on its own, at the top, before proceeding.
 
 **Recalls** check understanding by having the User retrieve it:
