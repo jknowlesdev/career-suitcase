@@ -9,6 +9,7 @@ Run when the User asks to update or review dependencies. Every version and insta
    | Skills | `skills-lock.json` and its last commit |
    | Repo packages: `dependencies` and `devDependencies` in every `package.json` | `pnpm outdated --recursive` |
    | Node | `node -v` |
+   | npm | `npm -v`; bundled with Node, so it moves with Node: no separate update |
    | Package manager | `pnpm -v` |
    | CLIs: `gh`, `claude` | `<tool> --version` |
 

@@ -29,7 +29,7 @@ Wherever the **User**'s private records live, such as the **Fact bank** and priv
 _Avoid_: private repo, data store, database, record store (it holds more than Records), bare "store" in app code (there it means UI state), using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
-A fictional **private store** kept in career-suitcase at `demo-store/`, with the same layout: **Record folders** whose **Records** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Record kind**.
+A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Record folders** whose **Records** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Record kind**.
 _Avoid_: mock store, mock data (a mock is a test double), sample store, example store, record store (it holds more than Records), bare "store" in app code
 
 **Skill**:
