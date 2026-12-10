@@ -2,7 +2,7 @@
 
 For a naming, layout or formatting-convention decision. This covers any new term a question would coin, and any name a ticket coined in passing that a spec now fixes as an interface.
 
-1. **Scope.** State what the named thing covers now and may cover later.
+1. **Scope.** List every kind of content the thing holds or does, now and later, each with its source (glossary, ADR, ticket). Done when no option could be ruled out by a fact missing from the list.
 2. **Survey** what exists: the glossary, names already in use, words other tools have taken, past attempts.
 3. **Fit test.** State the sentences or cases the choice must pass.
 4. **Offer 3–4 complete alternatives** as one grilling-format question in the conversation: lettered options, each with a short preview block (names, paths), and your recommendation.

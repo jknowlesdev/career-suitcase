@@ -13,7 +13,7 @@ _Avoid_: owner, me, the person's name
 ### career-suitcase, the Steering Engine, and where they run
 
 **career-suitcase**:
-The public repo the **User** works from: the **Steering Engine**, the definitions of **Record kinds** and the tools that check and create **Records**, the guards against leaks, and room for apps such as the showcase. It holds no **Records**: the User's data lives in the **private store**.
+The public repo the **User** works from: the **Steering Engine**, the definitions of **Record kinds** and the tools that check and create **Records**, the guards against leaks, and room for apps such as the showcase. It holds none of the **User**'s **Records**: those live in the **private store**. Its only Records are public or demo ones, such as those in the **demo store**.
 _Avoid_: suitcase (alone), toolkit, the repo (when another repo could be meant)
 
 **Steering Engine**:
@@ -26,7 +26,11 @@ _Avoid_: notebook, notes repo
 
 **Private store**:
 Wherever the **User**'s private records live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its records follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
-_Avoid_: private repo, data store, database, using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
+_Avoid_: private repo, data store, database, record store (it holds more than Records), bare "store" in app code (there it means UI state), using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
+
+**Demo store**:
+A fictional **private store** kept in career-suitcase at `demo-store/`, with the same layout: **Record folders** whose **Records** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Record kind**.
+_Avoid_: mock store, mock data (a mock is a test double), sample store, example store, record store (it holds more than Records), bare "store" in app code
 
 **Skill**:
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
