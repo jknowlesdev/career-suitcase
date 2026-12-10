@@ -1,0 +1,13 @@
+# Survey, then pick
+
+For a naming, layout or formatting-convention decision. This covers any new term a question would coin, and any name a ticket coined in passing that a spec now fixes as an interface.
+
+1. **Scope.** State what the named thing covers now and may cover later.
+2. **Survey** what exists: the glossary, names already in use, words other tools have taken, past attempts.
+3. **Fit test.** State the sentences or cases the choice must pass.
+4. **Offer 3–4 complete alternatives** as one grilling-format question in the conversation: lettered options, each with a short preview block (names, paths), and your recommendation.
+   - One option fits the existing convention.
+   - Include the simplest option that passes the fit test. Recommend a heavier one only for a named, current need.
+   - Check each option for a near-collision with an existing file or term, and for what it would wrongly seem to cover.
+
+Done when every option has passed or visibly failed the fit test and the collision check, and the User has picked.
