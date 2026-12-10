@@ -1,0 +1,14 @@
+# Superseded
+
+Retired rules, files and terms, and what replaced them. When a ticket, comment, research doc or handoff names something in **Retired**, **Now** wins: say which line is stale and propose its fix (a reword in place per **Reword in place** in `docs/agents/issue-tracker.md`, or a comment) before acting on it. Closed tickets stay as history; fix them only when the User asks.
+
+| Retired | Since | Now |
+|---|---|---|
+| The Teaching output style: `.claude/output-styles/teaching.md`, `"outputStyle"` in `.claude/settings.json`, "the Teaching style", "the style" | 2026-12-09 | `AGENTS.md`, **Working with the User**. No output style is in use. |
+| "Keep #42's split": the style shapes how replies read, `AGENTS.md` what the agent does | 2026-12-09 | `AGENTS.md` holds what every task needs; `docs/agents/` holds what only some tasks need, behind a one-line pointer |
+| Style parts: Diátaxis mode names, tags and the *Mode / Also available as* footer; "all modes on <topic>"; ASD-STE100 word limits as a rule; Precision and Format sections (Takeaway, Thoughts to consider); report templates | 2026-12-09 | Folded into **Voice** and **Bottom line and recap**. Diátaxis and ASD-STE100 remain lenses in `docs/influences.md` |
+| Hands-on teaching: tutorial stages, 🧠 recall questions, offering the wheel, driver mode at `TODO(human)`, the interim "Teach in stages" rule | 2026-12-09 | Dropped as standing rules. Ask in the moment; a spec can call for `TODO(human)` itself; deep study goes to `/teach` |
+| "Teaching mode" as the name for how agents work with the User | 2026-12-09 | Still the glossary term, now naming **Working with the User**. Whether it still fits is open on [Rework the output style around the User's goals (#51)](https://github.com/jknowlesdev/career-suitcase/issues/51) |
+| `AGENTS.md` rules **Survey, then pick**, **Retro: route first**, the subagent table, **Leave a trace in the home record** | 2026-12-09 | `docs/agents/survey-then-pick.md`, `docs/agents/retro.md`, `docs/agents/subagents.md`, `docs/agents/end-of-session.md` |
+| `AGENTS.md` **Plan check first** | 2026-12-09 | **As a partner › Route what can't be done now** |
+| "Write *resume* without accents" in house style | 2026-12-09 | The glossary's **Resume** entry |

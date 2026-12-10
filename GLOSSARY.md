@@ -17,7 +17,7 @@ The public repo the **User** works from: the **Steering Engine**, the definition
 _Avoid_: suitcase (alone), toolkit, the repo (when another repo could be meant)
 
 **Steering Engine**:
-The rules, **Skills**, output style, and decisions that steer how agents work with the **User**, wherever the User works, revised on purpose as the User learns what works. It names no employer. "Engine" alone is its short form, used only right after the full name in the same paragraph or piece; write the full name by default.
+The rules, **Skills**, and decisions that steer how agents work with the **User**, wherever the User works, revised on purpose as the User learns what works. It names no employer. "Engine" alone is its short form, used only right after the full name in the same paragraph or piece; write the full name by default.
 _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
 **Vault**:
@@ -37,8 +37,8 @@ Something the **User** can do or show: a language, a practice, a domain, or a be
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
-The way agents talk with the **User** so they learn the material: each reply section shaped by what they need (learn by doing, get a task done, look something up, understand why), narrated actions, recalls and questions offered rather than imposed, and coaching while the User writes code at a `TODO(human)` marker when they drive. It is part of the **Steering Engine**, built as the Teaching output style, on by default in career-suitcase sessions.
-_Avoid_: teaching style (that is only the output style's file name), tutor mode
+The way agents talk with the **User** so they learn the material: each reply section shaped by what they need (get a task done, look something up, understand why), narrated actions, honest pushback, and questions offered rather than imposed. It is part of the **Steering Engine**, written as **Working with the User** in `AGENTS.md`. It was an output style from 2026-12-08 to 2026-12-09.
+_Avoid_: teaching style (the retired output style), tutor mode
 
 ### Evidence
 
