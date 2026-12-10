@@ -82,3 +82,4 @@ Run this when the User asks what to work on next, or starts a session without na
    | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
 
 3. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks.
+4. List what's in `.scratch/`: carry-over the User kept at the last session's end. For each item, name the issue it serves, or recommend a home or deletion.
