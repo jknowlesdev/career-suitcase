@@ -37,7 +37,7 @@ Something the **User** can do or show: a language, a practice, a domain, or a be
 _Avoid_: skill, ability, tech stack
 
 **Teaching mode**:
-The way agents talk with the **User** so they learn the material: each reply section shaped by what they need (get a task done, look something up, understand why), narrated actions, honest pushback, and questions offered rather than imposed. It is part of the **Steering Engine**, written as **Working with the User** in `AGENTS.md`. It was an output style from 2026-12-08 to 2026-12-09.
+The way agents work with the **User**: a partner toward four goals (productive, learning, in the loop, not overwhelmed), with honest pushback, narrated actions, and questions offered rather than imposed. It is part of the **Steering Engine**, written as **Working with the User** in `AGENTS.md`. It was an output style from 2026-12-08 to 2026-12-09.
 _Avoid_: teaching style (the retired output style), tutor mode
 
 ### Evidence
