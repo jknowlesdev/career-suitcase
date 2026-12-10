@@ -58,7 +58,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 - **Pushes and hard-to-undo writes** (merging, deleting, renaming, labels, repo settings): ask in the conversation first; once confirmed, run it as its own plain command, never chained, so the guard hook (`.claude/hooks/guard-commands.sh`) shows its dialog too.
 - **Other remote writes** (claiming, creating, commenting on or closing issues, map edits): announce each in one line with its link. Before a batch, list the planned writes so one yes covers them.
 - **Subagents.** Before starting any agent, forks included, read `docs/agents/subagents.md`: model, effort, the announcement, and when to wait for the User's OK.
-- **Changing this file or `docs/agents/`.** Run `/writing-for-agents` first. Fold a new rule into the rule that already covers it. When an addition would repeat or bloat, push back and offer the lighter option: fold it in, move detail to `docs/agents/` behind a one-line pointer, or a hook for a mechanical check. When a change retires a rule, file or term, add its row to `docs/agents/superseded.md` in the same commit.
+- **Changing this file or `docs/agents/`.** Run `/writing-for-agents` first. Fold a new rule into the rule that already covers it. When an addition would repeat or bloat, push back and offer the lighter option: fold it in, move detail to `docs/agents/` behind a one-line pointer, or a hook for a mechanical check. When a change retires a rule, file or term, add its row to `docs/agents/superseded.md` in the same commit. Done when every removed line is kept elsewhere, listed in `superseded.md`, or dropped with the User's OK.
 
 ### Ending a session
 
