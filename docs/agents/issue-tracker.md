@@ -62,7 +62,7 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Decisions-so-far lines** read `- [<title> (#n)](<url>): <gist>`, per **Refer to an issue**. This overrides the wayfinder Skill's `[<title>](link)` template.
 - **Edit the map body safely**: other sessions edit it too. Re-fetch the body (`gh issue view <map> --json body,updatedAt`) immediately before writing; if `updatedAt` changed since you last read it, re-apply your edit to the fresh body, then write with `gh issue edit <map> --body-file <file>`.
 
-## What next
+## What's next
 
 Run this when the User asks what to work on next, or starts a session without naming a task. Blocking edges set the order; each issue's state names its skill, per the `/ask-matt` router (`.agents/skills/ask-matt/SKILL.md`).
 

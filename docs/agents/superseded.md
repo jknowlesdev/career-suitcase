@@ -14,3 +14,4 @@ Retired rules, files and terms, and what replaced them. When a ticket, comment, 
 | "Write *resume* without accents" in house style | 2026-12-09 | The glossary's **Resume** entry |
 | Re-show every open question in full before writes; a side reply re-shows only the changed ones | 2026-12-09 | Each question being asked is shown in full; the recap table lists the rest, and "expand" gives any of them in full |
 | `AGENTS.md` **Retro verdict with every restart** | 2026-12-09 | **Ending a session › Restart when it helps** |
+| **What next**, the section in `docs/agents/issue-tracker.md` and its `AGENTS.md` rule | 2026-12-09 | **What's next** |

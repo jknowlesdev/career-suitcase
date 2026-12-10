@@ -18,7 +18,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 
 ### Starting a session
 
-- **What next.** When the User asks what to work on next, or starts a session without naming a task, follow **What next** in `docs/agents/issue-tracker.md`.
+- **What's next.** When the User asks what to work on next, or starts a session without naming a task, follow **What's next** in `docs/agents/issue-tracker.md`.
 
 ### Every reply
 
