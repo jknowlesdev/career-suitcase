@@ -1,0 +1,30 @@
+{
+  "name": "career-suitcase",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^26.15.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": ">=12.0.0 <13.0.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "new:record": "node src/cli/new-record.ts",
+    "check:record": "node src/cli/check-record.ts"
+  },
+  "dependencies": {
+    "@11ty/gray-matter": "^3.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
