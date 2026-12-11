@@ -2,6 +2,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import matter from '@11ty/gray-matter';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { checkRecords, createRecord } from './records.ts';
 
@@ -85,6 +86,17 @@ describe('checkRecords', () => {
     expect(await checkRecords(demoStoreDir)).toEqual([]);
   });
 
+  test('a store with no job-search folder has no Problems', async () => {
+    expect(await checkRecords(storeDir)).toEqual([]);
+  });
+
+  test('reads a dotted id as a string', async () => {
+    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+    const { data } = matter(await readFile(join(demoStoreDir, path), 'utf8'));
+
+    expect(data.id).toBe('demo-academy.opportunity');
+  });
+
   test('reports schema-missing for a Record with no schema line', async () => {
     const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
     await cp(demoStoreDir, storeDir, { recursive: true });
@@ -149,6 +161,17 @@ describe('checkRecords', () => {
     await writeFile(join(storeDir, 'job-search/companies/demo-academy/demo-academy.posting.pdf'), 'not Markdown');
 
     expect(await checkRecords(storeDir)).toEqual([]);
+  });
+
+  test('checks a company folder named views; only job-search/views is skipped', async () => {
+    const path = 'job-search/companies/views/views.opportunity.md';
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    await mkdir(join(storeDir, 'job-search/companies/views'));
+    await writeFile(join(storeDir, path), 'No schema line.\n');
+
+    expect(await checkRecords(storeDir)).toEqual([
+      { path, rule: 'schema-missing', severity: 'error', message: expect.any(String) }
+    ]);
   });
 
   test('with paths, checks only the named files', async () => {

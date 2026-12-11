@@ -17,7 +17,7 @@ export type CreateResult = (
 );
 
 /** A valid name: kebab-case parts joined by dots, so it can never leave the store. */
-const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
 /** Create a new Record of `kind` in the store. Never overwrites a file. */
 export async function createRecord(
@@ -37,7 +37,7 @@ export async function createRecord(
     };
   }
 
-  if (!NAME.test(name)) {
+  if (!VALID_NAME.test(name)) {
     return {
       ok: false,
       problems: [
@@ -86,12 +86,18 @@ const RECORD_FOLDER = 'job-search';
  */
 export async function checkRecords(storeDir: string, paths?: string[]): Promise<Problem[]> {
   const problems: Problem[] = [];
-  const entries = await readdir(join(storeDir, RECORD_FOLDER), { recursive: true, withFileTypes: true });
+  let entries;
+  try {
+    entries = await readdir(join(storeDir, RECORD_FOLDER), { recursive: true, withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return problems;
+  }
 
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const path = relative(storeDir, join(entry.parentPath, entry.name));
-    if (path.split('/').includes('views')) continue;
+    if (path.startsWith(`${RECORD_FOLDER}/views/`)) continue;
     if (paths && !paths.includes(path)) continue;
     const { data, content } = matter(await readFile(join(storeDir, path), 'utf8'));
 

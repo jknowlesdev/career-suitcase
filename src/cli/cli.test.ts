@@ -48,6 +48,13 @@ describe('check:record', () => {
     expect(result.stdout).toContain(path);
     expect(result.stdout).toContain('schema-missing');
   });
+
+  test('--help prints usage and exits 0', async () => {
+    const result = await run('check-record', '--help');
+
+    expect(result).toMatchObject({ code: 0, stderr: '' });
+    expect(result.stdout).toContain('check:record [--store <dir>]');
+  });
 });
 
 describe('new:record', () => {
@@ -82,4 +89,23 @@ describe('new:record', () => {
     expect(result.stdout).toContain('new:record <kind> <name>');
     expect(result.stdout).toContain('job-opportunity');
   });
+
+  test('a refusal with no file starts its line with the rule', async () => {
+    const result = await run('new-record', 'no-such-kind', 'demo-academy', '--store', storeDir);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/^kind-unknown {2}/);
+  });
+});
+
+describe('both CLIs', () => {
+  test.each(['new-record', 'check-record'] as const)(
+    '%s: an unknown flag prints one line pointing to --help, and exits 1',
+    async (script) => {
+      const result = await run(script, '--stoer', storeDir);
+
+      expect(result.code).toBe(1);
+      expect(result.stderr.trim().split('\n')).toEqual([expect.stringContaining('--help')]);
+    }
+  );
 });

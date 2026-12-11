@@ -1,0 +1,24 @@
+import { fileURLToPath } from 'node:url';
+import { parseArgs, type ParseArgsConfig } from 'node:util';
+import type { Problem } from '../records.ts';
+
+/** The demo store: the default for `--store`. */
+export const demoStoreDir = fileURLToPath(new URL('../../demo-store', import.meta.url));
+
+/** `parseArgs`, but a bad argument prints one line pointing to `--help` and exits 1. */
+export function parseCliArgs<T extends ParseArgsConfig>(config: T) {
+  try {
+    return parseArgs(config);
+  } catch (error) {
+    const { code, message } = error as NodeJS.ErrnoException;
+    if (!code?.startsWith('ERR_PARSE_ARGS_')) throw error;
+    const firstSentence = message.replace(/\. .*$/, '').replace(/\.?$/, '.');
+    console.error(`${firstSentence} Run with --help for usage.`);
+    process.exit(1);
+  }
+}
+
+/** One Problem as one output line; a refusal with no file starts with its rule. */
+export function formatProblem(p: Problem): string {
+  return [p.path, p.rule, p.message].filter(Boolean).join('  ');
+}

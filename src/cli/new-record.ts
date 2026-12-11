@@ -1,13 +1,12 @@
 import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
 import { createRecord } from '../records.ts';
 import { kinds } from '../schemas/index.ts';
+import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
-const { values, positionals } = parseArgs({
+const { values, positionals } = parseCliArgs({
   allowPositionals: true,
   options: {
-    store: { type: 'string', default: fileURLToPath(new URL('../../demo-store', import.meta.url)) },
+    store: { type: 'string', default: demoStoreDir },
     help: { type: 'boolean', short: 'h' }
   }
 });
@@ -23,23 +22,22 @@ if (values.help) {
       ...kinds.map((k) => `  ${k.kind}`)
     ].join('\n')
   );
-  process.exit(0);
-}
-const [kind = '', name = ''] = positionals;
-const storeDir = resolve(values.store);
-
-/** Today's local date as YYYY-MM-DD. */
-const now = new Date();
-const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-  .map((n) => String(n).padStart(2, '0'))
-  .join('-');
-
-const result = await createRecord(storeDir, kind, name, { today });
-if (result.ok) {
-  console.log(result.path);
 } else {
-  for (const p of result.problems) {
-    console.error(`${p.path}  ${p.rule}  ${p.message}`);
+  const [kind = '', name = ''] = positionals;
+
+  const now = new Date();
+  /** Today's local date as YYYY-MM-DD. */
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+
+  const result = await createRecord(resolve(values.store), kind, name, { today });
+  if (result.ok) {
+    console.log(result.path);
+  } else {
+    for (const p of result.problems) {
+      console.error(formatProblem(p));
+    }
+    process.exitCode = 1;
   }
-  process.exitCode = 1;
 }
