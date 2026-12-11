@@ -12,3 +12,6 @@
 
 # Claude Code agent worktrees (temporary checkouts)
 .claude/worktrees/
+
+# Installed packages (pnpm install recreates them)
+node_modules/
