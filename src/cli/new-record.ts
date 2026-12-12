@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { createRecord } from '../records.ts';
-import { kinds } from '../schemas/index.ts';
+import { kindModules } from '../schemas/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values, positionals } = parseCliArgs({
@@ -19,7 +19,7 @@ if (values.help) {
       'Creates a new Record. --store defaults to the demo store.',
       '',
       'Kinds:',
-      ...kinds.map((k) => `  ${k.kind}`)
+      ...kindModules.map((k) => `  ${k.kind}`)
     ].join('\n')
   );
 } else {
