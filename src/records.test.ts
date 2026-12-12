@@ -4,10 +4,52 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from '@11ty/gray-matter';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { checkRecords, createRecord } from './records.ts';
+import { checkRecords, createRecord, ruleIds, type RuleId } from './records.ts';
 
 const today = '2026-12-10';
 const demoStoreDir = fileURLToPath(new URL('../demo-store', import.meta.url));
+const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+
+/** Every path in a folder, with each file's text, to show a call wrote nothing. */
+async function storeContents(dir: string) {
+  const paths = (await readdir(dir, { recursive: true })).sort();
+  return Promise.all(paths.map(async (p) => [p, await readFile(join(dir, p), 'utf8').catch(() => null)]));
+}
+
+/** Each row asks createRecord for one thing it must refuse. */
+const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; demoStore: boolean; path: string }[] = [
+  { rule: 'kind-unknown', why: 'an unknown kind', kind: 'nope', name: 'demo-academy', demoStore: false, path: '' },
+  {
+    rule: 'name-invalid',
+    why: 'a name that is not kebab-case parts joined by dots',
+    kind: 'job-opportunity',
+    name: '../x',
+    demoStore: false,
+    path: ''
+  },
+  {
+    rule: 'id-duplicate',
+    why: 'an id that already exists',
+    kind: 'job-opportunity',
+    name: 'demo-academy',
+    demoStore: true,
+    path: opportunityPath
+  }
+];
+
+/** Each row breaks the demo opportunity in one way, replacing `from` with `to`. */
+const brokenRecords: { rule: RuleId; why: string; from: string; to: string }[] = [
+  { rule: 'schema-missing', why: 'a Record with no schema line', from: 'schema: job-opportunity/v1\n', to: '' },
+  { rule: 'kind-unknown', why: 'a schema that names no known kind', from: 'schema: job-opportunity/v1', to: 'schema: nope/v1' },
+  { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },
+  { rule: 'id-mismatch', why: 'an id that differs from the file name', from: 'id: demo-academy.opportunity', to: 'id: demo-academy.other' },
+  {
+    rule: 'history-missing',
+    why: 'a Record with no History section',
+    from: '## History\n\n- 2026-12-10: created at stage drafting\n',
+    to: ''
+  }
+];
 
 let storeDir: string;
 
@@ -46,39 +88,21 @@ describe('createRecord', () => {
     expect(await checkRecords(storeDir)).toEqual([]);
   });
 
-  test('refuses to create a Record of an unknown kind, and writes nothing', async () => {
-    const result = await createRecord(storeDir, 'nope', 'demo-academy', { today });
+  test.each(refusedCreates)(
+    'refuses $why with $rule, and leaves the store unchanged',
+    async ({ rule, kind, name, demoStore, path }) => {
+      if (demoStore) await cp(demoStoreDir, storeDir, { recursive: true });
+      const before = await storeContents(storeDir);
 
-    expect(result).toEqual({
-      ok: false,
-      problems: [{ path: '', rule: 'kind-unknown', severity: 'error', message: expect.any(String) }]
-    });
-    expect(await readdir(storeDir)).toEqual([]);
-  });
+      const result = await createRecord(storeDir, kind, name, { today });
 
-  test('refuses to create a Record whose id already exists, and leaves the file unchanged', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const before = await readFile(join(storeDir, path), 'utf8');
-
-    const result = await createRecord(storeDir, 'job-opportunity', 'demo-academy', { today });
-
-    expect(result).toEqual({
-      ok: false,
-      problems: [{ path, rule: 'id-duplicate', severity: 'error', message: expect.any(String) }]
-    });
-    expect(await readFile(join(storeDir, path), 'utf8')).toBe(before);
-  });
-
-  test('refuses a name that is not kebab-case parts joined by dots, and writes nothing', async () => {
-    const result = await createRecord(storeDir, 'job-opportunity', '../x', { today });
-
-    expect(result).toEqual({
-      ok: false,
-      problems: [{ path: '', rule: 'name-invalid', severity: 'error', message: expect.any(String) }]
-    });
-    expect(await readdir(storeDir)).toEqual([]);
-  });
+      expect(result).toEqual({
+        ok: false,
+        problems: [{ path, rule, severity: 'error', message: expect.any(String) }]
+      });
+      expect(await storeContents(storeDir)).toEqual(before);
+    }
+  );
 });
 
 describe('checkRecords', () => {
@@ -97,58 +121,14 @@ describe('checkRecords', () => {
     expect(data.id).toBe('demo-academy.opportunity');
   });
 
-  test('reports schema-missing for a Record with no schema line', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+  test.each(brokenRecords)('reports $rule for $why', async ({ rule, from, to }) => {
     await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace('schema: job-opportunity/v1\n', ''));
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    expect(text).toContain(from);
+    await writeFile(join(storeDir, opportunityPath), text.replace(from, to));
 
     expect(await checkRecords(storeDir)).toEqual([
-      { path, rule: 'schema-missing', severity: 'error', message: expect.any(String) }
-    ]);
-  });
-
-  test('reports kind-unknown for an existing Record whose schema names no known kind', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace('schema: job-opportunity/v1', 'schema: nope/v1'));
-
-    expect(await checkRecords(storeDir)).toEqual([
-      { path, rule: 'kind-unknown', severity: 'error', message: expect.any(String) }
-    ]);
-  });
-
-  test('reports field-invalid for a field of the wrong type', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace('role: Senior Software Engineer', 'role: 42'));
-
-    expect(await checkRecords(storeDir)).toEqual([
-      { path, rule: 'field-invalid', severity: 'error', message: expect.any(String) }
-    ]);
-  });
-
-  test('reports id-mismatch when id differs from the file name', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace('id: demo-academy.opportunity', 'id: demo-academy.other'));
-
-    expect(await checkRecords(storeDir)).toEqual([
-      { path, rule: 'id-mismatch', severity: 'error', message: expect.any(String) }
-    ]);
-  });
-
-  test('reports history-missing for a Record with no History section', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace('## History\n\n- 2026-12-10: created at stage drafting\n', ''));
-
-    expect(await checkRecords(storeDir)).toEqual([
-      { path, rule: 'history-missing', severity: 'error', message: expect.any(String) }
+      { path: opportunityPath, rule, severity: 'error', message: expect.any(String) }
     ]);
   });
 
@@ -181,5 +161,13 @@ describe('checkRecords', () => {
 
     const paths = ['job-search/companies/demo-academy/demo-academy.opportunity.md'];
     expect(await checkRecords(storeDir, paths)).toEqual([]);
+  });
+});
+
+describe('rule ids', () => {
+  test('every rule id has a failing case', () => {
+    const covered = new Set([...refusedCreates, ...brokenRecords].map((c) => c.rule));
+
+    expect(ruleIds.filter((id) => !covered.has(id))).toEqual([]);
   });
 });
