@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
-import { kinds, type KindModule } from './schemas/index.ts';
+import { kindModules, type KindModule } from './schemas/index.ts';
 
 /**
  * Every rule id a Problem can carry. Code outside this module (the CLI
@@ -47,29 +47,15 @@ export async function createRecord(
   name: string,
   options: { today: string }
 ): Promise<CreateResult> {
-  const kindModule = kinds.find((k) => k.kind === kind);
+  const kindModule = kindModules.find((k) => k.kind === kind);
   if (!kindModule) {
-    const known = kinds.map((k) => k.kind).join(', ');
-    return {
-      ok: false,
-      problems: [
-        { path: '', rule: 'kind-unknown', severity: 'error', message: `${kind} is not a Record kind. Known kinds: ${known}.` }
-      ]
-    };
+    const known = kindModules.map((k) => k.kind).join(', ');
+    return { ok: false, problems: [problem('', 'kind-unknown', `${kind} is not a Record kind. Known kinds: ${known}.`)] };
   }
 
   if (!VALID_NAME.test(name)) {
-    return {
-      ok: false,
-      problems: [
-        {
-          path: '',
-          rule: 'name-invalid',
-          severity: 'error',
-          message: `${name} is not a valid name: use kebab-case parts joined by dots, like demo-academy or demo-academy.2.`
-        }
-      ]
-    };
+    const message = `${name} is not a valid name: use kebab-case parts joined by dots, like demo-academy or demo-academy.2.`;
+    return { ok: false, problems: [problem('', 'name-invalid', message)] };
   }
 
   const { folder, id } = await kindModule.place(name, storeDir);
@@ -90,10 +76,7 @@ export async function createRecord(
     await writeFile(join(storeDir, path), text, { flag: 'wx' });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    return {
-      ok: false,
-      problems: [{ path, rule: 'id-duplicate', severity: 'error', message: `A Record with id ${id} already exists.` }]
-    };
+    return { ok: false, problems: [problem(path, 'id-duplicate', `A Record with id ${id} already exists.`)] };
   }
   return { ok: true, path, id };
 }
@@ -112,17 +95,20 @@ interface StoreFile {
 /**
  * Check Records in the store and return every Problem found.
  * Every Record is read once; with `paths` (relative to the store root),
- * only the Problems in those files are returned.
+ * only the Problems in those files are returned. Problems come in path order,
+ * and in rule order within one file.
  */
 export async function checkRecords(storeDir: string, paths?: string[]): Promise<Problem[]> {
   const { files, problems: unparsed } = await readStore(storeDir);
-  const problems = [...unparsed, ...files.flatMap(checkFile)];
+  const problems = [...unparsed, ...files.flatMap(checkFile)].toSorted((a, b) =>
+    a.path < b.path ? -1 : a.path > b.path ? 1 : 0
+  );
   return paths ? problems.filter((p) => paths.includes(p.path)) : problems;
 }
 
 /**
  * Read every `.md` file in the Record folder, outside its `views/`.
- * Lives here while the check is its only reader. It moves out with #66 step 2:
+ * Lives here while the check is its only reader. It moves out in a later PR of #66 step 2:
  * the parse to the module that reads and writes a Record's text, the folder
  * walk to the store layout declaration. `StoreFile` moves with it.
  * A file whose front matter can't be parsed comes back as a Problem instead.
@@ -159,15 +145,15 @@ function checkFile(file: StoreFile): Problem[] {
   if (!file.data.schema) {
     return [problem(file.path, 'schema-missing', 'This file has no schema: line, so its Record kind is unknown.')];
   }
-  const kind = kinds.find((k) => `${k.kind}/v1` === file.data.schema);
-  if (!kind) {
+  const kindModule = kindModules.find((k) => `${k.kind}/v1` === file.data.schema);
+  if (!kindModule) {
     return [problem(file.path, 'kind-unknown', `schema: ${String(file.data.schema)} names no known Record kind.`)];
   }
-  return recordRules.flatMap((rule) => rule(file, kind));
+  return recordRules.flatMap((rule) => rule(file, kindModule));
 }
 
 /** A rule that reads one Record alone, once its kind is known. */
-type RecordRule = (file: StoreFile, kind: KindModule) => Problem[];
+type RecordRule = (file: StoreFile, kindModule: KindModule) => Problem[];
 
 /**
  * Rules for Records of any kind; they run in this order.
@@ -176,8 +162,8 @@ type RecordRule = (file: StoreFile, kind: KindModule) => Problem[];
  */
 const recordRules: readonly RecordRule[] = [fieldsMatchSchema, idMatchesFileName, hasHistory];
 
-function fieldsMatchSchema(file: StoreFile, kind: KindModule): Problem[] {
-  const issues = kind.schema.safeParse(file.data).error?.issues ?? [];
+function fieldsMatchSchema(file: StoreFile, kindModule: KindModule): Problem[] {
+  const issues = kindModule.schema.safeParse(file.data).error?.issues ?? [];
   return issues.map((issue) => problem(file.path, 'field-invalid', `${issue.path.map(String).join('.')}: ${issue.message}`));
 }
 

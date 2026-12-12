@@ -2,7 +2,6 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import matter from '@11ty/gray-matter';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { checkRecords, createRecord, ruleIds, type RuleId } from './records.ts';
 
@@ -69,12 +68,10 @@ afterEach(async () => {
 
 describe('createRecord', () => {
   test('creates a Job opportunity that passes the check', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-
     const result = await createRecord(storeDir, 'job-opportunity', 'demo-academy', { today });
 
-    expect(result).toEqual({ ok: true, path, id: 'demo-academy.opportunity' });
-    expect(await readFile(join(storeDir, path), 'utf8')).toBe(
+    expect(result).toEqual({ ok: true, path: opportunityPath, id: 'demo-academy.opportunity' });
+    expect(await readFile(join(storeDir, opportunityPath), 'utf8')).toBe(
       [
         '---',
         'schema: job-opportunity/v1',
@@ -121,10 +118,10 @@ describe('checkRecords', () => {
   });
 
   test('reads a dotted id as a string', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    const { data } = matter(await readFile(join(demoStoreDir, path), 'utf8'));
+    const result = await createRecord(storeDir, 'job-opportunity', 'demo-academy.2', { today });
 
-    expect(data.id).toBe('demo-academy.opportunity');
+    expect(result).toMatchObject({ ok: true, id: 'demo-academy.2.opportunity' });
+    expect(await checkRecords(storeDir)).toEqual([]);
   });
 
   test.each(brokenRecords)('reports $rule for $why', async ({ rule, from, to }) => {
@@ -135,6 +132,21 @@ describe('checkRecords', () => {
 
     expect(await checkRecords(storeDir)).toEqual([
       { path: opportunityPath, rule, severity: 'error', message: expect.any(String) }
+    ]);
+  });
+
+  test('reports Problems in path order, whichever rule found them', async () => {
+    const first = 'job-search/companies/a-co/a-co.opportunity.md';
+    const second = 'job-search/companies/b-co/b-co.opportunity.md';
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    await mkdir(join(storeDir, 'job-search/companies/a-co'));
+    await mkdir(join(storeDir, 'job-search/companies/b-co'));
+    await writeFile(join(storeDir, first), 'No schema line.\n');
+    await writeFile(join(storeDir, second), '---\nrole: [unclosed\n---\n');
+
+    expect((await checkRecords(storeDir)).map((p) => [p.path, p.rule])).toEqual([
+      [first, 'schema-missing'],
+      [second, 'front-matter-invalid']
     ]);
   });
 
@@ -160,13 +172,12 @@ describe('checkRecords', () => {
     ]);
   });
 
-  test('with paths, checks only the named files', async () => {
+  test('with paths, reports only the named files, though it reads every Record', async () => {
     await cp(demoStoreDir, storeDir, { recursive: true });
     await mkdir(join(storeDir, 'job-search/companies/other-co'));
-    await writeFile(join(storeDir, 'job-search/companies/other-co/other-co.opportunity.md'), 'No schema line.\n');
+    await writeFile(join(storeDir, 'job-search/companies/other-co/other-co.opportunity.md'), '---\nrole: [unclosed\n---\n');
 
-    const paths = ['job-search/companies/demo-academy/demo-academy.opportunity.md'];
-    expect(await checkRecords(storeDir, paths)).toEqual([]);
+    expect(await checkRecords(storeDir, [opportunityPath])).toEqual([]);
   });
 });
 
