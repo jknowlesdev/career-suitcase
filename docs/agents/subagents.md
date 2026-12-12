@@ -10,7 +10,7 @@ Pick from this guide, using judgment for the job at hand. The User may override 
 |---|---|---|
 | Reading a web page | haiku | low |
 | Searching the codebase, docs lookups | sonnet | medium |
-| Wayfinder research tickets, `/research` | opus | xhigh |
+| Wayfinder research tickets, `/research` | opus | high |
 | Breadth surveys (names, options) | opus | high |
 | Judging what is public-safe in the private store | opus | high |
 | `/code-review` reviewers | opus | high |

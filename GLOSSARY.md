@@ -72,6 +72,10 @@ _Avoid_: schema folder, checked area
 A folder of the **User**'s notes with a stated purpose but no defined kinds, which career-suitcase never checks. A plain folder's files become **Records** only once their kind is defined.
 _Avoid_: loose notes, unsorted, inbox
 
+**Problem**:
+One broken rule that a career-suitcase check reports, or the reason a create is refused: where (a file, a folder, or nothing yet), which rule, how serious, and one plain sentence. A warning is a Problem too; a check passes when no Problem is an error.
+_Avoid_: error (one severity), issue (a GitHub issue), finding, violation, diagnostic
+
 ### Job search
 
 **Job search**:
