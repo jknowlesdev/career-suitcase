@@ -39,6 +39,12 @@ const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; d
 
 /** Each row breaks the demo opportunity in one way, replacing `from` with `to`. */
 const brokenRecords: { rule: RuleId; why: string; from: string; to: string }[] = [
+  {
+    rule: 'front-matter-invalid',
+    why: 'front matter that is not valid YAML (a list left unclosed)',
+    from: 'role: Senior Software Engineer',
+    to: 'role: [unclosed'
+  },
   { rule: 'schema-missing', why: 'a Record with no schema line', from: 'schema: job-opportunity/v1\n', to: '' },
   { rule: 'kind-unknown', why: 'a schema that names no known kind', from: 'schema: job-opportunity/v1', to: 'schema: nope/v1' },
   { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },

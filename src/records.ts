@@ -12,6 +12,7 @@ export const ruleIds = [
   'kind-unknown',
   'name-invalid',
   'id-duplicate',
+  'front-matter-invalid',
   'schema-missing',
   'field-invalid',
   'id-mismatch',
@@ -114,8 +115,8 @@ interface StoreFile {
  * only the Problems in those files are returned.
  */
 export async function checkRecords(storeDir: string, paths?: string[]): Promise<Problem[]> {
-  const files = await readStore(storeDir);
-  const problems = files.flatMap(checkFile);
+  const { files, problems: unparsed } = await readStore(storeDir);
+  const problems = [...unparsed, ...files.flatMap(checkFile)];
   return paths ? problems.filter((p) => paths.includes(p.path)) : problems;
 }
 
@@ -124,25 +125,33 @@ export async function checkRecords(storeDir: string, paths?: string[]): Promise<
  * Lives here while the check is its only reader. It moves out with #66 step 2:
  * the parse to the module that reads and writes a Record's text, the folder
  * walk to the store layout declaration. `StoreFile` moves with it.
+ * A file whose front matter can't be parsed comes back as a Problem instead.
  */
-async function readStore(storeDir: string): Promise<StoreFile[]> {
+async function readStore(storeDir: string): Promise<{ files: StoreFile[]; problems: Problem[] }> {
   let entries;
   try {
     entries = await readdir(join(storeDir, RECORD_FOLDER), { recursive: true, withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return [];
+    return { files: [], problems: [] };
   }
 
   const files: StoreFile[] = [];
+  const problems: Problem[] = [];
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const path = relative(storeDir, join(entry.parentPath, entry.name));
     if (path.startsWith(`${RECORD_FOLDER}/views/`)) continue;
-    const { data, content } = matter(await readFile(join(storeDir, path), 'utf8'));
-    files.push({ path, data, content });
+    const text = await readFile(join(storeDir, path), 'utf8');
+    try {
+      const { data, content } = matter(text);
+      files.push({ path, data, content });
+    } catch (error) {
+      const reason = (error as Error).message.split('\n')[0];
+      problems.push(problem(path, 'front-matter-invalid', `The front matter is not valid YAML: ${reason}.`));
+    }
   }
-  return files;
+  return { files, problems };
 }
 
 /** Find the file's kind; then run every Record rule on it. */
