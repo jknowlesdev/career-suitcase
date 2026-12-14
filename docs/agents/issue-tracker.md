@@ -68,6 +68,8 @@ Run this when the User asks what to work on next, or starts a session without na
 
 1. List the open top-level issues with no open blocker. An issue with a parent is reached through that parent (a map's frontier, a spec's tickets), so it is left out here.
    `gh api --paginate 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null and .parent_issue_url == null and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) [\([.labels[].name] | join(","))] \(.title)"'`
+
+   Also list the issues in flight, those assigned to the User at any level: `gh issue list --assignee @me --state open --json number,title --jq '.[] | "#\(.number) \(.title)"'`. Recommend resuming one of these before anything new, or setting it down (unassign it).
 2. Route each one by this table:
 
    | Unblocked issue | Skill |
@@ -81,5 +83,5 @@ Run this when the User asks what to work on next, or starts a session without na
    | `needs-triage` someone else wrote | `/triage` |
    | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
 
-3. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks.
+3. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
 4. List what's in `.scratch/`: carry-over the User kept at the last session's end. For each item, name the issue it serves, or recommend a home or deletion.
