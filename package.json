@@ -13,6 +13,7 @@
     }
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "new:record": "node src/cli/new-record.ts",
