@@ -15,9 +15,17 @@ Each rule names where it was decided:
 - **Pass time in.** A module takes `today` as a parameter and never reads the clock. (#49)
 - **Ids that callers match on come from one typed list,** such as rule ids; code uses the typed id, so a typo fails `pnpm typecheck`. (#66)
 
+## Where knowledge lives
+
+Why: a second copy of one piece of knowledge drifts from the first, and every later change has to find every copy; that drift is how software rots. Deep modules and DRY agree: DRY says where knowledge lives (one place), a deep module says how it is reached (a small interface). Sources: DRY, *The Pragmatic Programmer*; deep modules, *A Philosophy of Software Design* ([`docs/influences.md`](docs/influences.md)); seams and adapters, the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md).
+
+- **Knowledge lives once.** Each piece of knowledge (a file format, a rule, a folder layout) has one home module, and other code calls it. (#66)
+- **A second caller extracts.** When new code needs knowledge another module keeps private, the same PR moves it behind that module's interface or a new one. This is about callers; a seam for swappable implementations still waits for its second adapter. (#66)
+- **A deferred move is backed.** Moving it in a later PR is fine when the PR says why now is the wrong time, and both the code comment and the ticket's plan name that ticket and step. (#66)
+
 ## Names
 
-- Domain names come from `GLOSSARY.md`.
+- Domain names come from `GLOSSARY.md`; design terms (module, interface, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md).
 - Field and state names are snake_case (`last_contact`); file, kind and rule ids are kebab-case (`demo-academy`, `job-opportunity/v1`, `schema-missing`). (#49)
 
 ## Tests
