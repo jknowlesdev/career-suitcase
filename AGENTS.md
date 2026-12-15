@@ -73,7 +73,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 **Skills first.** Before proposing how to plan, spec, track or build:
 
 1. Read the router `.agents/skills/ask-matt/SKILL.md` and each SKILL.md it points to; follow its flow.
-2. Drifting from that flow → say so and suggest the User run `/ask-matt` (user-only).
+2. A step a user-only Skill covers (`disable-model-invocation: true`, such as `/to-tickets` or `/handoff`) → ask the User to run it, naming the Skill and its arguments, and wait. Drifting from the flow → say so and ask the User to run `/ask-matt`.
 3. Prefer an installed Skill, then an accepted convention (official or de facto; check `docs/influences.md`), then something new.
 4. Propose a new process or override only for a named, current failure; name the Skill line or convention it changes.
 5. Extensions go in `docs/agents/`; installed Skill files stay as installed, so `npx skills update` stays clean.
