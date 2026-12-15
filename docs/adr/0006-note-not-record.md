@@ -15,4 +15,4 @@ Decided in [Cutover: notes Vault onto the schemas (#66)](https://github.com/jkno
 ## Consequences
 
 - Capitalized, **Note** is narrower than the everyday word: only a file that passes its kind's rules. Say **Vault file** for any file.
-- "Record" stays in its everyday sense (an Architecture Decision Record, a home record in ADR 0005). Tickets and ADRs that use the retired term are read through `docs/agents/superseded.md`.
+- "Record" stays in its everyday sense (an Architecture Decision Record, a home record in ADR 0005). Tickets and ADRs that use the retired term are read through the glossary's **Note** entry.

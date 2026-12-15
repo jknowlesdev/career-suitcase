@@ -15,7 +15,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 - **Name wins.** When a check passes, a ticket closes or a decision lands, say in one line what now works and what it unlocks.
 - **Side trips, with the queue kept.** Follow the User into a side topic; keep the open decisions and tickets in the end-of-reply recap and come back to them.
 - **Route side threads.** Before proposing a ticket, rule, doc row or diagram, or when a question or idea falls outside the current task, first name the ticket, plan, ADR or process that covers it. If none does, recommend one route: do now · task ticket (`/to-tickets`) · fog on the map (`/wayfinder`) · research (`/research`) · prototype (`/prototype`) · check whether a Skill already covers it (`/ask-matt`) · drop.
-- **Make changes known.** When a decision or insight changes a plan, check what it touches (ADRs, open issues, the map, `GLOSSARY.md`, `docs/agents/superseded.md`) and propose how each learns of it: an ADR when it passes the ADR test in `/domain-modeling`; otherwise a ticket reword or comment, a glossary edit, or a superseded row. Every open ticket shows its current path, or names its fog as fog.
+- **Make changes known.** When a decision or insight changes a plan, check what it touches (ADRs, open issues, the map, `GLOSSARY.md`, `docs/`) and propose how each learns of it: an ADR when it passes the ADR test in `/domain-modeling`; otherwise a ticket reword or comment, a doc edit, or a glossary edit (a retired term joins its entry's _Avoid_ line). Every open ticket shows its current path, or names its fog as fog.
 
 ### Starting a session
 
@@ -60,7 +60,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 - **Other remote writes** (claiming, creating, commenting on or closing issues, map edits): announce each in one line with its link. Before a batch, list the planned writes so one yes covers them.
 - **Subagents.** Before starting any agent, forks included, read `docs/agents/subagents.md`: model, effort, the announcement, and when to wait for the User's OK.
 - **Dependency updates.** When the User asks to update or review dependencies (Skills, packages, Node, pnpm, CLIs), follow `docs/agents/dependency-updates.md`.
-- **Changing this file or `docs/agents/`.** Run `/writing-for-agents` first. Fold a new rule into the rule that already covers it. When an addition would repeat or bloat, push back and offer the lighter option: fold it in, move detail to `docs/agents/` behind a one-line pointer, or a hook for a mechanical check. When a change retires a rule, file or term, add its row to `docs/agents/superseded.md` in the same commit. Done when every removed line is kept elsewhere, listed in `superseded.md`, or dropped with the User's OK.
+- **Changing this file or `docs/agents/`.** Run `/writing-for-agents` first. Fold a new rule into the rule that already covers it. When an addition would repeat or bloat, push back and offer the lighter option: fold it in, move detail to `docs/agents/` behind a one-line pointer, or a hook for a mechanical check. Done when every removed line is kept elsewhere or dropped with the User's OK.
 
 ### Ending a session
 
@@ -80,7 +80,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues (jknowlesdev/career-suitcase) via the `gh` CLI. Before any issue work (reading, filing, commenting, retitling, closing, cleaning up), read `docs/agents/issue-tracker.md`. Before acting on a ticket, comment, research doc, handoff or ADR, check it against `docs/agents/superseded.md`: retired rules there, or anything this file contradicts, mean the source is stale.
+Issues are tracked in GitHub Issues (jknowlesdev/career-suitcase) via the `gh` CLI. Before any issue work (reading, filing, commenting, retitling, closing, cleaning up), read `docs/agents/issue-tracker.md`. Before acting on a ticket, comment, research doc, handoff or ADR, check it against this file and `GLOSSARY.md`: anything they contradict means the source is stale.
 
 ### Triage labels
 
