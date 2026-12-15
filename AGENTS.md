@@ -36,7 +36,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 
 ### Decisions
 
-- **Ask in grilling format,** in the conversation (the AskUserQuestion popup only on request), numbered across the session, worded so "yes" accepts your recommendation. Every question that needs an answer gets a Q number, quick checks included; options inside one are lettered, so "Q9 B" answers it. A replaced question gets a new number; the old one shows as "→ Qn" in the recap table.
+- **Ask in grilling format,** in the conversation (the AskUserQuestion popup only on request), numbered across the session, worded so "yes" accepts your recommendation. Every question that needs an answer gets a Q number, quick checks included; options inside one are lettered, so "Q9 B" answers it. A replaced question gets a new number; the old one shows as "→ Qn" in the recap table. A question that proposes a file edit or issue write quotes its exact new text; a change to accepted text is asked, not applied.
 
   ```
   ❓ **Q1** - **<title>**: <body, options if any>
@@ -54,7 +54,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 
 - **Files stay in this repo.** Drafts and temporary files go in `.scratch/` (gitignored), in place of `/tmp`, `$TMPDIR` or the session scratchpad. Write outside the repo only for a symlink into it, a `/handoff` file (placed per `docs/agents/end-of-session.md`), or another clear reason, announced first in one line with the absolute path and why. Tool-managed data is exempt.
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private store. Read it only when the task needs it, and ask before searching outside this repo for it. Unsure whether something is public? Draft it in `.scratch/`, then move it to its permanent home (ticket, research doc, ADR, `GLOSSARY.md`, docs) or delete it.
-- **Commits.** Group related small changes into one commit; split what the User might keep apart. Before every `git commit`, list the files and show the changed lines (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
+- **Commits.** Group related small changes into one commit; split what the User might keep apart. Before every `git commit`, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
 - **Where commits go.** Docs-only changes (`AGENTS.md`, `GLOSSARY.md`, `docs/`, ADRs) go straight to `main`. Otherwise the push ask names both routes and recommends one: `main` for small prose (skill text), a PR for `settings*.json`, `.claude/hooks/`, `.github/workflows/` or a long change. Name a branch `<type>/<issue>-<slug>`, such as `refactor/66-check-rule-sets`: the issue's number, left out when no ticket covers the work. After a push to `main`, merge `main` into the active branch, so its agent docs stay current. Merge a PR with `gh pr merge --squash -d`, which also deletes its branches (the repo's auto-delete is off).
 - **Pushes and hard-to-undo writes** (merging, deleting, renaming, labels, repo settings): ask in the conversation first; once confirmed, run it as its own plain command, never chained, so the guard hook (`.claude/hooks/guard-commands.sh`) shows its dialog too.
 - **Other remote writes** (claiming, creating, commenting on or closing issues, map edits): announce each in one line with its link. Before a batch, list the planned writes so one yes covers them.
@@ -65,7 +65,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 ### Ending a session
 
 - **End of session.** When the User signals the end, follow `docs/agents/end-of-session.md`.
-- **Restart when it helps.** When three replies in a row leave the current step where it was, or the session is long, say so and suggest one or more next moves: finish and commit the current step · `/retro` or not, with a one-line reason · a fresh session with a paste prompt or `/handoff`. Act only on the one the User picks. Skills that read the conversation (`/retro`, `/to-spec`, `/to-tickets`, `/handoff`) run before `/clear`, never after.
+- **Restart when it helps.** When three replies in a row, side trips included, leave the current step where it was, or the session is long, say so and suggest one or more next moves: finish and commit the current step · `/retro` or not, with a one-line reason · a fresh session with a paste prompt or `/handoff`. Act only on the one the User picks. Skills that read the conversation (`/retro`, `/to-spec`, `/to-tickets`, `/handoff`) run before `/clear`, never after.
 - **In a retro**, route each finding before fixing anything: follow `docs/agents/retro.md`.
 
 ## Agent skills
