@@ -34,6 +34,7 @@ flowchart LR
 | Steering Engine, `src/` | creating and checking Records | section 3 below |
 | `demo-store/` | demo Records for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
 | Agent layer | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/) |
+| Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
 
 ## 3. The Steering Engine

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a commit when the typecheck or the tests fail.
+# Installed by `pnpm install`: the `prepare` script points core.hooksPath here.
+pnpm typecheck && pnpm test
