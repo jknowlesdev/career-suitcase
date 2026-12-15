@@ -43,37 +43,37 @@ flowchart LR
 
 | Module | File | Owns (the knowledge) | Called by |
 |---|---|---|---|
-| records | `src/records.ts` | creating a Note; checking Notes and reporting each Problem | `src/cli/` |
-| kind shape | `src/schemas/kind.ts` | the shape every Note kind fills (`KindModule`) | records, each kind |
-| kind list | `src/schemas/index.ts` | the closed list of Note kinds | records, `src/cli/new-record.ts` |
-| job-opportunity | `src/schemas/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections | the kind list |
+| notes | `src/notes/index.ts` | creating a Note; checking Notes and reporting each Problem | `src/cli/` |
+| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`) | notes, each kind |
+| kind list | `src/notes/kinds/index.ts` | the closed list of Note kinds | notes, `src/cli/new-note.ts` |
+| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections | the kind list |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
 ### Now
 
 ```mermaid
 flowchart LR
-  CLI["src/cli/<br/>check-record · new-record"] --> R["records<br/>createRecord · checkRecords"]
-  CLI --> KL["schemas/index.ts<br/>kind list"]
+  CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>createNote · checkNotes"]
+  CLI --> KL["notes/kinds/index.ts<br/>kind list"]
   R --> KL
   KL --> JO["job-opportunity"]
-  JO -. fills .-> KS["schemas/kind.ts<br/>KindModule (the seam)"]
+  JO -. fills .-> KS["notes/note-kind.ts<br/>NoteKind (the seam)"]
   R -. "reads fields.stage<br/>(a kind leaks in)" .-> JO
   linkStyle 5 stroke:#dc2626,stroke-width:2px;
 ```
 
-Red is leakage: the records module should name no kind (**Modules** in `CODING_STANDARDS.md`), but it reads `fields.stage` to write the first History line.
+Red is leakage: the notes module should name no kind (**Modules** in `CODING_STANDARDS.md`), but it reads `fields.stage` to write the first History line.
 
 ### Step 2 of the cutover
 
-Step 2 of [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66) deepens the records module before any conversion. Part 1 landed in [refactor(records): read the store once, run Record rules, report bad YAML (#68)](https://github.com/jknowlesdev/career-suitcase/pull/68).
+Step 2 of [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66) deepens the notes module before any conversion. Part 1 landed in [refactor(records): read the store once, run Record rules, report bad YAML (#68)](https://github.com/jknowlesdev/career-suitcase/pull/68).
 
 ```mermaid
 flowchart LR
   subgraph before["Before: the format lives in two places"]
     direction TB
-    C1["createRecord<br/>matter.stringify"]
-    K1["checkRecords<br/>matter() in readStore"]
+    C1["createNote<br/>matter.stringify"]
+    K1["checkNotes<br/>matter() in readStore"]
   end
   subgraph after["After"]
     direction TB
@@ -88,21 +88,21 @@ flowchart LR
 
 Dark boxes are deep modules: a lot of knowledge behind a small interface.
 
-1. **Next PR, rename only** ([ADR 0006](adr/0006-note-not-record.md)): `src/records.ts` → `src/notes/index.ts` (and its test beside it), `createRecord` → `createNote`, `check:record` → `check:note`, the CLI files, `KindModule` → `NoteKind`, `kindModules` → `noteKinds`. Existing tests pass unchanged.
+1. **Renamed** ([ADR 0006](adr/0006-note-not-record.md)), behavior unchanged: `src/records.ts` → `src/notes/index.ts` (and its test beside it), `createRecord` → `createNote`, `check:record` → `check:note`, the CLI files, `KindModule` → `NoteKind`, `kindModules` → `noteKinds`. Part 4's file moves came along: `schemas/kind.ts` → `src/notes/note-kind.ts`, `schemas/` → `src/notes/kinds/`.
 2. `src/notes/note-parts.ts` reads and writes a Note's text (`parseNote`, `stringifyNote`); the parse moves there.
 3. `src/notes/note-folders.ts`: the folder walk, and which folders hold Notes; `StoreFile` becomes `Note`. Comes before the Fact bank.
-4. Each Note kind carries its rules, sections and first History line, so the notes module stops reading `fields.stage`. What is not interface moves out of `src/notes/index.ts`; outside code imports only from it. File names keep their `note-` prefix, so they read clearly in tabs and search. Lead, confirmed then with `/improve-codebase-architecture`: `schemas/kind.ts` becomes `src/notes/note-kind.ts` and `schemas/` becomes `src/notes/kinds/`; runner-up: flat, the same files directly in `src/`. Open: each kind's export, `jobOpportunity` or `jobOpportunityKind`. Note file names (`<name>.<kind>.md`) stay as they are.
+4. Each Note kind carries its rules, sections and first History line, so the notes module stops reading `fields.stage`. What is not interface moves out of `src/notes/index.ts`; outside code imports only from it. File names keep their `note-` prefix, so they read clearly in tabs and search. The files moved early, in the rename (item 1); `/improve-codebase-architecture` may still revisit the layout (runner-up: flat, the same files directly in `src/`). Open: each kind's export, `jobOpportunity` or `jobOpportunityKind`. Note file names (`<name>.<kind>.md`) stay as they are.
 
 ### Planned layout
 
 ```
 src/
   notes/                one deep module; outside code imports only from index.ts
-    index.ts            create + check (from records.ts, next PR)
-    note-parts.ts       part 2, after the rename
+    index.ts            create + check (moved in the rename)
+    note-parts.ts       part 2
     note-folders.ts     part 3
-    note-kind.ts        part 4, from schemas/kind.ts (NoteKind)
-    kinds/              part 4, from schemas/
+    note-kind.ts        NoteKind, the seam (moved in the rename)
+    kinds/              the Note kinds (moved in the rename)
       index.ts          the closed list of Note kinds
       job-opportunity.ts
       (fact-bank.ts …)  step 7, the banks; file names are a guess

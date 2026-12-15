@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
-import { createRecord } from '../records.ts';
-import { kindModules } from '../schemas/index.ts';
+import { createNote } from '../notes/index.ts';
+import { noteKinds } from '../notes/kinds/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values, positionals } = parseCliArgs({
@@ -14,12 +14,12 @@ const { values, positionals } = parseCliArgs({
 if (values.help) {
   console.log(
     [
-      'Usage: pnpm new:record <kind> <name> [--store <dir>]',
+      'Usage: pnpm new:note <kind> <name> [--store <dir>]',
       '',
-      'Creates a new Record. --store defaults to the demo store.',
+      'Creates a new Note. --store defaults to the demo store.',
       '',
       'Kinds:',
-      ...kindModules.map((k) => `  ${k.kind}`)
+      ...noteKinds.map((k) => `  ${k.kind}`)
     ].join('\n')
   );
 } else {
@@ -31,7 +31,7 @@ if (values.help) {
     .map((n) => String(n).padStart(2, '0'))
     .join('-');
 
-  const result = await createRecord(resolve(values.store), kind, name, { today });
+  const result = await createNote(resolve(values.store), kind, name, { today });
   if (result.ok) {
     console.log(result.path);
   } else {

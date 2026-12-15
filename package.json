@@ -16,8 +16,8 @@
     "prepare": "git config core.hooksPath .githooks",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "new:record": "node src/cli/new-record.ts",
-    "check:record": "node src/cli/check-record.ts"
+    "new:note": "node src/cli/new-note.ts",
+    "check:note": "node src/cli/check-note.ts"
   },
   "dependencies": {
     "@11ty/gray-matter": "^3.0.0",

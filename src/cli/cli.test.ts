@@ -10,7 +10,7 @@ const repoDir = fileURLToPath(new URL('../..', import.meta.url));
 const demoStoreDir = join(repoDir, 'demo-store');
 
 /** Run a CLI as `pnpm <script>` would, and return its exit code and output. */
-async function run(script: 'new-record' | 'check-record', ...args: string[]) {
+async function run(script: 'new-note' | 'check-note', ...args: string[]) {
   try {
     const { stdout, stderr } = await promisify(execFile)('node', [`src/cli/${script}.ts`, ...args], { cwd: repoDir });
     return { code: 0, stdout, stderr };
@@ -31,18 +31,18 @@ afterEach(async () => {
   await rm(storeDir, { recursive: true, force: true });
 });
 
-describe('check:record', () => {
+describe('check:note', () => {
   test('with no --store, checks the demo store and exits 0', async () => {
-    const result = await run('check-record');
+    const result = await run('check-note');
     expect(result).toMatchObject({ code: 0, stderr: '' });
   });
 
-  test('with --store, reports schema-missing for a Record with no schema line and exits 1', async () => {
+  test('with --store, reports schema-missing for a Note with no schema line and exits 1', async () => {
     const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
     const text = await readFile(join(storeDir, path), 'utf8');
     await writeFile(join(storeDir, path), text.replace(/^schema: .*\n/m, ''));
 
-    const result = await run('check-record', '--store', storeDir);
+    const result = await run('check-note', '--store', storeDir);
 
     expect(result.code).toBe(1);
     expect(result.stdout).toContain(path);
@@ -50,22 +50,22 @@ describe('check:record', () => {
   });
 
   test('--help prints usage and exits 0', async () => {
-    const result = await run('check-record', '--help');
+    const result = await run('check-note', '--help');
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
-    expect(result.stdout).toContain('check:record [--store <dir>]');
+    expect(result.stdout).toContain('check:note [--store <dir>]');
   });
 });
 
-describe('new:record', () => {
-  test('creates a Record in --store, prints its path, exits 0, and the store still passes', async () => {
+describe('new:note', () => {
+  test('creates a Note in --store, prints its path, exits 0, and the store still passes', async () => {
     const path = 'job-search/companies/demo-academy-2/demo-academy-2.opportunity.md';
 
-    const result = await run('new-record', 'job-opportunity', 'demo-academy-2', '--store', storeDir);
+    const result = await run('new-note', 'job-opportunity', 'demo-academy-2', '--store', storeDir);
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
     expect(result.stdout).toContain(path);
-    expect(await run('check-record', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
   });
 
   test.each([
@@ -75,7 +75,7 @@ describe('new:record', () => {
     const path = join(storeDir, 'job-search/companies/demo-academy/demo-academy.opportunity.md');
     const before = await readFile(path, 'utf8');
 
-    const result = await run('new-record', kind, 'demo-academy', '--store', storeDir);
+    const result = await run('new-note', kind, 'demo-academy', '--store', storeDir);
 
     expect(result.code).toBe(1);
     expect(result.stdout + result.stderr).toContain(rule);
@@ -83,15 +83,15 @@ describe('new:record', () => {
   });
 
   test('--help prints usage, lists the kinds, and exits 0', async () => {
-    const result = await run('new-record', '--help');
+    const result = await run('new-note', '--help');
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
-    expect(result.stdout).toContain('new:record <kind> <name>');
+    expect(result.stdout).toContain('new:note <kind> <name>');
     expect(result.stdout).toContain('job-opportunity');
   });
 
   test('a refusal with no file starts its line with the rule', async () => {
-    const result = await run('new-record', 'no-such-kind', 'demo-academy', '--store', storeDir);
+    const result = await run('new-note', 'no-such-kind', 'demo-academy', '--store', storeDir);
 
     expect(result.code).toBe(1);
     expect(result.stderr).toMatch(/^kind-unknown {2}/);
@@ -99,7 +99,7 @@ describe('new:record', () => {
 });
 
 describe('both CLIs', () => {
-  test.each(['new-record', 'check-record'] as const)(
+  test.each(['new-note', 'check-note'] as const)(
     '%s: an unknown flag prints one line pointing to --help, and exits 1',
     async (script) => {
       const result = await run(script, '--stoer', storeDir);

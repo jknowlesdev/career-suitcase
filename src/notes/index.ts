@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
-import { kindModules, type KindModule } from './schemas/index.ts';
+import { noteKinds, type NoteKind } from './kinds/index.ts';
 
 /**
  * Every rule id a Problem can carry. Code outside this module (the CLI
@@ -40,17 +40,17 @@ export type CreateResult = (
 /** A valid name: kebab-case parts joined by dots, so it can never leave the store. */
 const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
-/** Create a new Record of `kind` in the store. Never overwrites a file. */
-export async function createRecord(
+/** Create a new Note of `kind` in the store. Never overwrites a file. */
+export async function createNote(
   storeDir: string,
   kind: string,
   name: string,
   options: { today: string }
 ): Promise<CreateResult> {
-  const kindModule = kindModules.find((k) => k.kind === kind);
-  if (!kindModule) {
-    const known = kindModules.map((k) => k.kind).join(', ');
-    return { ok: false, problems: [problem('', 'kind-unknown', `${kind} is not a Record kind. Known kinds: ${known}.`)] };
+  const noteKind = noteKinds.find((k) => k.kind === kind);
+  if (!noteKind) {
+    const known = noteKinds.map((k) => k.kind).join(', ');
+    return { ok: false, problems: [problem('', 'kind-unknown', `${kind} is not a Note kind. Known kinds: ${known}.`)] };
   }
 
   if (!VALID_NAME.test(name)) {
@@ -58,11 +58,11 @@ export async function createRecord(
     return { ok: false, problems: [problem('', 'name-invalid', message)] };
   }
 
-  const { folder, id } = await kindModule.place(name, storeDir);
-  const fields = kindModule.initial({ name, today: options.today });
+  const { folder, id } = await noteKind.place(name, storeDir);
+  const fields = noteKind.initial({ name, today: options.today });
   const created = typeof fields.stage === 'string' ? `created at stage ${fields.stage}` : 'created';
 
-  const body = kindModule.sections
+  const body = noteKind.sections
     .map((section) => {
       const lines = section === 'History' ? `\n- ${options.today}: ${created}\n` : '';
       return `\n## ${section}\n${lines}`;
@@ -76,15 +76,15 @@ export async function createRecord(
     await writeFile(join(storeDir, path), text, { flag: 'wx' });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    return { ok: false, problems: [problem(path, 'id-duplicate', `A Record with id ${id} already exists.`)] };
+    return { ok: false, problems: [problem(path, 'id-duplicate', `A Note with id ${id} already exists.`)] };
   }
   return { ok: true, path, id };
 }
 
-/** The folder whose files must all be Records. */
-const RECORD_FOLDER = 'job-search';
+/** The folder whose files must all be Notes. */
+const NOTE_FOLDER = 'job-search';
 
-/** One `.md` file read from the Record folder, before any rule runs. */
+/** One `.md` file read from the Note folder, before any rule runs. */
 interface StoreFile {
   /** Relative to the store root. */
   path: string;
@@ -93,12 +93,12 @@ interface StoreFile {
 }
 
 /**
- * Check Records in the store and return every Problem found.
- * Every Record is read once; with `paths` (relative to the store root),
+ * Check Notes in the store and return every Problem found.
+ * Every Note is read once; with `paths` (relative to the store root),
  * only the Problems in those files are returned. Problems come in path order,
  * and in rule order within one file.
  */
-export async function checkRecords(storeDir: string, paths?: string[]): Promise<Problem[]> {
+export async function checkNotes(storeDir: string, paths?: string[]): Promise<Problem[]> {
   const { files, problems: unparsed } = await readStore(storeDir);
   const problems = [...unparsed, ...files.flatMap(checkFile)].toSorted((a, b) =>
     a.path < b.path ? -1 : a.path > b.path ? 1 : 0
@@ -107,16 +107,16 @@ export async function checkRecords(storeDir: string, paths?: string[]): Promise<
 }
 
 /**
- * Read every `.md` file in the Record folder, outside its `views/`.
+ * Read every `.md` file in the Note folder, outside its `views/`.
  * Lives here while the check is its only reader. It moves out in a later PR of #66 step 2:
- * the parse to the module that reads and writes a Record's text, the folder
+ * the parse to the module that reads and writes a Note's text, the folder
  * walk to the store layout declaration. `StoreFile` moves with it.
  * A file whose front matter can't be parsed comes back as a Problem instead.
  */
 async function readStore(storeDir: string): Promise<{ files: StoreFile[]; problems: Problem[] }> {
   let entries;
   try {
-    entries = await readdir(join(storeDir, RECORD_FOLDER), { recursive: true, withFileTypes: true });
+    entries = await readdir(join(storeDir, NOTE_FOLDER), { recursive: true, withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     return { files: [], problems: [] };
@@ -127,7 +127,7 @@ async function readStore(storeDir: string): Promise<{ files: StoreFile[]; proble
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const path = relative(storeDir, join(entry.parentPath, entry.name));
-    if (path.startsWith(`${RECORD_FOLDER}/views/`)) continue;
+    if (path.startsWith(`${NOTE_FOLDER}/views/`)) continue;
     const text = await readFile(join(storeDir, path), 'utf8');
     try {
       const { data, content } = matter(text);
@@ -140,30 +140,30 @@ async function readStore(storeDir: string): Promise<{ files: StoreFile[]; proble
   return { files, problems };
 }
 
-/** Find the file's kind; then run every Record rule on it. */
+/** Find the file's kind; then run every Note rule on it. */
 function checkFile(file: StoreFile): Problem[] {
   if (!file.data.schema) {
-    return [problem(file.path, 'schema-missing', 'This file has no schema: line, so its Record kind is unknown.')];
+    return [problem(file.path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')];
   }
-  const kindModule = kindModules.find((k) => `${k.kind}/v1` === file.data.schema);
-  if (!kindModule) {
-    return [problem(file.path, 'kind-unknown', `schema: ${String(file.data.schema)} names no known Record kind.`)];
+  const noteKind = noteKinds.find((k) => `${k.kind}/v1` === file.data.schema);
+  if (!noteKind) {
+    return [problem(file.path, 'kind-unknown', `schema: ${String(file.data.schema)} names no known Note kind.`)];
   }
-  return recordRules.flatMap((rule) => rule(file, kindModule));
+  return noteRules.flatMap((rule) => rule(file, noteKind));
 }
 
-/** A rule that reads one Record alone, once its kind is known. */
-type RecordRule = (file: StoreFile, kindModule: KindModule) => Problem[];
+/** A rule that reads one Note alone, once its kind is known. */
+type NoteRule = (file: StoreFile, noteKind: NoteKind) => Problem[];
 
 /**
- * Rules for Records of any kind; they run in this order.
+ * Rules for Notes of any kind; they run in this order.
  * A rule for one kind only, such as the Job opportunity's stage rules,
- * goes in that kind's Zod schema in `src/schemas/` instead.
+ * goes in that kind's Zod schema in `src/notes/kinds/` instead.
  */
-const recordRules: readonly RecordRule[] = [fieldsMatchSchema, idMatchesFileName, hasHistory];
+const noteRules: readonly NoteRule[] = [fieldsMatchSchema, idMatchesFileName, hasHistory];
 
-function fieldsMatchSchema(file: StoreFile, kindModule: KindModule): Problem[] {
-  const issues = kindModule.schema.safeParse(file.data).error?.issues ?? [];
+function fieldsMatchSchema(file: StoreFile, noteKind: NoteKind): Problem[] {
+  const issues = noteKind.schema.safeParse(file.data).error?.issues ?? [];
   return issues.map((issue) => problem(file.path, 'field-invalid', `${issue.path.map(String).join('.')}: ${issue.message}`));
 }
 
@@ -176,7 +176,7 @@ function idMatchesFileName(file: StoreFile): Problem[] {
 
 function hasHistory(file: StoreFile): Problem[] {
   if (/^## History$/m.test(file.content)) return [];
-  return [problem(file.path, 'history-missing', 'This Record has no ## History section.')];
+  return [problem(file.path, 'history-missing', 'This Note has no ## History section.')];
 }
 
 function problem(path: string, rule: RuleId, message: string): Problem {
