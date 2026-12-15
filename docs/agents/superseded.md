@@ -17,4 +17,5 @@ Retired rules, files and terms, and what replaced them. When a ticket, comment, 
 | **What next**, the section in `docs/agents/issue-tracker.md` and its `AGENTS.md` rule | 2026-12-09 | **What's next** |
 | "Mock store", "mock data", "mock examples", `mock-store/` (ADR 0002, #24, #11) | 2026-12-09 | **Demo store**, `demo-store/` (#49: "mock" means a test double) |
 | Record, Record file, Record kind, Record folder (domain term) | 2026-12-14 | Note, Note kind, Note folder; Informal note for a Plain-folder file ([ADR 0006](../adr/0006-note-not-record.md)) |
+| A direct commit to `main` that serves one ticket ends its subject `(#<issue>)` (from `b67d702`) | 2026-12-14 | A `Refs: #<issue>` footer; `(#n)` in a subject means a squash-merged PR (**Refer to an issue** in `docs/agents/issue-tracker.md`) |
 | ADR 0004, `docs/adr/0004-journal-owned-skills-replace-memcrate.md`: a Journal of Session logs through `/save` and `/load` (file deleted; numbering skips 0004) | 2026-12-03 | ADR 0005: state lives with what it's about; no Journal, no session record |
