@@ -23,7 +23,7 @@ flowchart LR
   SK -- "installed into" --> A
 ```
 
-- **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
+- **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
 - **GitHub Issues:** the plan and its order; how agents use it is in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md).
 - **Upstream Skills:** installed and pinned in [`skills-lock.json`](../skills-lock.json); updates follow [`docs/agents/dependency-updates.md`](agents/dependency-updates.md).
 
@@ -66,7 +66,7 @@ Red is leakage: the notes module should name no kind (**Modules** in `CODING_STA
 
 ### Next
 
-Where the notes module goes next is planned in step 2 of [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66); its shape and types are fog until [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72) decides them.
+Where the notes module goes next is planned in step 2 of [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66); its shape and types are fog until [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72) decides them.
 
 ## 4. Ahead
 
@@ -74,8 +74,8 @@ A skeleton, not a plan: each line points to the ticket that owns it. Redrawn whe
 
 | Part | Ticket | State |
 |---|---|---|
-| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 7 | fog: ticket to come |
-| The private store's pre-commit check | [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 10 | fog: home not decided |
+| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 7 | fog: ticket to come |
+| The private store's pre-commit check | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 10 | fog: home not decided |
 | What is public about the User | [Where does a new file go: public in career-suitcase by default, private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
 | Guards for the public repo | [Stopgap pre-push check for Sensitive material until the guard is built (#21)](https://github.com/jknowlesdev/career-suitcase/issues/21) | ticketed |

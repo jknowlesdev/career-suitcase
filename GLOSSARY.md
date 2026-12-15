@@ -20,13 +20,9 @@ _Avoid_: suitcase (alone), toolkit, the repo (when another repo could be meant)
 The rules, **Skills**, and decisions that steer how agents work with the **User**, wherever the User works, revised on purpose as the User learns what works. It names no employer. "Engine" alone is its short form, used only right after the full name in the same paragraph or piece; write the full name by default.
 _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
-**Vault**:
-A private folder for one area of life or work, which uses the **Steering Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
-_Avoid_: notebook, notes repo
-
 **Private store**:
-Wherever the **User**'s private **Notes** and **Informal notes** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
-_Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), bare "store" in app code (there it means UI state), using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
+Wherever the **User**'s private **Notes** and **Informal notes** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
+_Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), bare "store" in app code (there it means UI state), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
 A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Note folders** whose **Notes** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Note kind**.
@@ -58,14 +54,14 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 
 **Note**:
 One file that must follow the rules of a kind career-suitcase defines; career-suitcase checks it and refuses to create one that breaks them. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind, carries a status, and keeps a dated history.
-_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" for any file in a **Vault** (say **Vault file**)
+_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" for any file in a store (say **Vault file**)
 
 **Informal note**:
 A file in a **Plain folder**: a note whose kind career-suitcase does not define, so it is never checked.
 _Avoid_: plain note, raw note, unstructured note, scratch note, loose note
 
 **Vault file**:
-Any file in a **Vault**: a **Note**, an **Informal note**, or neither, such as an image.
+Any file in the **private store** or the **demo store**: a **Note**, an **Informal note**, or neither, such as an image.
 
 **Note kind**:
 A sort of **Note** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a Note of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a Note kind.

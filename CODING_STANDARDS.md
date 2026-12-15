@@ -5,7 +5,7 @@ How code in career-suitcase is written. `/code-review` checks each change agains
 Each rule names where it was decided:
 
 - [Spec: step 1, the Job opportunity happy path on demo data (#49)](https://github.com/jknowlesdev/career-suitcase/issues/49)
-- [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 2
+- [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 2
 
 ## Modules
 

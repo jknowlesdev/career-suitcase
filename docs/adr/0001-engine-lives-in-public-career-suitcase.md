@@ -2,6 +2,8 @@
 
 The **Steering Engine** moves out of the `notes` Vault into career-suitcase, a public GitHub repo that is its single source of truth. The notes Vault's own ADR 0001 kept the Engine inside the Vault until "a second vault, a second machine, or publishing"; publishing has now arrived. Because the repo is public, no **Sensitive material** enters it, and nothing is copied from the `notes` git history: only fresh copies of files cleared as public-safe.
 
+Decided 2026-12-01, when career-suitcase was set up; no ticket.
+
 ## Considered Options
 
 - **Keep the Engine in `engine/` inside the notes Vault** (the previous decision). Dropped: it can't be published or reused from other workspaces without exposing the Vault.
@@ -9,9 +11,7 @@ The **Steering Engine** moves out of the `notes` Vault into career-suitcase, a p
 
 ## Consequences
 
-- The notes Vault keeps only Sensitive material and private records, and loads the Engine from career-suitcase. Its `engine/`, its ADR 0001 and its wayfinding setup (`tickets/foundation/`) are retired once their content has moved.
-- The previous map named publishing as the trigger for the Memcrate rework (notes ADR 0002), so that rework is now in play.
-
+- The private store keeps only Sensitive material and the **User**'s private data, and loads the Steering Engine from career-suitcase. Its old Engine copy, ADR 0001 and wayfinding setup are retired once their content has moved.
 ## Renamed
 
 2026-12-07: the Engine is now the **Steering Engine**, "Engine" for short; the decision above is unchanged. See [Is "Engine" the right name for what career-suitcase holds and does? (#37)](https://github.com/jknowlesdev/career-suitcase/issues/37).
