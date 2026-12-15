@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { KindModule } from './kind.ts';
+import type { NoteKind } from '../note-kind.ts';
 
 /** Every stage belongs to exactly one status (decided in #41). */
 export const statusOfStage = {
@@ -36,4 +36,4 @@ export const jobOpportunity = {
     return { company: name, role: '', status: statusOfStage[FIRST_STAGE], stage: FIRST_STAGE };
   },
   sections: ['History']
-} satisfies KindModule;
+} satisfies NoteKind;

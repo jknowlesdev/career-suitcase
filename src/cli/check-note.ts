@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { checkRecords } from '../records.ts';
+import { checkNotes } from '../notes/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values } = parseCliArgs({
@@ -12,14 +12,14 @@ const { values } = parseCliArgs({
 if (values.help) {
   console.log(
     [
-      'Usage: pnpm check:record [--store <dir>]',
+      'Usage: pnpm check:note [--store <dir>]',
       '',
-      'Checks every Record in the store and prints each Problem found.',
+      'Checks every Note in the store and prints each Problem found.',
       'Exits 1 if any Problem is an error. --store defaults to the demo store.'
     ].join('\n')
   );
 } else {
-  const problems = await checkRecords(resolve(values.store));
+  const problems = await checkNotes(resolve(values.store));
   for (const p of problems) {
     console.log(formatProblem(p));
   }

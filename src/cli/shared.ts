@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
-import type { Problem } from '../records.ts';
+import type { Problem } from '../notes/index.ts';
 
 /** The demo store: the default for `--store`. */
 export const demoStoreDir = fileURLToPath(new URL('../../demo-store', import.meta.url));
