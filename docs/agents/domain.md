@@ -67,3 +67,7 @@ git show <sha>^:docs/adr/<file>
 ````
 
 `<sha>` is the commit that replaced it. The new ADR's Considered Options carries the why.
+
+## Decision dates
+
+An ADR's **Decided** line dates each decision: `Decided <date> in [<ticket>](…)`, then `; amended <date> in [<ticket>](…)` for each later change to the decision. Wording fixes get no date.

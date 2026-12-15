@@ -2,6 +2,8 @@
 
 The **Steering Engine** moves out of the `notes` Vault into career-suitcase, a public GitHub repo that is its single source of truth. The notes Vault's own ADR 0001 kept the Engine inside the Vault until "a second vault, a second machine, or publishing"; publishing has now arrived. Because the repo is public, no **Sensitive material** enters it, and nothing is copied from the `notes` git history: only fresh copies of files cleared as public-safe.
 
+Decided 2026-12-01, when career-suitcase was set up; no ticket.
+
 ## Considered Options
 
 - **Keep the Engine in `engine/` inside the notes Vault** (the previous decision). Dropped: it can't be published or reused from other workspaces without exposing the Vault.

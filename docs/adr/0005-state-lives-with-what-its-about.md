@@ -2,7 +2,7 @@
 
 There is no separate record of working sessions. Every piece of work has a home record (a wayfinder map or ticket, an ADR, the glossary, a commit, a `/teach` workspace, a private-store record), and a session leaves its trace there: a progress comment on the ticket, or a dated entry in the record itself. When the **User** signals the end of a session, the agent names each home record the session touched and writes the trace, asking first in the private store. What cuts across all work (current focus and priorities) lives in one short private **Profile** that links to the records it concerns; a deadline lives on its own record. `/handoff` stays as installed: a disposable bridge in `$TMPDIR` that points at those traces and never replaces them.
 
-Decided in [Do we need a Journal, or does each piece of work's home record carry its state?](https://github.com/jknowlesdev/career-suitcase/issues/27).
+Decided 2026-12-03 in [Do we need a Journal, or does each piece of work's home record carry its state?](https://github.com/jknowlesdev/career-suitcase/issues/27).
 
 ## Considered Options
 
