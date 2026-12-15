@@ -90,7 +90,7 @@ Dark boxes are deep modules: a lot of knowledge behind a small interface.
 
 1. **Next PR:** `src/record-text.ts` reads and writes a Record's text; `StoreFile` and the parse move there.
 2. `src/record-folders.ts`: the folder walk, and which folders hold Records. Comes before the Fact bank.
-3. Each Record kind carries its rules, sections and first History line, so the records module stops reading `fields.stage`. `KindModule` becomes `RecordKind`, and the name of `src/schemas/` is decided then.
+3. Each Record kind carries its rules, sections and first History line, so the records module stops reading `fields.stage`. `KindModule` becomes `RecordKind`. The layout and names for Record code are decided then, with `/improve-codebase-architecture` aimed at the `src/` layout, once parts 1–2 are in. Lead: grouped, `src/records/` as one deep module whose `index.ts` exports only what callers need, with `record-text.ts`, `record-folders.ts`, `record-kind.ts` and `kinds/` behind it; outside code imports only from `index.ts`. File names keep their `record-` prefix, so they read clearly in tabs and search, and moving them in is a `git mv` with no rename. Runner-up: flat, the same files directly in `src/`. Open: each kind's export, `jobOpportunity` or `jobOpportunityKind`. Record file names (`<name>.<kind>.md`) stay as they are.
 
 ### Planned layout
 

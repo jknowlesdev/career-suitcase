@@ -58,7 +58,7 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 
 **Record**:
 One file of a kind career-suitcase defines, that career-suitcase can check. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each record names its own kind, carries a status, and keeps a dated history.
-_Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**)
+_Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**), "record" as a verb (say write down or log), so the word always means a **Record**
 
 **Record kind**:
 A sort of **Record** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a record of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a record kind.
