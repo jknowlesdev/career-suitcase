@@ -6,11 +6,11 @@ Decided in [Do we need a Journal, or does each piece of work's home record carry
 
 ## Considered Options
 
-- **A Journal of schema-checked Session logs, reached through user-only `/save` and `/load`** (career-suitcase ADR 0004, decided in [Keep, adapt, or drop the Memcrate flow, and what record of work lives in career-suitcase?](https://github.com/jknowlesdev/career-suitcase/issues/12)). Dropped: every job it did already had a home (where an effort stands, why something was decided, what happened when), so a Journal would copy those homes and drift from them. Only focus, priorities and deadlines lacked one, and the Profile and the records' own fields cover them.
+- **A Journal of schema-checked Session logs, reached through user-only `/save` and `/load`** (career-suitcase ADR 0004, deleted in `260f7da`; decided in [Keep, adapt, or drop the Memcrate flow, and what record of work lives in career-suitcase? (#12)](https://github.com/jknowlesdev/career-suitcase/issues/12)). Dropped: every job it did already had a home (where an effort stands, why something was decided, what happened when), so a Journal would copy those homes and drift from them. Only focus, priorities and deadlines lacked one, and the Profile and the Notes' own fields cover them.
 - **A shrunken Journal** for work with no other home. Dropped: every record kind carrying a status and a dated history gives that work a home instead.
 - **Saving handoffs into the private store, or redefining `$TMPDIR`.** Dropped: a handoff is disposable by design, and `$TMPDIR` is user-only and outside every repo; redefining it would move every tool's temp files into the repo.
 
 ## Consequences
 
-- A trace is only as reliable as the agent remembering to write it. A `/clear` with no warning leaves none; cheap hooks that record *that* a session happened (breadcrumbs, and every write outside the current folder) are decided in [How do sessions leave breadcrumbs a log could be derived from?](https://github.com/jknowlesdev/career-suitcase/issues/29).
-- `.scratch/` exists only where a folder is public, to hold drafts whose Exposure is undecided. In a private folder, a draft goes to its home and a throwaway to `$TMPDIR`; the notes Vault gets no `.scratch/`.
+- A trace is only as reliable as the agent remembering to write it. A `/clear` with no warning leaves none; cheap hooks that record *that* a session happened (breadcrumbs, and every write outside the current folder) were ruled out of scope in [How do sessions leave breadcrumbs a log could be derived from? (#29)](https://github.com/jknowlesdev/career-suitcase/issues/29) on 2026-12-08; `AGENTS.md`'s rule to announce writes outside the repo covers part of the gap.
+- `.scratch/` exists only where a folder is public, to hold drafts whose Exposure is undecided. In a private folder, a draft goes to its home and a throwaway to `$TMPDIR`; a private folder gets none.
