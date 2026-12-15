@@ -13,7 +13,7 @@ _Avoid_: owner, me, the person's name
 ### career-suitcase, the Steering Engine, and where they run
 
 **career-suitcase**:
-The public repo the **User** works from: the **Steering Engine**, the definitions of **Record kinds** and the tools that check and create **Records**, the guards against leaks, and room for apps such as the showcase. It holds none of the **User**'s **Records**: those live in the **private store**. Its only Records are public or demo ones, such as those in the **demo store**.
+The public repo the **User** works from: the **Steering Engine**, the definitions of **Note kinds** and the tools that check and create **Notes**, the guards against leaks, and room for apps such as the showcase. It holds none of the **User**'s **Notes**: those live in the **private store**. Its only Notes are public or demo ones, such as those in the **demo store**.
 _Avoid_: suitcase (alone), toolkit, the repo (when another repo could be meant)
 
 **Steering Engine**:
@@ -21,16 +21,16 @@ The rules, **Skills**, and decisions that steer how agents work with the **User*
 _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
 **Vault**:
-A private folder of notes for one area of life or work, which uses the **Steering Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
+A private folder for one area of life or work, which uses the **Steering Engine** but does not hold it. The **notes Vault** is the User's current Vault, the private `notes` folder; it holds Sensitive material and is the current **private store**.
 _Avoid_: notebook, notes repo
 
 **Private store**:
-Wherever the **User**'s private records live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its records follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
-_Avoid_: private repo, data store, database, record store (it holds more than Records), bare "store" in app code (there it means UI state), using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
+Wherever the **User**'s private **Notes** and **Informal notes** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. Today it is the notes Vault, but it need not be a **Vault**. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
+_Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), bare "store" in app code (there it means UI state), using "Vault" when the form doesn't matter, user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
-A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Record folders** whose **Records** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Record kind**.
-_Avoid_: mock store, mock data (a mock is a test double), sample store, example store, record store (it holds more than Records), bare "store" in app code
+A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Note folders** whose **Notes** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Note kind**.
+_Avoid_: mock store, mock data (a mock is a test double), sample store, example store, note store (it holds more than Notes), bare "store" in app code
 
 **Skill**:
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
@@ -54,22 +54,29 @@ _Avoid_: brag document, brag doc, win log, achievements list, log (alone: in cod
 The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others (resumes, applications, interviews, profiles, the portfolio) draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval. "Fact" alone always means one of its entries.
 _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry awaiting approval is just a proposed **Impact log** entry), fact for anything not about the User (that is a finding)
 
-### Records
+### Notes
 
-**Record**:
-One file of a kind career-suitcase defines, that career-suitcase can check. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each record names its own kind, carries a status, and keeps a dated history.
-_Avoid_: note (any file in a **Vault**), document, entry (one item inside a record that holds many, such as a fact in the **Fact bank**), "record" as a verb (say write down or log), so the word always means a **Record**
+**Note**:
+One file that must follow the rules of a kind career-suitcase defines; career-suitcase checks it and refuses to create one that breaks them. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind, carries a status, and keeps a dated history.
+_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" for any file in a **Vault** (say **Vault file**)
 
-**Record kind**:
-A sort of **Record** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a record of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a record kind.
-_Avoid_: type, record type, schema (a schema defines a record kind; it is not the kind)
+**Informal note**:
+A file in a **Plain folder**: a note whose kind career-suitcase does not define, so it is never checked.
+_Avoid_: plain note, raw note, unstructured note, scratch note, loose note
 
-**Record folder**:
-A folder whose files are all **Records**: in the **private store**, or in career-suitcase for public and demo records.
-_Avoid_: schema folder, checked area
+**Vault file**:
+Any file in a **Vault**: a **Note**, an **Informal note**, or neither, such as an image.
+
+**Note kind**:
+A sort of **Note** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a Note of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a Note kind.
+_Avoid_: type, note type, record kind (retired), schema (a schema defines a Note kind; it is not the kind)
+
+**Note folder**:
+A folder whose files are all **Notes**: in the **private store**, or in career-suitcase for public and demo Notes.
+_Avoid_: schema folder, checked area, Record folder (retired)
 
 **Plain folder**:
-A folder of the **User**'s notes with a stated purpose but no defined kinds, which career-suitcase never checks. A plain folder's files become **Records** only once their kind is defined.
+A folder of the **User**'s **Informal notes** with a stated purpose but no defined kinds, which career-suitcase never checks. Its files become **Notes** only once their kind is defined.
 _Avoid_: loose notes, unsorted, inbox
 
 **Problem**:
@@ -98,7 +105,7 @@ _Avoid_: résumé, CV
 
 **Career question**:
 A question that recurs across applications and interviews, such as "why us" or "tell me about a hard bug": how it is worded, what it tests, which **Competencies** it probes, and what a good answer draws on. "Question" alone is its short form among answers.
-_Avoid_: question type ("type" belongs to nothing here; see **Record kind**), question template (its old name, which also held fixed wording)
+_Avoid_: question type ("type" belongs to nothing here; see **Note kind**), question template (its old name, which also held fixed wording)
 
 **Career story**:
 One real event from the **User**'s past, told as situation, task, action, result and lesson, with every claim backed by the **Fact bank** and tagged with the few **Competencies** it shows. "Story" alone is its short form among answers.
@@ -111,8 +118,8 @@ _Avoid_: talk track, spoken answer, tailored answer (each is a Career answer), r
 ### Focus
 
 **Profile**:
-A short private page of what agents should know about the **User** right now across all their work: current focus and priorities, linking to the records they concern. A deadline belongs to its own record; how the User works belongs to the **Steering Engine**; claims about the User belong to the **Fact bank**.
-_Avoid_: Context page, Current State, about me, Journal, Session log (there is no separate record of sessions; a session leaves its trace in the records it touched)
+A short private page of what agents should know about the **User** right now across all their work: current focus and priorities, linking to the **Notes** they concern. A deadline belongs to its own **Note**; how the User works belongs to the **Steering Engine**; claims about the User belong to the **Fact bank**.
+_Avoid_: Context page, Current State, about me, Journal, Session log (there is no separate log of sessions; a session leaves its trace in the **Notes** it touched)
 
 ### Privacy
 

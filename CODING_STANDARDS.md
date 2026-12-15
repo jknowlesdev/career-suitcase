@@ -11,7 +11,7 @@ Each rule names where it was decided:
 
 - **Modules return results; CLI wrappers print.** A module returns structured values (a `Problem` list, `{ ok, … }`); only the scripts in `src/cli/` print and set the exit code. (#49, story 36)
 - **One result shape.** A refusal is reported as a `Problem`, the same shape a check returns. (#49, story 37)
-- **The records module names no kind.** What belongs to one Record kind lives in that kind's module under `src/schemas/`. (#49, story 38)
+- **The records module names no kind.** What belongs to one Note kind lives in that kind's module under `src/schemas/`. (#49, story 38)
 - **Pass time in.** A module takes `today` as a parameter and never reads the clock. (#49)
 - **Ids that callers match on come from one typed list,** such as rule ids; code uses the typed id, so a typo fails `pnpm typecheck`. (#66)
 
@@ -25,7 +25,7 @@ Why: a second copy of one piece of knowledge drifts from the first, and every la
 
 ## Names
 
-- Domain names come from `GLOSSARY.md`; design terms (module, interface, implementation, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md). A design term used alone means the Skill's sense, as in "record-text's interface". When another sense is meant, name it: "TS `interface`" for the TypeScript keyword, "the file" for one `.ts` file (never "module"). (#66)
+- Domain names come from `GLOSSARY.md`; design terms (module, interface, implementation, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md). A design term used alone means the Skill's sense, as in "note-parts' interface". When another sense is meant, name it: "TS `interface`" for the TypeScript keyword, "the file" for one `.ts` file (never "module"). (#66)
 - Field and state names are snake_case (`last_contact`); file, kind and rule ids are kebab-case (`demo-academy`, `job-opportunity/v1`, `schema-missing`). (#49)
 
 ## Tests

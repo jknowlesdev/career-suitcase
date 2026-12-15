@@ -10,11 +10,11 @@ The big picture of career-suitcase and what it works with: the private store, Gi
 flowchart LR
   subgraph CS["career-suitcase (public)"]
     E["Steering Engine<br/>src/ · definitions"]
-    DS["demo-store/<br/>demo Records"]
+    DS["demo-store/<br/>demo Notes"]
     A["agent layer<br/>AGENTS.md · docs/agents · Skills · .claude/"]
     DD["domain docs<br/>GLOSSARY · ADRs · standards · influences"]
   end
-  PS["private store<br/>the User's Records"]
+  PS["private store<br/>the User's Notes"]
   GH["GitHub Issues<br/>the plan, tickets, decisions"]
   SK["upstream Skills"]
   E -- "creates, checks" --> PS
@@ -23,7 +23,7 @@ flowchart LR
   SK -- "installed into" --> A
 ```
 
-- **Private store:** the User's Records. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Records are moving from hand-made formats onto the definitions: [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
+- **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: notes Vault onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
 - **GitHub Issues:** the plan and its order; how agents use it is in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md).
 - **Upstream Skills:** installed and pinned in [`skills-lock.json`](../skills-lock.json); updates follow [`docs/agents/dependency-updates.md`](agents/dependency-updates.md).
 
@@ -31,8 +31,8 @@ flowchart LR
 
 | Part | Owns | Home doc |
 |---|---|---|
-| Steering Engine, `src/` | creating and checking Records | section 3 below |
-| `demo-store/` | demo Records for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
+| Steering Engine, `src/` | creating and checking Notes | section 3 below |
+| `demo-store/` | demo Notes for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
 | Agent layer | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/) |
 | Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
@@ -43,9 +43,9 @@ flowchart LR
 
 | Module | File | Owns (the knowledge) | Called by |
 |---|---|---|---|
-| records | `src/records.ts` | creating a Record; checking Records and reporting each Problem | `src/cli/` |
-| kind shape | `src/schemas/kind.ts` | the shape every Record kind fills (`KindModule`) | records, each kind |
-| kind list | `src/schemas/index.ts` | the closed list of Record kinds | records, `src/cli/new-record.ts` |
+| records | `src/records.ts` | creating a Note; checking Notes and reporting each Problem | `src/cli/` |
+| kind shape | `src/schemas/kind.ts` | the shape every Note kind fills (`KindModule`) | records, each kind |
+| kind list | `src/schemas/index.ts` | the closed list of Note kinds | records, `src/cli/new-record.ts` |
 | job-opportunity | `src/schemas/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections | the kind list |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
@@ -77,9 +77,9 @@ flowchart LR
   end
   subgraph after["After"]
     direction TB
-    C2["create"] & K2["check"] & V2["conversion (step 5)"] --> T["record-text<br/>text ⇄ fields + body"]
-    K2 --> F["record-folders<br/>which folders hold Records"]
-    K2 --> RK["each Record kind<br/>its rules · sections · first History line"]
+    C2["create"] & K2["check"] & V2["conversion (step 5)"] --> T["note-parts<br/>text ⇄ fields + body"]
+    K2 --> F["note-folders<br/>which folders hold Notes"]
+    K2 --> RK["each Note kind<br/>its rules · sections · first History line"]
   end
   before ~~~ after
   classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a;
@@ -88,24 +88,26 @@ flowchart LR
 
 Dark boxes are deep modules: a lot of knowledge behind a small interface.
 
-1. **Next PR:** `src/record-text.ts` reads and writes a Record's text; `StoreFile` and the parse move there.
-2. `src/record-folders.ts`: the folder walk, and which folders hold Records. Comes before the Fact bank.
-3. Each Record kind carries its rules, sections and first History line, so the records module stops reading `fields.stage`. `KindModule` becomes `RecordKind`. The layout and names for Record code are decided then, with `/improve-codebase-architecture` aimed at the `src/` layout, once parts 1–2 are in. Lead: grouped, `src/records/` as one deep module whose `index.ts` exports only what callers need, with `record-text.ts`, `record-folders.ts`, `record-kind.ts` and `kinds/` behind it; outside code imports only from `index.ts`. File names keep their `record-` prefix, so they read clearly in tabs and search, and moving them in is a `git mv` with no rename. Runner-up: flat, the same files directly in `src/`. Open: each kind's export, `jobOpportunity` or `jobOpportunityKind`. Record file names (`<name>.<kind>.md`) stay as they are.
+1. **Next PR, rename only** ([ADR 0006](adr/0006-note-not-record.md)): `src/records.ts` → `src/notes/index.ts` (and its test beside it), `createRecord` → `createNote`, `check:record` → `check:note`, the CLI files, `KindModule` → `NoteKind`, `kindModules` → `noteKinds`. Existing tests pass unchanged.
+2. `src/notes/note-parts.ts` reads and writes a Note's text (`parseNote`, `stringifyNote`); the parse moves there.
+3. `src/notes/note-folders.ts`: the folder walk, and which folders hold Notes; `StoreFile` becomes `Note`. Comes before the Fact bank.
+4. Each Note kind carries its rules, sections and first History line, so the notes module stops reading `fields.stage`. What is not interface moves out of `src/notes/index.ts`; outside code imports only from it. File names keep their `note-` prefix, so they read clearly in tabs and search. Lead, confirmed then with `/improve-codebase-architecture`: `schemas/kind.ts` becomes `src/notes/note-kind.ts` and `schemas/` becomes `src/notes/kinds/`; runner-up: flat, the same files directly in `src/`. Open: each kind's export, `jobOpportunity` or `jobOpportunityKind`. Note file names (`<name>.<kind>.md`) stay as they are.
 
 ### Planned layout
 
 ```
 src/
-  records.ts          create + check
-  record-text.ts      step 2, next PR
-  record-folders.ts   step 2
+  notes/                one deep module; outside code imports only from index.ts
+    index.ts            create + check (from records.ts, next PR)
+    note-parts.ts       part 2, after the rename
+    note-folders.ts     part 3
+    note-kind.ts        part 4, from schemas/kind.ts (NoteKind)
+    kinds/              part 4, from schemas/
+      index.ts          the closed list of Note kinds
+      job-opportunity.ts
+      (fact-bank.ts …)  step 7, the banks; file names are a guess
   cli/
-  schemas/            name decided in step 2 part 3
-    kind.ts
-    index.ts
-    job-opportunity.ts
-    (fact-bank.ts …)  step 7, the banks; file names are a guess
-  (hooks)             step 10, the private store's pre-commit check: fog, home not decided
+  (hooks)               step 10, the private store's pre-commit check: fog, home not decided
 ```
 
 ## 4. Ahead
