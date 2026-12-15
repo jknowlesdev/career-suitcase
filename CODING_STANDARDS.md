@@ -25,7 +25,7 @@ Why: a second copy of one piece of knowledge drifts from the first, and every la
 
 ## Names
 
-- Domain names come from `GLOSSARY.md`; design terms (module, interface, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md).
+- Domain names come from `GLOSSARY.md`; design terms (module, interface, implementation, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md). A design term used alone means the Skill's sense, as in "record-text's interface". When another sense is meant, name it: "TS `interface`" for the TypeScript keyword, "the file" for one `.ts` file (never "module"). (#66)
 - Field and state names are snake_case (`last_contact`); file, kind and rule ids are kebab-case (`demo-academy`, `job-opportunity/v1`, `schema-missing`). (#49)
 
 ## Tests
