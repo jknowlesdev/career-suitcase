@@ -66,11 +66,12 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 Run this when the User asks what to work on next, or starts a session without naming a task. Blocking edges set the order; each issue's state names its skill, per the `/ask-matt` router (`.agents/skills/ask-matt/SKILL.md`).
 
-1. List the open top-level issues with no open blocker. An issue with a parent is reached through that parent (a map's frontier, a spec's tickets), so it is left out here.
+1. List what's in `.scratch/`, handoff symlinks first. Handle each live handoff before anything else: resume it, or settle it (its open items move to their tickets, per **Settle and trace** in `docs/agents/end-of-session.md`) and delete it. Flag one more than a day old: it expires after three. A broken symlink means the handoff expired: delete it, and check that its tickets still name the next action. For each other item, name the issue it serves, or recommend a home or deletion, and ask the User.
+2. List the open top-level issues with no open blocker. An issue with a parent is reached through that parent (a map's frontier, a spec's tickets), so it is left out here.
    `gh api --paginate 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null and .parent_issue_url == null and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) [\([.labels[].name] | join(","))] \(.title)"'`
 
    Also list the issues in flight, those assigned to the User at any level: `gh issue list --assignee @me --state open --json number,title --jq '.[] | "#\(.number) \(.title)"'`. Recommend resuming one of these before anything new, or setting it down (unassign it).
-2. Route each one by this table:
+3. Route each one by this table:
 
    | Unblocked issue | Skill |
    |---|---|
@@ -83,5 +84,4 @@ Run this when the User asks what to work on next, or starts a session without na
    | `needs-triage` someone else wrote | `/triage` |
    | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
 
-3. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
-4. List what's in `.scratch/`: carry-over the User kept at the last session's end. For each item, name the issue it serves, or recommend a home or deletion.
+4. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
