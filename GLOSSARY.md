@@ -102,8 +102,8 @@ One organization the **User** might work for, such as a business, school or nonp
 _Avoid_: employer (in **Employer material** it means where the User works), organization, org, firm
 
 **Job posting**:
-The ad for a role, kept as the **User** captured it and never changed after the day it was captured. Each belongs to one **Job opportunity**, which may have several, such as a repost. "Posting" alone is its short form.
-_Avoid_: job ad, listing, JD, job description (one section of a posting)
+A **Company**'s published description of one open role, kept as the **User** captured it and never changed after the day it was captured. Each belongs to one **Job opportunity**, which may have several, such as a repost. "Posting" alone is its short form.
+_Avoid_: ad, job ad, listing, JD, job description (one section of a posting)
 
 **Interview round**:
 One step in a **Company**'s hiring process for one **Job opportunity**: a screening call, an interview, or an assessment such as a take-home or online test. Each has its own date and outcome.
