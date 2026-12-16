@@ -66,7 +66,7 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 Run this when the User asks what to work on next, or starts a session without naming a task. Blocking edges set the order; each issue's state names its skill, per the `/ask-matt` router (`.agents/skills/ask-matt/SKILL.md`).
 
-1. List what's in `.scratch/`, handoff symlinks first. Handle each live handoff before anything else: resume it, or settle it (its open items move to their tickets, per **Settle and trace** in `docs/agents/end-of-session.md`) and delete it. Flag one more than a day old: it expires after three. A broken symlink means the handoff expired: delete it, and check that its tickets still name the next action. For each other item, name the issue it serves, or recommend a home or deletion, and ask the User.
+1. List what's in `.scratch/`, handoffs (`.scratch/handoffs/`) first. Handle each handoff before anything else: resume it, or settle it (its open items move to their tickets, per **Settle and trace** in `docs/agents/end-of-session.md`) and delete it. Flag one more than a day old: its tickets may have moved on since. For each other item, name the issue it serves, or recommend a home or deletion, and ask the User.
 2. List the open top-level issues with no open blocker. An issue with a parent is reached through that parent (a map's frontier, a spec's tickets), so it is left out here.
    `gh api --paginate 'repos/{owner}/{repo}/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null and .parent_issue_url == null and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) [\([.labels[].name] | join(","))] \(.title)"'`
 
