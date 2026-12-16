@@ -67,6 +67,14 @@ Any file in the **private store** or the **demo store**: a **Note**, an **Inform
 A sort of **Note** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a Note of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a Note kind.
 _Avoid_: type, note type, record kind (retired), schema (a schema defines a Note kind; it is not the kind)
 
+**Note id**:
+A **Note**'s name, unique across its store and equal to its file name without the extension.
+_Avoid_: bare id, plain id, slug, file id
+
+**Note link**:
+One **Note** pointing to another, written as the target's **Note id** in double brackets, so Obsidian shows it as a link. A **Problem** if written without brackets or if no Note has that id.
+_Avoid_: bare id (a Note id written where a Note link belongs), ref, reference, wikilink (any `[[…]]`, including body text that is never checked)
+
 **Note folder**:
 A folder whose files are all **Notes**: in the **private store**, or in career-suitcase for public and demo Notes.
 _Avoid_: schema folder, checked area, Record folder (retired)
