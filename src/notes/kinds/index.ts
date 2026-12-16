@@ -1,3 +1,4 @@
+// Holds the kind list for now: #66 step 2, PR 2 moves it into note-kinds.ts, leaving only exports here (CODING_STANDARDS.md, "An entry file only exports").
 import type { NoteKind } from '../note-kind.ts';
 import { jobOpportunity } from './job-opportunity.ts';
 

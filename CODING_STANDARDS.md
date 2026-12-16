@@ -14,6 +14,7 @@ Each rule names where it was decided:
 - **The notes module names no kind.** What belongs to one Note kind lives in that kind's module under `src/notes/kinds/`. (#49, story 38)
 - **Pass time in.** A module takes `today` as a parameter and never reads the clock. (#49)
 - **Ids that callers match on come from one typed list,** such as rule ids; code uses the typed id, so a typo fails `pnpm typecheck`. (#66)
+- **An entry file only exports.** A module's `index.ts` holds its exports and one comment on what the module is for. The logic lives in files named for what they do (`load.ts`, `rules.ts`), never in one named after the module; files inside a module import each other directly, never through its `index.ts`. (#66)
 
 ## Where knowledge lives
 

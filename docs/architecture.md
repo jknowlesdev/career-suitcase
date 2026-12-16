@@ -83,19 +83,33 @@ flowchart TB
     subgraph kinds["kinds/"]
       JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunityKind"]
       PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPostingKind"]
-      IDX["index.ts<br/>noteKinds (closed list)<br/>type Note#60;K#62; · type Change"]
+      KL["note-kinds.ts<br/>noteKinds (closed list)"]
+      KIDX["index.ts<br/>exports only"]
     end
-    API["index.ts (public, names no kind)<br/>load · save · Problem"]
+    TY["types.ts<br/>Note#60;K#62; · Change · Problem · RuleId"]
+    RU["rules.ts<br/>the checks behind each Problem"]
+    LO["load.ts<br/>load: read and check, never write"]
+    SA["save.ts<br/>save: the only write path"]
+    API["index.ts (public, exports only, names no kind)<br/>load · save · Problem"]
   end
 
   NB -- ".extend" --> JO
   NB -- ".extend" --> PO
   JO -. "satisfies" .-> NK
   PO -. "satisfies" .-> NK
-  JO --> IDX
-  PO --> IDX
-  IDX --> API
-  API -- "load reads · save splices" --> file
+  JO --> KL
+  PO --> KL
+  KL --> KIDX
+  KIDX --> LO
+  KIDX --> SA
+  RU --> LO
+  RU --> SA
+  TY -.-> LO
+  TY -.-> SA
+  LO --> API
+  SA --> API
+  LO -- "reads" --> file
+  SA -- "splices" --> file
 
   hook["pre-commit hook"] --> API
   cli["src/cli/<br/>check:note · new:note"] --> API

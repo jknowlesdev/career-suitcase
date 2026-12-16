@@ -1,3 +1,4 @@
+// Holds logic for now: #66 step 2, PR 2 (load and save) moves it into load.ts, save.ts and rules.ts, leaving only exports here (CODING_STANDARDS.md, "An entry file only exports").
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
