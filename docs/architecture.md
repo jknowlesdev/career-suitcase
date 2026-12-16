@@ -66,7 +66,120 @@ Red is leakage: the notes module should name no kind (**Modules** in `CODING_STA
 
 ### Next
 
-Where the notes module goes next is planned in step 2 of [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66); its shape and types are fog until [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72) decides them.
+The notes module's shape and types are decided in [ADR 0007](adr/0007-notes-module-load-and-save.md); step 2 of [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66) builds them. The store's layout and kinds were decided in [Which record kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24), [How should the Fact bank and Impact log be stored? (#22)](https://github.com/jknowlesdev/career-suitcase/issues/22), [How does a new record get created, starting with a job application? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) and [How are answers to application and interview questions built from structured parts? (#34)](https://github.com/jknowlesdev/career-suitcase/issues/34); read them before designing in this module.
+
+Files and who calls what. Dashed is deferred to its first caller, or a type-only relation; more kinds take the same shape as `job-opportunity.ts`.
+
+```mermaid
+flowchart TB
+  file[("demo-academy.opportunity.md<br/>front matter + body")]
+
+  subgraph notes["src/notes/"]
+    direction TB
+    subgraph nk["note-kind.ts (internal)"]
+      NB["NoteBase<br/>Zod: schema · id · status"]
+      NK["interface NoteKind<br/>kind · schema · place · initial · sections · settle"]
+    end
+    subgraph kinds["kinds/"]
+      JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunityKind"]
+      PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPostingKind"]
+      IDX["index.ts<br/>noteKinds (closed list)<br/>type Note#60;K#62; · type Change"]
+    end
+    API["index.ts (public, names no kind)<br/>load · save · Problem"]
+  end
+
+  NB -- ".extend" --> JO
+  NB -- ".extend" --> PO
+  JO -. "satisfies" .-> NK
+  PO -. "satisfies" .-> NK
+  JO --> IDX
+  PO --> IDX
+  IDX --> API
+  API -- "load reads · save splices" --> file
+
+  hook["pre-commit hook"] --> API
+  cli["src/cli/<br/>check:note · new:note"] --> API
+  tests["tests, scripts"] --> API
+  skill["/job-search Skill"] -.-> adapter["JSON CLI adapter, ifMatch<br/>(deferred: first Skill call)"]
+  adapter -.-> API
+```
+
+The types. A kind's fields beyond `NoteBase` are open on [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80), marked `?`.
+
+```mermaid
+classDiagram
+  direction TB
+
+  class NoteBase {
+    <<Zod schema, internal>>
+    schema: string
+    id: string
+    status: string
+  }
+  class JobOpportunity {
+    <<Zod schema + type>>
+    schema: job-opportunity/v1
+    status: open or closed
+    stage: Stage ?
+  }
+  class JobPosting {
+    <<Zod schema + type>>
+    schema: job-posting/v1
+    opportunity: Note link
+  }
+  class NoteKind {
+    <<interface>>
+    kind: KindId
+    schema: ZodType
+    place(name, storeDir) Placement
+    initial(name, today) fields
+    sections: string[]
+    settle(fields) fields
+  }
+  class jobOpportunityKind {
+    <<kind object>>
+    kind: job-opportunity
+    schema: JobOpportunity
+  }
+  class Note~K~ {
+    <<type, derived>>
+    kind: K
+    path: string
+    id: string
+    fields: FieldsOf~K~
+    text: string
+  }
+  class Change {
+    <<type, union>>
+    create: K, name, set?
+    edit: note, set?, log?
+    rename (deferred, #66 step 5)
+    reshape: path, text (deferred, #66 step 5)
+  }
+  class Problem {
+    <<interface>>
+    path: string
+    rule: RuleId
+    severity: error or warning
+    message: string
+  }
+  class notes {
+    <<module, public>>
+    load(store) notes and problems
+    save(store, changes, dryRun) problems or diff
+  }
+
+  NoteBase <|-- JobOpportunity : extend
+  NoteBase <|-- JobPosting : extend
+  NoteKind <|.. jobOpportunityKind : satisfies
+  jobOpportunityKind --> JobOpportunity : schema
+  Note~K~ *-- JobOpportunity : fields when K is job-opportunity
+  JobPosting ..> JobOpportunity : Note link
+  Change ..> Note~K~ : edits
+  notes ..> Note~K~ : returns
+  notes ..> Change : takes
+  notes ..> Problem : reports
+```
 
 ## 4. Ahead
 
