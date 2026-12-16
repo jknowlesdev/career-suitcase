@@ -211,7 +211,8 @@ classDiagram
   }
   class Company {
     <<Note kind>>
-    research in the body
+    name, website
+    Research and History sections
   }
   class JobPosting {
     <<Note kind>>
