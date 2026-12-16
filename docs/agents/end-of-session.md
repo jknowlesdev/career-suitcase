@@ -11,6 +11,6 @@ When the User signals the end of a session, work through these in order.
    - **Remote writes:** every one the session made, linked.
    - **Know next:** what the User should know before the next session, and the one next action.
 5. **Restart.** If suggesting a new session, follow **Restart when it helps** in `AGENTS.md`.
-   A `/handoff` file goes where the Skill puts it (`$TMPDIR`) and opens with `Location: <absolute path>` and `Expires: about <date + 3 days>` (macOS clears `$TMPDIR` files after 3 days). Then symlink it as `.scratch/handoffs/<date>-<topic>.md`, and give the User both paths.
+   A `/handoff` file goes in `.scratch/handoffs/<date>-<topic>.md`, in place of the Skill's `$TMPDIR` (career-suitcase ADR 0005); give the User its path. The session that resumes from it offers to delete it once resumed.
 
 Done when every decision of the session lives in a home record, a fresh session could rebuild the handoff from those records alone, and the digest names each one.
