@@ -31,7 +31,7 @@ Matt Pocock's working method, and the well-known books that shaped it and shape 
 
 | Influence | We take | Reach for it when | Found via |
 |---|---|---|---|
-| Structured interview research (Campion et al.; Levashina et al.; [US OPM guidance](https://www.opm.gov/frequently-asked-questions/assessment-policy-faq/structured-interviews/how-do-i-create-structured-interview-questions/)) | Answers are scored per competency on anchored levels; requiring elaboration curbs embellishing | shaping Stories, answers, interview prep | [How do established methods structure reusable answers to interview and application questions? (#33)](https://github.com/jknowlesdev/career-suitcase/issues/33); the AI-use gate in [How does a new record get created, starting with a job application? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) |
+| Structured interview research (Campion et al.; [Levashina et al. 2014](https://doi.org/10.1111/peps.12052); [US OPM guidance](https://www.opm.gov/frequently-asked-questions/assessment-policy-faq/structured-interviews/how-do-i-create-structured-interview-questions/); [Greenhouse scorecard data](https://www.greenhouse.com/uk/guidance/how-focus-attributes-improve-comparability-of-interview-scorecards)) | Answers are scored per competency on anchored levels; requiring elaboration curbs embellishing | shaping Stories, answers, interview prep | [How do established methods structure reusable answers to interview and application questions? (#33)](https://github.com/jknowlesdev/career-suitcase/issues/33); the AI-use gate in [How does a new record get created, starting with a job application? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) |
 
 ## Records and writing
 
