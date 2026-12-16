@@ -195,7 +195,7 @@ classDiagram
   notes ..> Problem : reports
 ```
 
-A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History; every part links to it, drawn root first. Each part's fields and where its files live are still open on #80, marked `?`.
+A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each part's fields are still open on #80, marked `?`; where the files live is below.
 
 ```mermaid
 classDiagram
@@ -239,14 +239,35 @@ classDiagram
   }
 
   JobOpportunity --> Company : company
-  JobOpportunity <.. JobPosting : opportunity
-  JobOpportunity <.. InterviewRound : opportunity
-  JobOpportunity <.. CareerAnswer : opportunity
+  JobOpportunity *-- JobPosting : opportunity
+  JobOpportunity *-- InterviewRound : opportunity
+  JobOpportunity *-- CareerAnswer : opportunity
   JobOpportunity --> Contact : recruiter, hiring_manager
   InterviewRound --> Contact : interviewers
   CareerQuestion <.. CareerAnswer : question
   InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
 ```
+
+Where the files live and how they are named, decided in [Where do a Job opportunity's Notes live, and how are their files named? (#88)](https://github.com/jknowlesdev/career-suitcase/issues/88). Each Company has one folder, holding its Company Note and every opportunity's root and owned parts; Contacts are shared across Companies, so they sit in one flat folder. A name is `<co>[.<n>].<part>[.<n>]`: the first opportunity at a Company is bare and a later one is `.2`; parts number the same way within their opportunity; numbers are never reused. The links carry who owns what; the folders only group.
+
+```
+job-search/
+  companies/
+    demo-academy/
+      demo-academy.company.md
+      demo-academy.opportunity.md
+      demo-academy.posting.md
+      demo-academy.posting.2.md          a repost
+      demo-academy.round.md
+      demo-academy.answer.cover-letter.md
+      demo-academy.2.opportunity.md      applying again
+      demo-academy.2.posting.md
+  contacts/
+    dana-example.contact.md
+  views/                                 generated
+```
+
+Placement lives once: each kind declares its `part` and whether it sits in its Company's folder or a flat one, and an internal `placement.ts` in the notes module computes every folder and name, replacing each kind's `place`. A Note outside its Company's folder is a Problem.
 
 ## 4. Ahead
 
