@@ -221,8 +221,9 @@ classDiagram
   class InterviewRound {
     <<Note kind>>
     opportunity: Note link
-    interviewers: Note links ?
-    Prep and thank-you sections
+    category, status, date
+    interviewers: Note links
+    Prep, Debrief, Thank-you and History sections
   }
   class CareerAnswer {
     <<Note kind, tailored>>
