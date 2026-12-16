@@ -97,6 +97,18 @@ _Avoid_: job hunt, role search
 One possible role at one company that the **User** has looked at, followed from first sight to its close, whether or not they applied. "Opportunity" alone is its short form. A role skipped at first look is still a Job opportunity, closed as skipped.
 _Avoid_: application (a Job opportunity may never be applied to; software is an "app"), job, lead (a recruiter lead is a Job opportunity that started with a recruiter)
 
+**Company**:
+One organization the **User** might work for, such as a business, school or nonprofit, with what they have learned about it. Every **Job opportunity** there links to it. A recruiting agency that pitches the role is not its Company.
+_Avoid_: employer (in **Employer material** it means where the User works), organization, org, firm
+
+**Job posting**:
+The ad for a role, kept as the **User** captured it and never changed after the day it was captured. Each belongs to one **Job opportunity**, which may have several, such as a repost. "Posting" alone is its short form.
+_Avoid_: job ad, listing, JD, job description (one section of a posting)
+
+**Interview round**:
+One step in a **Company**'s hiring process for one **Job opportunity**: a screening call, an interview, or an assessment such as a take-home or online test. Each has its own date and outcome.
+_Avoid_: interview stage (a stage belongs to the Job opportunity), assessment alone (say which: an Interview round, or the fit verdict), screen
+
 **Fit criteria**:
 What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
 _Avoid_: fit bar (its old name), anti-goals (one part of it), preferences

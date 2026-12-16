@@ -188,11 +188,64 @@ classDiagram
   NoteKind <|.. jobOpportunityKind : satisfies
   jobOpportunityKind --> JobOpportunity : schema
   Note~K~ *-- JobOpportunity : fields when K is job-opportunity
-  JobPosting ..> JobOpportunity : Note link
+  JobOpportunity <.. JobPosting : Note link
   Change ..> Note~K~ : edits
   notes ..> Note~K~ : returns
   notes ..> Change : takes
   notes ..> Problem : reports
+```
+
+A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History; every part links to it, drawn root first. Each part's fields and where its files live are still open on #80, marked `?`.
+
+```mermaid
+classDiagram
+  direction TB
+
+  class JobOpportunity {
+    <<root Note>>
+    stage, status, History
+    company: Note link
+    recruiter, hiring_manager: Note links ?
+    fit ?
+    Fit and Messages sections
+  }
+  class Company {
+    <<Note kind>>
+    research in the body
+  }
+  class JobPosting {
+    <<Note kind>>
+    opportunity: Note link
+  }
+  class InterviewRound {
+    <<Note kind>>
+    opportunity: Note link
+    interviewers: Note links ?
+    Prep and thank-you sections
+  }
+  class CareerAnswer {
+    <<Note kind, tailored>>
+    opportunity: Note link
+    question: Note link ?
+  }
+  class Contact {
+    <<Note kind>>
+  }
+  class CareerQuestion {
+    <<Note kind>>
+  }
+  class InterviewGuide {
+    <<generated view>>
+  }
+
+  JobOpportunity --> Company : company
+  JobOpportunity <.. JobPosting : opportunity
+  JobOpportunity <.. InterviewRound : opportunity
+  JobOpportunity <.. CareerAnswer : opportunity
+  JobOpportunity --> Contact : recruiter, hiring_manager
+  InterviewRound --> Contact : interviewers
+  CareerQuestion <.. CareerAnswer : question
+  InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
 ```
 
 ## 4. Ahead
