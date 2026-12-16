@@ -21,7 +21,7 @@ The rules, **Skills**, and decisions that steer how agents work with the **User*
 _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
 **Private store**:
-Wherever the **User**'s private **Notes** and **Informal notes** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
+Wherever the **User**'s private **Notes** and **Plain files** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
 _Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), bare "store" in app code (there it means UI state), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
@@ -54,14 +54,11 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 
 **Note**:
 One file that must follow the rules of a kind career-suitcase defines; career-suitcase checks it and refuses to create one that breaks them. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind, carries a status, and keeps a dated history.
-_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" for any file in a store (say **Vault file**)
+_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" or Vault file (retired) for any file in a store (say file)
 
-**Informal note**:
-A file in a **Plain folder**: a note whose kind career-suitcase does not define, so it is never checked.
-_Avoid_: plain note, raw note, unstructured note, scratch note, loose note
-
-**Vault file**:
-Any file in the **private store** or the **demo store**: a **Note**, an **Informal note**, or neither, such as an image.
+**Plain file**:
+A file in a **Plain folder**, so it has no **Note kind** and career-suitcase never checks it.
+_Avoid_: Informal note (retired), plain note, raw note, unstructured note, scratch note, loose note, kindless file
 
 **Note kind**:
 A sort of **Note** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a Note of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a Note kind.
@@ -80,8 +77,8 @@ A folder whose files are all **Notes**: in the **private store**, or in career-s
 _Avoid_: schema folder, checked area, Record folder (retired)
 
 **Plain folder**:
-A folder of the **User**'s **Informal notes** with a stated purpose but no defined kinds, which career-suitcase never checks. Its files become **Notes** only once their kind is defined.
-_Avoid_: loose notes, unsorted, inbox
+A folder of the **User**'s **Plain files** with a stated purpose, which career-suitcase never checks. "Plain" means kindless: it is not a **Note kind** but the lack of one, and its files become **Notes** only once a kind is defined for them.
+_Avoid_: loose notes, unsorted, inbox, kindless folder
 
 **Problem**:
 One broken rule that a career-suitcase check reports, or the reason a create is refused: where (a file, a folder, or nothing yet), which rule, how serious, and one plain sentence. A warning is a Problem too; a check passes when no Problem is an error.
