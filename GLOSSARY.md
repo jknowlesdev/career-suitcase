@@ -106,6 +106,10 @@ _Avoid_: ad, job ad, listing, JD, job description (one section of a posting)
 One step in a **Company**'s hiring process for one **Job opportunity**: a screening call, an interview, or an assessment such as a take-home or online test. Each has its own date and outcome.
 _Avoid_: interview stage (a stage belongs to the Job opportunity), assessment alone (say which: an Interview round, or the fit verdict), screen
 
+**Contact**:
+One person the **User** deals with in the **Job search**, such as a recruiter, a hiring manager or an interviewer, with how to reach them. Works at a **Company** or at a recruiting agency; the role they play is named by each **Job opportunity** or **Interview round** that links to them, so one Contact can play different roles.
+_Avoid_: person, connection, recruiter or interviewer as a kind (each is a role a Contact plays)
+
 **Fit criteria**:
 What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
 _Avoid_: fit bar (its old name), anti-goals (one part of it), preferences

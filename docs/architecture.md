@@ -231,6 +231,10 @@ classDiagram
   }
   class Contact {
     <<Note kind>>
+    name, title, agency
+    email, phone, linkedin_url
+    company: Note link, blank for an agency recruiter
+    Notes and History sections
   }
   class CareerQuestion {
     <<Note kind>>
@@ -245,6 +249,7 @@ classDiagram
   JobOpportunity *-- CareerAnswer : opportunity
   JobOpportunity --> Contact : recruiter, hiring_manager
   InterviewRound --> Contact : interviewers
+  Contact --> Company : company
   CareerQuestion <.. CareerAnswer : question
   InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
 ```
