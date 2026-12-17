@@ -35,5 +35,11 @@ export const jobOpportunity = {
   initial({ name }) {
     return { company: name, role: '', status: statusOfStage[FIRST_STAGE], stage: FIRST_STAGE };
   },
-  sections: ['History']
+  initialHistoryTag: FIRST_STAGE,
+  sections: [
+    { name: 'Fit', required: false },
+    { name: 'Messages', required: false },
+    { name: 'Remarks', required: false },
+    { name: 'History', required: true }
+  ]
 } satisfies NoteKind;

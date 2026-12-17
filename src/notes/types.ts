@@ -11,7 +11,11 @@ export const ruleIds = [
   'schema-missing',
   'field-invalid',
   'id-mismatch',
-  'history-missing'
+  'section-missing',
+  'section-unknown',
+  'section-order',
+  'history-format',
+  'history-order'
 ] as const;
 
 export type RuleId = (typeof ruleIds)[number];

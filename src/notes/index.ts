@@ -37,12 +37,12 @@ export async function createNote(
 
   const { folder, id } = await noteKind.place(name, storeDir);
   const fields = noteKind.initial({ name, today: options.today });
-  const created = typeof fields.stage === 'string' ? `created at stage ${fields.stage}` : 'created';
+  const tag = noteKind.initialHistoryTag ? `${noteKind.initialHistoryTag}: ` : '';
 
   const body = noteKind.sections
     .map((section) => {
-      const lines = section === 'History' ? `\n- ${options.today}: ${created}\n` : '';
-      return `\n## ${section}\n${lines}`;
+      const lines = section.name === 'History' ? `\n- ${options.today}: ${tag}created\n` : '';
+      return `\n## ${section.name}\n${lines}`;
     })
     .join('');
   const text = matter.stringify(body, { schema: schemaOf(kindId), id, ...fields });

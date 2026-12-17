@@ -31,6 +31,14 @@ export interface NoteKind {
   place(name: string, storeDir: string): Promise<Placement>;
   /** The fields a new Note starts with, besides `schema` and `id`. */
   initial(options: { name: string; today: string }): Record<string, unknown>;
-  /** Required body headings, in order. Always ends with `History`. */
-  sections: readonly string[];
+  /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */
+  initialHistoryTag?: string;
+  /** The body's `##` sections, in order. Always ends with `History`, required. */
+  sections: readonly Section[];
+}
+
+/** One `##` section a kind declares. An optional section may be empty or deleted. */
+export interface Section {
+  name: string;
+  required: boolean;
 }

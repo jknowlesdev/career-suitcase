@@ -36,8 +36,8 @@ const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; d
   }
 ];
 
-/** Each row breaks the demo opportunity in one way, replacing `from` with `to`. */
-const brokenNotes: { rule: RuleId; why: string; from: string; to: string }[] = [
+/** Each row breaks the demo opportunity in one way, replacing `from` with `to`. A row with no severity expects an error. */
+const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
   {
     rule: 'front-matter-invalid',
     why: 'front matter that is not valid YAML (a list left unclosed)',
@@ -49,10 +49,42 @@ const brokenNotes: { rule: RuleId; why: string; from: string; to: string }[] = [
   { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },
   { rule: 'id-mismatch', why: 'an id that differs from the file name', from: 'id: demo-academy.opportunity', to: 'id: demo-academy.other' },
   {
-    rule: 'history-missing',
+    rule: 'section-missing',
     why: 'a Note with no History section',
-    from: '## History\n\n- 2026-12-10: created at stage drafting\n',
+    from: '## History\n\n- 2026-12-10: drafting: created\n',
     to: ''
+  },
+  { rule: 'section-unknown', why: 'a ## heading the kind does not declare', from: '## History', to: '## Misc\n\n## History' },
+  {
+    rule: 'section-order',
+    why: 'a section after one the kind puts later',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-12-10: drafting: created\n\n## Remarks',
+    severity: 'warning'
+  },
+  {
+    rule: 'history-format',
+    why: 'a History line with no colon after its date',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-12-10 created'
+  },
+  {
+    rule: 'history-format',
+    why: 'a History line whose date does not exist',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-02-30: drafting: created'
+  },
+  {
+    rule: 'history-format',
+    why: 'a ### heading inside History',
+    from: '## History\n',
+    to: '## History\n\n### Early days\n'
+  },
+  {
+    rule: 'history-order',
+    why: 'a History line dated before the line above it',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-12-10: drafting: created\n- 2026-12-09: contact: recruiter emailed'
   }
 ];
 
@@ -82,9 +114,15 @@ describe('createNote', () => {
         'stage: drafting',
         '---',
         '',
+        '## Fit',
+        '',
+        '## Messages',
+        '',
+        '## Remarks',
+        '',
         '## History',
         '',
-        '- 2026-12-10: created at stage drafting',
+        '- 2026-12-10: drafting: created',
         ''
       ].join('\n')
     );
@@ -124,15 +162,27 @@ describe('checkNotes', () => {
     expect(await checkNotes(storeDir)).toEqual([]);
   });
 
-  test.each(brokenNotes)('reports $rule for $why', async ({ rule, from, to }) => {
+  test.each(brokenNotes)('reports $rule for $why', async ({ rule, from, to, severity = 'error' }) => {
     await cp(demoStoreDir, storeDir, { recursive: true });
     const text = await readFile(join(storeDir, opportunityPath), 'utf8');
     expect(text).toContain(from);
     await writeFile(join(storeDir, opportunityPath), text.replace(from, to));
 
     expect(await checkNotes(storeDir)).toEqual([
-      { path: opportunityPath, rule, severity: 'error', message: expect.any(String) }
+      { path: opportunityPath, rule, severity, message: expect.any(String) }
     ]);
+  });
+
+  test.each([
+    { why: 'a ### heading inside a section', to: '## Remarks\n\n### Old summary\n\n## History' },
+    { why: 'a ## inside a code fence', to: '## Messages\n\n```\n## Not a section\n```\n\n## History' },
+    { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: contact: recruiter emailed' }
+  ])('accepts $why', async ({ to }) => {
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await writeFile(join(storeDir, opportunityPath), text.replace('## History', to));
+
+    expect(await checkNotes(storeDir)).toEqual([]);
   });
 
   test('reports Problems in path order, whichever rule found them', async () => {
