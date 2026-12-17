@@ -95,7 +95,7 @@ One possible role at one company that the **User** has looked at, followed from 
 _Avoid_: application (a Job opportunity may never be applied to; software is an "app"), job, lead (a recruiter lead is a Job opportunity that started with a recruiter)
 
 **Company**:
-One organization the **User** might work for, such as a business, school or nonprofit, with what they have learned about it. Every **Job opportunity** there links to it. A recruiting agency that pitches the role is not its Company.
+One organization the **User** might work for, such as a business, school or nonprofit, with what they have learned about it. Every **Job opportunity** there links to it. A recruiting agency that pitches the role is not its Company. While a recruiter won't name the client, the **Job opportunity** links a stand-in Company for that agency's unnamed client, replaced once the client is named.
 _Avoid_: employer (in **Employer material** it means where the User works), organization, org, firm
 
 **Job posting**:

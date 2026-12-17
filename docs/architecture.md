@@ -195,7 +195,7 @@ classDiagram
   notes ..> Problem : reports
 ```
 
-A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each part's fields are still open on #80, marked `?`; where the files live is below.
+A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each kind's fields were decided on [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80), the root's in [What fields and sections does a Job opportunity's root Note carry? (#93)](https://github.com/jknowlesdev/career-suitcase/issues/93); a field still open is marked `?`. Where the files live is below.
 
 ```mermaid
 classDiagram
@@ -203,11 +203,12 @@ classDiagram
 
   class JobOpportunity {
     <<root Note>>
-    stage, status, History
-    company: Note link
-    recruiter, hiring_manager: Note links ?
-    fit ?
-    Fit and Messages sections
+    stage ?, status ?, match ?
+    company: Note link, a stand-in while the client is unnamed
+    role, source
+    recruiters, hiring_manager: Note links
+    pay_posted_min/_max, pay_ask_min/_max, pay_period
+    Fit, Messages, Remarks and History sections
   }
   class Company {
     <<Note kind>>
@@ -236,7 +237,7 @@ classDiagram
     name, title, agency
     email, phone, linkedin_url
     company: Note link, blank for an agency recruiter
-    Notes and History sections
+    Remarks and History sections
   }
   class CareerQuestion {
     <<Note kind>>
@@ -249,7 +250,7 @@ classDiagram
   JobOpportunity *-- JobPosting : opportunity
   JobOpportunity *-- InterviewRound : opportunity
   JobOpportunity *-- CareerAnswer : opportunity
-  JobOpportunity --> Contact : recruiter, hiring_manager
+  JobOpportunity --> Contact : recruiters, hiring_manager
   InterviewRound --> Contact : interviewers
   Contact --> Company : company
   CareerQuestion <.. CareerAnswer : question
