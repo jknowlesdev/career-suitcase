@@ -134,7 +134,8 @@ classDiagram
     <<Zod schema + type>>
     schema: job-opportunity/v1
     status: open or closed
-    stage: Stage ?
+    stage: Stage
+    close_reason: CloseReason
   }
   class JobPosting {
     <<Zod schema + type>>
@@ -203,7 +204,8 @@ classDiagram
 
   class JobOpportunity {
     <<root Note>>
-    stage ?, status ?, match ?
+    stage, status, close_reason, match ?
+    applied, last_contact: written by save, checked against History
     company: Note link, a stand-in while the client is unnamed
     role, source
     recruiters, hiring_manager: Note links

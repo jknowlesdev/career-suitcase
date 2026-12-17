@@ -94,6 +94,10 @@ _Avoid_: job hunt, role search
 One possible role at one company that the **User** has looked at, followed from first sight to its close, whether or not they applied. "Opportunity" alone is its short form. A role skipped at first look is still a Job opportunity, closed as skipped.
 _Avoid_: application (a Job opportunity may never be applied to; software is an "app"), job, lead (a recruiter lead is a Job opportunity that started with a recruiter)
 
+**Quiet**:
+Said of a **Job opportunity** that is still open after the **User** applied, with no contact from the **Company** for 14 or more days. Worked out when read, never written down.
+_Avoid_: stale (reads as out-of-date data), gone quiet, ghosted (a guess at why)
+
 **Company**:
 One organization the **User** might work for, such as a business, school or nonprofit, with what they have learned about it. Every **Job opportunity** there links to it. A recruiting agency that pitches the role is not its Company. While a recruiter won't name the client, the **Job opportunity** links a stand-in Company for that agency's unnamed client, replaced once the client is named.
 _Avoid_: employer (in **Employer material** it means where the User works), organization, org, firm
