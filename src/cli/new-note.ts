@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { createNote } from '../notes/index.ts';
-import { noteKinds } from '../notes/kinds/index.ts';
+import { kindIds } from '../notes/kinds/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values, positionals } = parseCliArgs({
@@ -19,11 +19,11 @@ if (values.help) {
       'Creates a new Note. --store defaults to the demo store.',
       '',
       'Kinds:',
-      ...noteKinds.map((k) => `  ${k.kind}`)
+      ...kindIds.map((kindId) => `  ${kindId}`)
     ].join('\n')
   );
 } else {
-  const [kind = '', name = ''] = positionals;
+  const [kindId = '', name = ''] = positionals;
 
   const now = new Date();
   /** Today's local date as YYYY-MM-DD. */
@@ -31,7 +31,7 @@ if (values.help) {
     .map((n) => String(n).padStart(2, '0'))
     .join('-');
 
-  const result = await createNote(resolve(values.store), kind, name, { today });
+  const result = await createNote(resolve(values.store), kindId, name, { today });
   if (result.ok) {
     console.log(result.path);
   } else {

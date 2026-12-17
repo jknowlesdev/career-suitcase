@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { NoteKind } from '../note-kind.ts';
+import { schemaOf, type NoteKind } from '../note-kind.ts';
 
 /** Every stage belongs to exactly one status (decided in #41). */
 export const statusOfStage = {
@@ -20,9 +20,9 @@ export type Stage = keyof typeof statusOfStage;
 const FIRST_STAGE: Stage = 'drafting';
 
 export const jobOpportunity = {
-  kind: 'job-opportunity',
+  kindId: 'job-opportunity',
   schema: z.object({
-    schema: z.literal('job-opportunity/v1'),
+    schema: z.literal(schemaOf('job-opportunity')),
     id: z.string(),
     company: z.string(),
     role: z.string(),

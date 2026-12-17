@@ -29,6 +29,7 @@ Why: a second copy of one piece of knowledge drifts from the first, and every la
 - Domain names come from `GLOSSARY.md`; design terms (module, interface, implementation, seam, adapter, depth) come from the [`codebase-design` Skill](.agents/skills/codebase-design/SKILL.md). A design term used alone means the Skill's sense, as in "note-parts' interface". When another sense is meant, name it: "TS `interface`" for the TypeScript keyword, "the file" for one `.ts` file (never "module"). (#66)
 - Field and state names are snake_case (`last_contact`); file, kind and rule ids are kebab-case (`demo-academy`, `job-opportunity/v1`, `schema-missing`). (#49)
 - Follow TypeScript's naming conventions: values camelCase (`noteKinds`, `jobOpportunity`), types PascalCase (`Note`, `NoteKind`). A Zod schema follows Zod's: PascalCase, named after its inferred type (`const JobOpportunity = z.object(…)`; `type JobOpportunity = z.infer<typeof JobOpportunity>`). Use `interface` for an object shape and `type` for a union, mapped or derived type. (#72)
+- Names are full words (`kind`, `noteKind`, `kindId`), never abbreviations (`k`, `nk`), unless the long form makes a line hard to read. A type parameter follows TypeScript's own single letters only in their own sense (`T` a type, `K` a key, `V` a value). (#99)
 
 ## Tests
 

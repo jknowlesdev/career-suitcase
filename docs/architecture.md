@@ -144,7 +144,7 @@ classDiagram
   }
   class NoteKind {
     <<interface>>
-    kind: KindId
+    kindId: KindId
     schema: ZodType
     place(name, storeDir) Placement
     initial(name, today) fields
