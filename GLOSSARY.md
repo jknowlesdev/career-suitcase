@@ -112,15 +112,19 @@ _Avoid_: ad, job ad, listing, JD, job description (one section of a posting)
 
 **Interview round**:
 One step in a **Company**'s hiring process for one **Job opportunity**: a screening call, an interview, or an assessment such as a take-home or online test. Each has its own date and outcome.
-_Avoid_: interview stage (a stage belongs to the Job opportunity), assessment alone (say which: an Interview round, or the fit verdict), screen
+_Avoid_: interview stage (a stage belongs to the Job opportunity), assessment alone (say which: an Interview round, or the Job opportunity's Fit), screen
 
 **Contact**:
 One person the **User** deals with in the **Job search**, such as a recruiter, a hiring manager or an interviewer, with how to reach them. Works at a **Company** or at a recruiting agency; the role they play is named by each **Job opportunity** or **Interview round** that links to them, so one Contact can play different roles.
 _Avoid_: person, connection, recruiter or interviewer as a kind (each is a role a Contact plays)
 
 **Fit criteria**:
-What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson.
+What a role must clear for the **User** to pursue it: what makes a strong fit, what rules a role out, pay and location targets, and past decisions with the reasons behind them. Learns from each skip the User approves as a lesson. The **User**'s side of each role's **Fit**; the **Job posting**'s requirements are the other.
 _Avoid_: fit bar (its old name), anti-goals (one part of it), preferences
+
+**Fit**:
+How well one **Job opportunity** suits both sides: the role judged against the **User**'s **Fit criteria**, and the User judged against the **Job posting**'s requirements. A grade, not a decision; passing on a role is its skipped stage.
+_Avoid_: match, mutual match, fit verdict
 
 **Resume**:
 The document summarizing the **User**'s work history that they send with job applications. Written without accents, in US English.

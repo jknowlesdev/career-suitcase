@@ -196,7 +196,7 @@ classDiagram
   notes ..> Problem : reports
 ```
 
-A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each kind's fields were decided on [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80), the root's in [What fields and sections does a Job opportunity's root Note carry? (#93)](https://github.com/jknowlesdev/career-suitcase/issues/93); a field still open is marked `?`. Where the files live is below.
+A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each kind's fields were decided on [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80), the root's in [What fields and sections does a Job opportunity's root Note carry? (#93)](https://github.com/jknowlesdev/career-suitcase/issues/93). Where the files live is below.
 
 ```mermaid
 classDiagram
@@ -204,7 +204,7 @@ classDiagram
 
   class JobOpportunity {
     <<root Note>>
-    stage, status, close_reason, match ?
+    stage, status, close_reason, fit
     applied, last_contact: written by save, checked against History
     company: Note link, a stand-in while the client is unnamed
     role, source
