@@ -54,7 +54,7 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 
 **Note**:
 One file that must follow the rules of a kind career-suitcase defines; career-suitcase checks it and refuses to create one that breaks them. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind and keeps a dated history; one whose kind has a lifecycle, such as a **Job opportunity**, also carries a status.
-_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" or Vault file (retired) for any file in a store (say file)
+_Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" or Vault file (retired) for any file in a store (say file); "Notes" alone for a wayfinder map's `## Notes` section (say the wayfinder map's `## Notes` section)
 
 **Plain file**:
 A file in a **Plain folder**, so it has no **Note kind** and career-suitcase never checks it.
