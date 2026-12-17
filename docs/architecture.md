@@ -230,7 +230,7 @@ classDiagram
     <<Note kind, tailored>>
     opportunity, question: Note links
     status, limit_words, limit_chars
-    Asked, Answer and History sections
+    Asked, Answer, Citations and History sections
   }
   class Contact {
     <<Note kind>>
