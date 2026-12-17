@@ -95,7 +95,7 @@ One possible role at one company that the **User** has looked at, followed from 
 _Avoid_: application (a Job opportunity may never be applied to; software is an "app"), job, lead (a recruiter lead is a Job opportunity that started with a recruiter)
 
 **Quiet**:
-Said of a **Job opportunity** that is still open after the **User** applied, with no contact from the **Company** for 14 or more days. Worked out when read, never written down.
+Said of a **Job opportunity** that is still open after the **User** applied, with no contact from the **Company** for 14 or more days. Checked from the dates each time the opportunity is looked at; never saved in the Note.
 _Avoid_: stale (reads as out-of-date data), gone quiet, ghosted (a guess at why)
 
 **Company**:
