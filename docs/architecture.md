@@ -227,8 +227,9 @@ classDiagram
   }
   class CareerAnswer {
     <<Note kind, tailored>>
-    opportunity: Note link
-    question: Note link ?
+    opportunity, question: Note links
+    status, limit_words, limit_chars
+    Asked, Answer and History sections
   }
   class Contact {
     <<Note kind>>
