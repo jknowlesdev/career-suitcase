@@ -60,6 +60,10 @@ _Avoid_: record, record file (retired names), document, entry (one item inside a
 A file in a **Plain folder**, so it has no **Note kind** and career-suitcase never checks it.
 _Avoid_: Informal note (retired), plain note, raw note, unstructured note, scratch note, loose note, kindless file
 
+**Original**:
+A file kept as it arrived, such as a **Job posting**'s PDF or an **Interview round**'s take-home brief, kept beside the **Note** it fed. career-suitcase never checks it.
+_Avoid_: attachment, source file (**source** is where a **Job opportunity** came from)
+
 **Note kind**:
 A sort of **Note** that career-suitcase defines, such as a **Job opportunity** or the **Fact bank**: what a Note of that kind holds, which statuses it may take, and how its file is named. "Kind" alone always means a Note kind.
 _Avoid_: type, note type, record kind (retired), schema (a schema defines a Note kind; it is not the kind)

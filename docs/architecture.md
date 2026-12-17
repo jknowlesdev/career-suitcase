@@ -269,7 +269,9 @@ job-search/
       demo-academy.opportunity.md
       demo-academy.posting.md
       demo-academy.posting.2.md          a repost
+      demo-academy.posting.original.pdf  an Original, beside the Note it fed
       demo-academy.round.md
+      demo-academy.round.brief.pdf       a take-home brief, an Original
       demo-academy.answer.cover-letter.md
       demo-academy.2.opportunity.md      applying again
       demo-academy.2.posting.md
@@ -277,6 +279,8 @@ job-search/
     dana-example.contact.md
   views/                                 generated
 ```
+
+An **Original** sits beside the Note it fed as `<note-stem>.<label>.<ext>`, the label a kebab-case word for what it is; the shared stem is the link, so no field holds it, and the check reads only `.md` files. Email text goes in the root's `Messages` section, not in files. Decided in [Where do originals live: a posting's PDF or email, a take-home's brief, and emails beyond Messages? (#96)](https://github.com/jknowlesdev/career-suitcase/issues/96).
 
 Placement lives once: each kind declares its `part` and whether it sits in its Company's folder or a flat one, and an internal `placement.ts` in the notes module computes every folder and name, replacing each kind's `place`. A Note outside its Company's folder is a Problem.
 
