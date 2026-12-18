@@ -3,13 +3,14 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
 import { historyLine } from './body.ts';
-import { isKindId, kindIds, noteKinds } from './kinds/index.ts';
+import { isKindId, kindIds, noteKinds } from './kinds/note-kinds.ts';
 import { schemaOf } from './note-kind.ts';
+import { problem, type Problem } from './problem.ts';
 import { checkFile } from './rules.ts';
-import { problem, type Problem, type StoreFile } from './types.ts';
+import type { StoreFile } from './store-file.ts';
 
-export { kindIds } from './kinds/index.ts';
-export { ruleIds, type Problem, type RuleId } from './types.ts';
+export { kindIds } from './kinds/note-kinds.ts';
+export { ruleIds, type Problem, type RuleId } from './problem.ts';
 
 export type CreateResult = (
   | { ok: true; path: string; id: string }
