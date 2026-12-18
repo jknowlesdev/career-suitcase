@@ -35,11 +35,3 @@ export interface Problem {
 export function problem(path: string, rule: RuleId, message: string, severity: Problem['severity'] = 'error'): Problem {
   return { path, rule, severity, message };
 }
-
-/** One `.md` file read from the Note folder, before any rule runs. */
-export interface StoreFile {
-  /** Relative to the store root. */
-  path: string;
-  data: Record<string, unknown>;
-  content: string;
-}
