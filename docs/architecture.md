@@ -43,7 +43,9 @@ flowchart LR
 
 | Module | File | Owns (the knowledge) | Called by |
 |---|---|---|---|
-| notes | `src/notes/index.ts` | creating a Note; checking Notes and reporting each Problem | `src/cli/` |
+| notes | `src/notes/index.ts` | the entry: exports only | `src/cli/` |
+| create note | `src/notes/create-note.ts` | creating a Note: the name rule, its first fields and body, never overwriting a file | notes |
+| check notes | `src/notes/check-notes.ts` | reading the Note folder once and reporting each Problem, in path order | notes |
 | rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | notes |
 | body | `src/notes/body.ts` | reading and writing a Note's body text: its `##` sections (only `#`-style headings count) and the History line format; parsed read-only through `mdast-util-from-markdown` | notes, rules |
 | Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | notes, rules |
