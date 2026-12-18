@@ -2,7 +2,7 @@
 
 The notes module has two entry points. `load(store)` reads the whole store and returns typed **Notes** and every **Problem**; it never writes. `save(store, changes, { dryRun })` is the only write path: it checks the whole batch before writing anything, and splices each change into the file's text so every untouched byte stays as it was. Each kind's Zod schema is the single source of its types: a kind extends an internal `NoteBase`, exports its schema and front-matter type under one name (`JobOpportunity`), and `Note<'job-opportunity'>` is one loaded file, while `Note` with no kind is the union callers narrow by `kind`. We chose this because two typed functions carry create, edit, convert, check and dry run behind the smallest interface; because the pre-commit hook can call `load` knowing it never writes; and because splicing is the only way we found to edit the private store without rewriting it. `yaml` replaces `@11ty/gray-matter`; Zod stays.
 
-Decided 2026-12-15 in [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72#issuecomment-7757820511); its Note links amend [Which record kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24).
+Decided 2026-12-15 in [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72#issuecomment-7757820511); its Note links amend [Which Note kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24).
 
 ## Note links
 
