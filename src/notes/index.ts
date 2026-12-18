@@ -1,4 +1,4 @@
-// Holds createNote, checkNotes and the store read for now: #66 step 2, PR 2 (load and save) moves them into load.ts and save.ts, leaving only exports here (CODING_STANDARDS.md, "An entry file only exports").
+// Holds createNote, checkNotes and the store read for now: #119 moves them into load.ts and save.ts, leaving only exports here (CODING_STANDARDS.md, "An entry file only exports").
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
@@ -80,9 +80,8 @@ export async function checkNotes(storeDir: string, paths?: string[]): Promise<Pr
 
 /**
  * Read every `.md` file in the Note folder, outside its `views/`.
- * Lives here while the check is its only reader. It moves out in a later PR of #66 step 2:
- * the parse to the module that reads and writes a Note's text, the folder
- * walk to the store layout declaration. `StoreFile` moves with it.
+ * Lives here while the check is its only reader. It moves into `load` in #119,
+ * which decides where the parse, the folder walk and `StoreFile` go.
  * A file whose front matter can't be parsed comes back as a Problem instead.
  */
 async function readStore(storeDir: string): Promise<{ files: StoreFile[]; problems: Problem[] }> {

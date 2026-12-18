@@ -47,7 +47,7 @@ flowchart LR
 | rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | notes |
 | body | `src/notes/body.ts` | reading and writing a Note's body text: its `##` sections (only `#`-style headings count) and the History line format; parsed read-only through `mdast-util-from-markdown` | notes, rules |
 | Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | notes, rules |
-| store file | `src/notes/store-file.ts` | `StoreFile`, one file read from the store before any rule runs; moves into `load` with the store read in [`check:note` and `new:note` run on `load` and `save` (#119)](https://github.com/jknowlesdev/career-suitcase/issues/119) | notes, rules |
+| store file | `src/notes/store-file.ts` | `StoreFile`, one file read from the store before any rule runs; its home and name are decided with the store read in [`check:note` and `new:note` run on `load` and `save` (#119)](https://github.com/jknowlesdev/career-suitcase/issues/119) | notes, rules |
 | Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | notes, rules, each kind |
 | kind list | `src/notes/kinds/note-kinds.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id | notes, rules |
 | job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kind list |
