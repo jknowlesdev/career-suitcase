@@ -1,17 +1,8 @@
 import type { z } from 'zod';
+import type { KindId } from './kinds/note-kinds.ts';
 
-/** Every kind id: the closed list. Adding a kind adds its id here, and the kind list must then hold it. */
-export const kindIds = ['job-opportunity'] as const;
-
-export type KindId = (typeof kindIds)[number];
-
-/** Narrows a string from outside (the CLI, a file) to a KindId. */
-export function isKindId(value: unknown): value is KindId {
-  return kindIds.includes(value as KindId);
-}
-
-/** The `schema:` value a Note of this kind carries. The one place the version is written. */
-export function schemaOf(kindId: KindId): string {
+/** The `schema:` value a Note of this kind carries, its exact text kept in the type. The one place the version is written. */
+export function schemaOf<Id extends KindId>(kindId: Id): `${Id}/v1` {
   return `${kindId}/v1`;
 }
 

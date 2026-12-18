@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
-import { headingNames, historyLines } from './body.ts';
+import { headingNames, historyDate, historyLines } from './body.ts';
 import { noteKinds } from './kinds/index.ts';
 import { schemaOf, type NoteKind } from './note-kind.ts';
-import type { Problem, RuleId, StoreFile } from './types.ts';
+import { problem, type Problem, type StoreFile } from './types.ts';
 
 /** Find the file's kind; then run every Note rule on it. */
 export function checkFile(file: StoreFile): Problem[] {
@@ -29,6 +29,7 @@ const noteRules: readonly NoteRule[] = [
   idMatchesFileName,
   requiredSectionsPresent,
   sectionsKnown,
+  sectionsOnce,
   sectionsInOrder,
   historyWellFormed,
   historyInOrder
@@ -63,6 +64,16 @@ function sectionsKnown(file: StoreFile, noteKind: NoteKind): Problem[] {
     });
 }
 
+function sectionsOnce(file: StoreFile, noteKind: NoteKind): Problem[] {
+  const names = headingNames(file.content);
+  return noteKind.sections
+    .filter((section) => names.filter((name) => name === section.name).length > 1)
+    .map((section) => {
+      const message = `## ${section.name} appears twice; a Note has one ${section.name} section.`;
+      return problem(file.path, 'section-unknown', message);
+    });
+}
+
 function sectionsInOrder(file: StoreFile, noteKind: NoteKind): Problem[] {
   const declared = noteKind.sections.map((section) => section.name);
   const problems: Problem[] = [];
@@ -78,20 +89,6 @@ function sectionsInOrder(file: StoreFile, noteKind: NoteKind): Problem[] {
     }
   }
   return problems;
-}
-
-/** A History line: `- YYYY-MM-DD: <text>`. Tags inside the text are read by each kind's own rules (#102). */
-const HISTORY_LINE = /^- (\d{4}-\d{2}-\d{2}): \S/;
-
-/** A History line's date; undefined when the line lacks the shape or its date does not exist. */
-function historyDate(line: string): Temporal.PlainDate | undefined {
-  const date = HISTORY_LINE.exec(line)?.[1];
-  if (!date) return undefined;
-  try {
-    return Temporal.PlainDate.from(date, { overflow: 'reject' });
-  } catch {
-    return undefined;
-  }
 }
 
 function historyWellFormed(file: StoreFile): Problem[] {
@@ -113,9 +110,4 @@ function historyInOrder(file: StoreFile): Problem[] {
     previous = { line, date };
   }
   return problems;
-}
-
-/** A Problem; an error unless the rule says warning. */
-export function problem(path: string, rule: RuleId, message: string, severity: Problem['severity'] = 'error'): Problem {
-  return { path, rule, severity, message };
 }

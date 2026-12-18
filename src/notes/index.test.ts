@@ -12,7 +12,9 @@ const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportun
 /** Every path in a folder, with each file's text, to show a call wrote nothing. */
 async function storeContents(dir: string) {
   const paths = (await readdir(dir, { recursive: true })).sort();
-  return Promise.all(paths.map(async (p) => [p, await readFile(join(dir, p), 'utf8').catch(() => null)]));
+  return Promise.all(paths.map(async (path) => {
+    return [path, await readFile(join(dir, path), 'utf8').catch(() => null)];
+  }));
 }
 
 /** Each row asks createNote for one thing it must refuse. */
@@ -55,6 +57,13 @@ const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severi
     to: ''
   },
   { rule: 'section-unknown', why: 'a ## heading the kind does not declare', from: '## History', to: '## Misc\n\n## History' },
+  {
+    rule: 'section-unknown',
+    why: 'a second History section',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-12-10: drafting: created\n\n## History\n\n- 2026-12-11: contact: recruiter emailed'
+  },
+  { rule: 'section-unknown', why: 'a second Messages section', from: '## History', to: '## Messages\n\n## Messages\n\n## History' },
   {
     rule: 'section-order',
     why: 'a section after one the kind puts later',
@@ -176,6 +185,7 @@ describe('checkNotes', () => {
   test.each([
     { why: 'a ### heading inside a section', to: '## Remarks\n\n### Old summary\n\n## History' },
     { why: 'a ## inside a code fence', to: '## Messages\n\n```\n## Not a section\n```\n\n## History' },
+    { why: 'a line underlined with --- inside Messages', to: '## Messages\n\nThanks,\nDana\n---\n\n## History' },
     { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: contact: recruiter emailed' }
   ])('accepts $why', async ({ to }) => {
     await cp(demoStoreDir, storeDir, { recursive: true });
@@ -194,7 +204,7 @@ describe('checkNotes', () => {
     await writeFile(join(storeDir, first), 'No schema line.\n');
     await writeFile(join(storeDir, second), '---\nrole: [unclosed\n---\n');
 
-    expect((await checkNotes(storeDir)).map((p) => [p.path, p.rule])).toEqual([
+    expect((await checkNotes(storeDir)).map(({ path, rule }) => [path, rule])).toEqual([
       [first, 'schema-missing'],
       [second, 'front-matter-invalid']
     ]);

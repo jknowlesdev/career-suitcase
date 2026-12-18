@@ -1,6 +1,5 @@
 import { resolve } from 'node:path';
-import { createNote } from '../notes/index.ts';
-import { kindIds } from '../notes/kinds/index.ts';
+import { createNote, kindIds } from '../notes/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values, positionals } = parseCliArgs({
@@ -35,8 +34,8 @@ if (values.help) {
   if (result.ok) {
     console.log(result.path);
   } else {
-    for (const p of result.problems) {
-      console.error(formatProblem(p));
+    for (const problem of result.problems) {
+      console.error(formatProblem(problem));
     }
     process.exitCode = 1;
   }

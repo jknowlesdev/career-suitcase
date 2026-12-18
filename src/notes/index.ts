@@ -2,11 +2,13 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import matter from '@11ty/gray-matter';
-import { noteKinds } from './kinds/index.ts';
-import { isKindId, kindIds, schemaOf } from './note-kind.ts';
-import { checkFile, problem } from './rules.ts';
-import type { Problem, StoreFile } from './types.ts';
+import { historyLine } from './body.ts';
+import { isKindId, kindIds, noteKinds } from './kinds/index.ts';
+import { schemaOf } from './note-kind.ts';
+import { checkFile } from './rules.ts';
+import { problem, type Problem, type StoreFile } from './types.ts';
 
+export { kindIds } from './kinds/index.ts';
 export { ruleIds, type Problem, type RuleId } from './types.ts';
 
 export type CreateResult = (
@@ -41,7 +43,7 @@ export async function createNote(
 
   const body = noteKind.sections
     .map((section) => {
-      const lines = section.name === 'History' ? `\n- ${options.today}: ${tag}created\n` : '';
+      const lines = section.name === 'History' ? `\n${historyLine(options.today, `${tag}created`)}\n` : '';
       return `\n## ${section.name}\n${lines}`;
     })
     .join('');
@@ -72,7 +74,7 @@ export async function checkNotes(storeDir: string, paths?: string[]): Promise<Pr
   const problems = [...unparsed, ...files.flatMap(checkFile)].toSorted((a, b) =>
     a.path < b.path ? -1 : a.path > b.path ? 1 : 0
   );
-  return paths ? problems.filter((p) => paths.includes(p.path)) : problems;
+  return paths ? problems.filter(({ path }) => paths.includes(path)) : problems;
 }
 
 /**
