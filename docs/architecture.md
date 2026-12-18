@@ -295,11 +295,11 @@ Placement lives once: each kind declares its `part` and whether it sits in its C
 
 ## 4. Ahead
 
-A skeleton, not a plan: each line points to the ticket that owns it. Redrawn when the sub-issues of [Later, after Cutover (#66): Steering Engine and initiatives (#67)](https://github.com/jknowlesdev/career-suitcase/issues/67) are sorted.
+A skeleton, not a plan: each line points to the ticket that owns it. Redrawn when the sub-issues of [Later, after the Cutover: Steering Engine and initiatives (#67)](https://github.com/jknowlesdev/career-suitcase/issues/67) are sorted.
 
 | Part | Ticket | State |
 |---|---|---|
-| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 7 | fog: ticket to come |
+| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover step 7: the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after steps 5–6 |
 | The private store's pre-commit check | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 10 | fog: home not decided |
 | What is public about the User | [Where does a new file go: public in career-suitcase by default, private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
