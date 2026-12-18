@@ -300,7 +300,7 @@ A skeleton, not a plan: each line points to the ticket that owns it. Redrawn whe
 | Part | Ticket | State |
 |---|---|---|
 | The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover phase 8: the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after phases 6–7 |
-| The private store's pre-commit check | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), phase 10 | fog: home not decided |
+| The private store's pre-commit check | [Cutover phase 10: port, then retire, the private store's git hooks (#123)](https://github.com/jknowlesdev/career-suitcase/issues/123) | ticketed |
 | What is public about the User | [Cutover phase 4: where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
 | Guards for the public repo | [Stopgap pre-push check for Sensitive material until the guard is built (#21)](https://github.com/jknowlesdev/career-suitcase/issues/21) | ticketed |
