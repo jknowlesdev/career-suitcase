@@ -66,7 +66,7 @@ The notes module names no kind (**Modules** in `CODING_STANDARDS.md`): a new Not
 
 ### Next
 
-The notes module's shape and types are decided in [ADR 0007](adr/0007-notes-module-load-and-save.md); step 2 of [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66) builds them. The store's layout and kinds were decided in [Which Note kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24), [How should the Fact bank and Impact log be stored? (#22)](https://github.com/jknowlesdev/career-suitcase/issues/22), [How does a new Note get created, starting with a Job opportunity? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) and [How are answers to application and interview questions built from structured parts? (#34)](https://github.com/jknowlesdev/career-suitcase/issues/34); read them before designing in this module.
+The notes module's shape and types are decided in [ADR 0007](adr/0007-notes-module-load-and-save.md); phase 2 of [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66) builds them. The store's layout and kinds were decided in [Which Note kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24), [How should the Fact bank and Impact log be stored? (#22)](https://github.com/jknowlesdev/career-suitcase/issues/22), [How does a new Note get created, starting with a Job opportunity? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) and [How are answers to application and interview questions built from structured parts? (#34)](https://github.com/jknowlesdev/career-suitcase/issues/34); read them before designing in this module.
 
 Files and who calls what. Dashed is deferred to its first caller, or a type-only relation; more kinds take the same shape as `job-opportunity.ts`.
 
@@ -177,8 +177,8 @@ classDiagram
     <<type, union>>
     create: K, name, set?
     edit: note, set?, log?
-    rename (deferred, #66 step 5)
-    reshape: path, text (deferred, #66 step 5)
+    rename (deferred, #66 phase 6)
+    reshape: path, text (deferred, #66 phase 6)
   }
   class Problem {
     <<interface>>
@@ -299,9 +299,9 @@ A skeleton, not a plan: each line points to the ticket that owns it. Redrawn whe
 
 | Part | Ticket | State |
 |---|---|---|
-| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover step 7: the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after steps 5–6 |
-| The private store's pre-commit check | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), step 10 | fog: home not decided |
-| What is public about the User | [Where does a new file go: public in career-suitcase by default, private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
+| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover phase 8: the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after phases 6–7 |
+| The private store's pre-commit check | [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66), phase 10 | fog: home not decided |
+| What is public about the User | [Cutover phase 4: where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
 | Guards for the public repo | [Stopgap pre-push check for Sensitive material until the guard is built (#21)](https://github.com/jknowlesdev/career-suitcase/issues/21) | ticketed |
 | Code conventions and tooling | [Conventions for career-suitcase's code: what they are, what enforces them, what code review checks (#64)](https://github.com/jknowlesdev/career-suitcase/issues/64) | needs triage |
