@@ -44,9 +44,12 @@ flowchart LR
 | Module | File | Owns (the knowledge) | Called by |
 |---|---|---|---|
 | notes | `src/notes/index.ts` | creating a Note; checking Notes and reporting each Problem | `src/cli/` |
-| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`) | notes, each kind |
-| kind list | `src/notes/kinds/index.ts` | the closed list of Note kinds | notes, `src/cli/new-note.ts` |
-| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections | the kind list |
+| rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | notes |
+| body | `src/notes/body.ts` | reading and writing a Note's body text: its `##` sections (only `#`-style headings count) and the History line format; parsed read-only through `mdast-util-from-markdown` | notes, rules |
+| types | `src/notes/types.ts` | `Problem` and `problem()`, the rule ids, a file read from the store | notes, rules |
+| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | notes, rules, each kind |
+| kind list | `src/notes/kinds/note-kinds.ts`, exported through `kinds/index.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id | notes, rules |
+| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kind list |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
 ### Now
@@ -54,15 +57,12 @@ flowchart LR
 ```mermaid
 flowchart LR
   CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>createNote · checkNotes"]
-  CLI --> KL["notes/kinds/index.ts<br/>kind list"]
-  R --> KL
+  R --> KL["notes/kinds/note-kinds.ts<br/>kind list"]
   KL --> JO["job-opportunity"]
   JO -. fills .-> KS["notes/note-kind.ts<br/>NoteKind (the seam)"]
-  R -. "reads fields.stage<br/>(a kind leaks in)" .-> JO
-  linkStyle 5 stroke:#dc2626,stroke-width:2px;
 ```
 
-Red is leakage: the notes module should name no kind (**Modules** in `CODING_STANDARDS.md`), but it reads `fields.stage` to write the first History line.
+The notes module names no kind (**Modules** in `CODING_STANDARDS.md`): a new Note's first History line takes its tag from the kind's `initialHistoryTag`, never from its fields.
 
 ### Next
 
@@ -78,16 +78,17 @@ flowchart TB
     direction TB
     subgraph nk["note-kind.ts (internal)"]
       NB["NoteBase<br/>Zod: schema · id · status"]
-      NK["interface NoteKind<br/>kind · schema · place · initial · sections · settle"]
+      NK["interface NoteKind<br/>kindId · schema · place · initial · initialHistoryTag · sections · settle"]
     end
     subgraph kinds["kinds/"]
       JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunityKind"]
       PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPostingKind"]
-      KL["note-kinds.ts<br/>noteKinds (closed list)"]
+      KL["note-kinds.ts<br/>kindIds · noteKinds (closed lists)"]
       KIDX["index.ts<br/>exports only"]
     end
     TY["types.ts<br/>Note#60;K#62; · Change · Problem · RuleId"]
     RU["rules.ts<br/>the checks behind each Problem"]
+    BO["body.ts<br/>a body's sections and the History line format<br/>(read-only mdast-util-from-markdown)"]
     LO["load.ts<br/>load: read and check, never write"]
     SA["save.ts<br/>save: the only write path"]
     API["index.ts (public, exports only, names no kind)<br/>load · save · Problem"]
@@ -102,6 +103,7 @@ flowchart TB
   KL --> KIDX
   KIDX --> LO
   KIDX --> SA
+  BO --> RU
   RU --> LO
   RU --> SA
   TY -.-> LO
@@ -144,16 +146,23 @@ classDiagram
   }
   class NoteKind {
     <<interface>>
-    kind: KindId
+    kindId: KindId
     schema: ZodType
     place(name, storeDir) Placement
     initial(name, today) fields
-    sections: string[]
+    initialHistoryTag?: string
+    sections: Section[]
     settle(fields) fields
   }
+  class Section {
+    <<interface>>
+    name: string
+    required: boolean
+  }
+  NoteKind *-- Section : sections, in order, History last
   class jobOpportunityKind {
     <<kind object>>
-    kind: job-opportunity
+    kindId: job-opportunity
     schema: JobOpportunity
   }
   class Note~K~ {

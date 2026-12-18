@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
 const repoDir = fileURLToPath(new URL('../..', import.meta.url));
 const demoStoreDir = join(repoDir, 'demo-store');
+const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
 
 /** Run a CLI as `pnpm <script>` would, and return its exit code and output. */
 async function run(script: 'new-note' | 'check-note', ...args: string[]) {
@@ -38,15 +39,24 @@ describe('check:note', () => {
   });
 
   test('with --store, reports schema-missing for a Note with no schema line and exits 1', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-    const text = await readFile(join(storeDir, path), 'utf8');
-    await writeFile(join(storeDir, path), text.replace(/^schema: .*\n/m, ''));
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await writeFile(join(storeDir, opportunityPath), text.replace(/^schema: .*\n/m, ''));
 
     const result = await run('check-note', '--store', storeDir);
 
     expect(result.code).toBe(1);
-    expect(result.stdout).toContain(path);
+    expect(result.stdout).toContain(opportunityPath);
     expect(result.stdout).toContain('schema-missing');
+  });
+
+  test('prints a warning with its severity, and exits 0 when no Problem is an error', async () => {
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await writeFile(join(storeDir, opportunityPath), `${text.trimEnd()}\n\n## Remarks\n`);
+
+    const result = await run('check-note', '--store', storeDir);
+
+    expect(result.code).toBe(0);
+    expect(result.stdout).toContain(`${opportunityPath}  section-order  warning  `);
   });
 
   test('--help prints usage and exits 0', async () => {
@@ -72,7 +82,7 @@ describe('new:note', () => {
     { why: 'an unknown kind', kind: 'no-such-kind', rule: 'kind-unknown' },
     { why: 'an id that already exists', kind: 'job-opportunity', rule: 'id-duplicate' }
   ])('refuses $why, prints $rule, exits 1, and leaves the existing file unchanged', async ({ kind, rule }) => {
-    const path = join(storeDir, 'job-search/companies/demo-academy/demo-academy.opportunity.md');
+    const path = join(storeDir, opportunityPath);
     const before = await readFile(path, 'utf8');
 
     const result = await run('new-note', kind, 'demo-academy', '--store', storeDir);

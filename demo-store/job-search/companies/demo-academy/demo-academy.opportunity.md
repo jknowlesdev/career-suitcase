@@ -9,4 +9,4 @@ stage: drafting
 
 ## History
 
-- 2026-12-10: created at stage drafting
+- 2026-12-10: drafting: created

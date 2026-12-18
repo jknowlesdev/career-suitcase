@@ -18,7 +18,8 @@ export function parseCliArgs<T extends ParseArgsConfig>(config: T) {
   }
 }
 
-/** One Problem as one output line; a refusal with no file starts with its rule. */
-export function formatProblem(p: Problem): string {
-  return [p.path, p.rule, p.message].filter(Boolean).join('  ');
+/** One Problem as one output line; a refusal with no file starts with its rule, and a warning says so after its rule. */
+export function formatProblem(problem: Problem): string {
+  const severity = problem.severity === 'warning' ? 'warning' : '';
+  return [problem.path, problem.rule, severity, problem.message].filter(Boolean).join('  ');
 }

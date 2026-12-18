@@ -20,8 +20,8 @@ if (values.help) {
   );
 } else {
   const problems = await checkNotes(resolve(values.store));
-  for (const p of problems) {
-    console.log(formatProblem(p));
+  for (const problem of problems) {
+    console.log(formatProblem(problem));
   }
-  process.exitCode = problems.some((p) => p.severity === 'error') ? 1 : 0;
+  process.exitCode = problems.some((problem) => problem.severity === 'error') ? 1 : 0;
 }
