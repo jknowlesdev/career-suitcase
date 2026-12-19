@@ -2,7 +2,7 @@
 
 How code in career-suitcase is written. `/code-review` checks each change against this file; `tsconfig.json` enforces the compiler rules (erasable syntax only, strict types) and is not repeated here.
 
-Each rule ends with the ticket where it was decided, linked. A rule that follows an accepted convention links it; a rule that departs from one names it and says why.
+Each rule ends with the ticket where it was decided, linked. A rule that follows an accepted convention links it; a rule that departs from one names it and says why. Conventions still being decided live in [Conventions for career-suitcase's code: what they are, what enforces them, what code review checks (#64)](https://github.com/jknowlesdev/career-suitcase/issues/64); a new rule starts there.
 
 ## Modules
 
