@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import matter from '@11ty/gray-matter';
+import { parseFrontMatter } from './front-matter.ts';
 import { problem, type Problem } from './problem.ts';
 import { checkFile } from './rules.ts';
 import type { StoreFile } from './store-file.ts';
@@ -44,12 +44,11 @@ async function readStore(storeDir: string): Promise<{ files: StoreFile[]; proble
     const path = relative(storeDir, join(entry.parentPath, entry.name));
     if (path.startsWith(`${NOTE_FOLDER}/views/`)) continue;
     const text = await readFile(join(storeDir, path), 'utf8');
-    try {
-      const { data, content } = matter(text);
-      files.push({ path, data, content });
-    } catch (error) {
-      const reason = (error as Error).message.split('\n')[0];
-      problems.push(problem(path, 'front-matter-invalid', `The front matter is not valid YAML: ${reason}.`));
+    const parsed = parseFrontMatter(text);
+    if (parsed.ok) {
+      files.push({ path, data: parsed.data, content: parsed.content });
+    } else {
+      problems.push(problem(path, 'front-matter-invalid', parsed.message));
     }
   }
   return { files, problems };

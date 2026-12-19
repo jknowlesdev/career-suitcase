@@ -38,6 +38,16 @@ const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; d
   }
 ];
 
+/** Every line between the demo opportunity's `---` fences. */
+const demoFields = [
+  'schema: job-opportunity/v1',
+  'id: demo-academy.opportunity',
+  'company: demo-academy',
+  'role: Senior Software Engineer',
+  'status: open',
+  'stage: drafting'
+].join('\n');
+
 /** Each row breaks the demo opportunity in one way, replacing `from` with `to`. A row with no severity expects an error. */
 const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
   {
@@ -46,6 +56,14 @@ const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severi
     from: 'role: Senior Software Engineer',
     to: 'role: [unclosed'
   },
+  {
+    rule: 'front-matter-invalid',
+    why: 'front matter that is a list, not key: value lines',
+    from: demoFields,
+    to: '- job-opportunity/v1\n- demo-academy.opportunity'
+  },
+  { rule: 'front-matter-invalid', why: 'front matter that is a single value', from: demoFields, to: 'job-opportunity/v1' },
+  { rule: 'front-matter-invalid', why: 'front matter with no closing --- line', from: '---\n\n## History', to: '\n## History' },
   { rule: 'schema-missing', why: 'a Note with no schema line', from: 'schema: job-opportunity/v1\n', to: '' },
   { rule: 'kind-unknown', why: 'a schema that names no known kind', from: 'schema: job-opportunity/v1', to: 'schema: nope/v1' },
   { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },
@@ -195,6 +213,14 @@ describe('checkNotes', () => {
     expect(await checkNotes(storeDir)).toEqual([]);
   });
 
+  test('accepts a byte order mark before the front matter', async () => {
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await writeFile(join(storeDir, opportunityPath), `\uFEFF${text}`);
+
+    expect(await checkNotes(storeDir)).toEqual([]);
+  });
+
   test('reports Problems in path order, whichever rule found them', async () => {
     const first = 'job-search/companies/a-co/a-co.opportunity.md';
     const second = 'job-search/companies/b-co/b-co.opportunity.md';
@@ -238,6 +264,15 @@ describe('checkNotes', () => {
     await writeFile(join(storeDir, 'job-search/companies/other-co/other-co.opportunity.md'), '---\nrole: [unclosed\n---\n');
 
     expect(await checkNotes(storeDir, [opportunityPath])).toEqual([]);
+  });
+
+  test('reports invalid front matter on every read, not only the first', async () => {
+    await mkdir(join(storeDir, 'job-search/companies/demo-academy'), { recursive: true });
+    await writeFile(join(storeDir, opportunityPath), '---\nrole: [read twice\n---\n');
+    const expected = [{ path: opportunityPath, rule: 'front-matter-invalid', severity: 'error', message: expect.any(String) }];
+
+    expect(await checkNotes(storeDir)).toEqual(expected);
+    expect(await checkNotes(storeDir)).toEqual(expected);
   });
 });
 
