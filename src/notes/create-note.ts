@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import matter from '@11ty/gray-matter';
 import { historyLine } from './body.ts';
+import { stringifyFrontMatter } from './front-matter.ts';
 import { isKindId, kindIds, noteKinds } from './kinds/note-kinds.ts';
 import { schemaOf } from './note-kind.ts';
 import { problem, type Problem } from './problem.ts';
@@ -42,7 +42,7 @@ export async function createNote(
       return `\n## ${section.name}\n${lines}`;
     })
     .join('');
-  const text = matter.stringify(body, { schema: schemaOf(kindId), id, ...fields });
+  const text = stringifyFrontMatter({ schema: schemaOf(kindId), id, ...fields }, body);
 
   const path = `${folder}/${id}.md`;
   await mkdir(join(storeDir, folder), { recursive: true });

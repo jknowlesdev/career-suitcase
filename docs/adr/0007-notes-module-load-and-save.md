@@ -19,7 +19,7 @@ A link field in a **Note**'s front matter holds a **Note link**: the target's **
 ## Consequences
 
 - Core first: `load`, `save` and two changes (create; edit, with `set` and a History `log`). `rename`, reshape, the JSON adapter and `entries` (the Fact bank) wait for their first caller.
-- No remark. Body rules read a Note's body with the read-only `mdast-util-from-markdown` (adopted in #99, because body rules kept growing); never stringify with it. `mdast-util-frontmatter` is considered when `load` replaces gray-matter.
+- No remark. Body rules read a Note's body with the read-only `mdast-util-from-markdown` (adopted in #99, because body rules kept growing); never stringify with it. Front matter is found with `mdast-util-frontmatter` (adopted in #73), so the block and the body can share one parse and the file's offsets; its `mdast-util-to-markdown` dependency is never called.
 - `NoteKind.schema` stays a Zod type, not a Standard Schema one, until a second schema library is needed: Standard Schema's issue type drops Zod's `code` and `params.rule`, which the rule ids use.
 - An unknown value is empty (YAML `null`), never a placeholder such as `tbd`. `save` writes `yaml` with `nullStr: ''`, `lineWidth: 0` and `flowCollectionPadding: false`; with those options, the private store's front matter round-trips byte for byte.
 - A Note may open with an H1 title before its first section: the checker ignores it, `save` never writes one, and conversion keeps it.
