@@ -2,7 +2,7 @@
 
 How code in career-suitcase is written. `/code-review` checks each change against this file; `tsconfig.json` enforces the compiler rules (erasable syntax only, strict types) and is not repeated here.
 
-Each rule ends with the ticket where it was decided, linked.
+Each rule ends with the ticket where it was decided, linked. A rule that follows an accepted convention links it; a rule that departs from one names it and says why.
 
 ## Modules
 
@@ -28,6 +28,20 @@ Why: a second copy of one piece of knowledge drifts from the first, and every la
 - Field and state names are snake_case (`last_contact`); file, kind and rule ids are kebab-case (`demo-academy`, `job-opportunity/v1`, `schema-missing`). ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49))
 - Follow TypeScript's naming conventions: values camelCase (`noteKinds`, `jobOpportunity`), types PascalCase (`Note`, `NoteKind`). A module-level hardcoded value the code depends on (a magic number, string or pattern), named once so it is explained and found in one place, is CONSTANT_CASE (`NOTE_FOLDER`, `HISTORY_LINE`), as [Google's TypeScript style guide](https://google.github.io/styleguide/tsguide.html) allows; other module-level values, such as data, collections and computed values, are camelCase (`kindIds`, `demoStoreDir`). A Zod schema follows Zod's: PascalCase, named after its inferred type (`const JobOpportunity = z.object(…)`; `type JobOpportunity = z.infer<typeof JobOpportunity>`). Use `interface` for an object shape and `type` for a union, mapped or derived type. ([#72](https://github.com/jknowlesdev/career-suitcase/issues/72))
 - Names are full words (`kind`, `noteKind`, `kindId`), never abbreviations (`k`, `nk`), unless the long form makes a line hard to read. A type parameter follows TypeScript's own single letters only in their own sense (`T` a type, `K` a key, `V` a value). ([#99](https://github.com/jknowlesdev/career-suitcase/issues/99))
+
+## Formatting
+
+`/code-review` checks these rules; no tool does, for three reasons. ([#73](https://github.com/jknowlesdev/career-suitcase/issues/73))
+
+- **A formatter would undo the union rule.** Prettier 3.10.3 and Biome 2.6.11 both pull a multi-line union onto one line and drop its parentheses (see it with `pnpm dlx prettier@3.10.3 src/notes/create-note.ts`), and Prettier adds no options for such cases: "Prettier has a few options because of history. But we won't add more of them." ([Option Philosophy](https://prettier.io/docs/option-philosophy))
+- **Linters have handed formatting to formatters.** ESLint deprecated its formatting rules, semicolons among them, in v8.53.0 ([ESLint blog](https://eslint.org/blog/2023/10/deprecating-formatting-rules/)), and typescript-eslint says: "We recommend against using ESLint for formatting." ([What About Formatting?](https://typescript-eslint.io/users/what-about-formatting))
+- **Typed linting doesn't support our TypeScript yet.** typescript-eslint 8.76.0 supports TypeScript `>=4.8.4 <6.1.0` ([Dependency Versions](https://typescript-eslint.io/users/dependency-versions)); this repo runs 7.
+
+Revisit when review keeps missing a rule: a pre-commit check for that one rule comes first, the "hook for a mechanical check" that `AGENTS.md` prefers.
+
+- Every statement ends with a semicolon, never relying on automatic semicolon insertion, as [Google's TypeScript style guide](https://google.github.io/styleguide/tsguide.html#automatic-semicolon-insertion) requires.
+- No trailing comma after the last item of a list, object, parameter list or call that spans several lines. This departs from [Google's JavaScript style guide §5.2.1](https://google.github.io/styleguide/jsguide.html#features-arrays-trailing-comma), which asks for one, because JSON allows none ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-5)) and it is the convention the code already follows and its author is used to.
+- A union written over several lines is wrapped in parentheses, each member on its own line starting with `|` (`CreateResult`, `FrontMatter`). No accepted convention covers this.
 
 ## Tests
 
