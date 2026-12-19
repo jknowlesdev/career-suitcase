@@ -53,7 +53,7 @@ _Avoid_: brag doc, master resume, achievements list, candidate claim (an entry a
 ### Notes
 
 **Note**:
-One file that must follow the rules of a kind career-suitcase defines; career-suitcase checks it and refuses to create one that breaks them. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind and keeps a dated history; one whose kind has a lifecycle, such as a **Job opportunity**, also carries a status.
+One file that passes the rules of a kind career-suitcase defines: no **Problem** in it is an error. A file in a **Note folder** that fails them is a file, not a Note, until it is fixed; career-suitcase reports it, and refuses to create one. Most hold the **User**'s private data; some are public (**Career questions**) or demo data. Each Note names its own kind and keeps a dated history; one whose kind has a lifecycle, such as a **Job opportunity**, also carries a status.
 _Avoid_: record, record file (retired names), document, entry (one item inside a **Note** that holds many, such as a fact in the **Fact bank**), "note" or Vault file (retired) for any file in a store (say file); "Notes" alone for a wayfinder map's `## Notes` section (say the wayfinder map's `## Notes` section)
 
 **Plain file**:
@@ -77,7 +77,7 @@ One **Note** pointing to another, written as the target's **Note id** in double 
 _Avoid_: bare id (a Note id written where a Note link belongs), ref, reference, wikilink (any `[[…]]`, including body text that is never checked)
 
 **Note folder**:
-A folder whose files are all **Notes**: in the **private store**, or in career-suitcase for public and demo Notes.
+A folder whose Markdown files must all be **Notes**, apart from its generated views: in the **private store**, or in career-suitcase for public and demo Notes. **Originals** sit in it beside the Notes they fed, and are never checked.
 _Avoid_: schema folder, checked area, Record folder (retired)
 
 **Plain folder**:
