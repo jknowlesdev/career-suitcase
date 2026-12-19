@@ -213,6 +213,14 @@ describe('checkNotes', () => {
     expect(await checkNotes(storeDir)).toEqual([]);
   });
 
+  test('accepts a byte order mark before the front matter', async () => {
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await writeFile(join(storeDir, opportunityPath), `\uFEFF${text}`);
+
+    expect(await checkNotes(storeDir)).toEqual([]);
+  });
+
   test('reports Problems in path order, whichever rule found them', async () => {
     const first = 'job-search/companies/a-co/a-co.opportunity.md';
     const second = 'job-search/companies/b-co/b-co.opportunity.md';
