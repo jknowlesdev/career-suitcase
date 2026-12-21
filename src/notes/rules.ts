@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import { headingNames, historyDate, historyLines } from './body.ts';
-import { noteKinds } from './kinds/note-kinds.ts';
+import { noteKinds } from './kinds/note-kinds-roster.ts';
 import { schemaOf, type NoteKind } from './note-kind.ts';
 import { problem, type Problem } from './problem.ts';
 import type { StoreFile } from './store-file.ts';

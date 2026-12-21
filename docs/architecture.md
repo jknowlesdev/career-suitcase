@@ -51,8 +51,8 @@ flowchart LR
 | Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | create note, check notes, rules |
 | store file | `src/notes/store-file.ts` | `StoreFile`, one Markdown file read from the Note folder before any rule runs; [`check:note` and `new:note` run on `load` and `save` (#119)](https://github.com/jknowlesdev/career-suitcase/issues/119) renames it `NoteCandidate` (decided in [Does a file that fails its kind's rules count as a Note? (#125)](https://github.com/jknowlesdev/career-suitcase/issues/125)) and decides its home | check notes, rules |
 | Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | create note, rules, each kind |
-| kind list | `src/notes/kinds/note-kinds.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id | create note, rules |
-| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kind list |
+| kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id | create note, rules |
+| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kinds roster |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
 ### Now
@@ -60,7 +60,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>createNote · checkNotes"]
-  R --> KL["notes/kinds/note-kinds.ts<br/>kind list"]
+  R --> KL["notes/kinds/note-kinds-roster.ts<br/>kinds roster"]
   KL --> JO["job-opportunity"]
   JO -. fills .-> KS["notes/note-kind.ts<br/>NoteKind (the seam)"]
 ```
@@ -86,7 +86,7 @@ flowchart TB
     subgraph kinds["kinds/"]
       JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunityKind"]
       PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPostingKind"]
-      KL["note-kinds.ts<br/>kindIds · noteKinds (closed lists)"]
+      KL["note-kinds-roster.ts<br/>kindIds · noteKinds (closed lists)"]
     end
     PR["problem.ts<br/>Problem · RuleId · problem()"]
     NT["note.ts<br/>Note#60;Kind#62;"]

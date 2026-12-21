@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { historyLine } from './body.ts';
 import { stringifyFrontMatter } from './front-matter.ts';
-import { isKindId, kindIds, noteKinds } from './kinds/note-kinds.ts';
+import { isKindId, kindIds, noteKinds } from './kinds/note-kinds-roster.ts';
 import { schemaOf } from './note-kind.ts';
 import { problem, type Problem } from './problem.ts';
 

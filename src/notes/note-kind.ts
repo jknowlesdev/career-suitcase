@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { KindId } from './kinds/note-kinds.ts';
+import type { KindId } from './kinds/note-kinds-roster.ts';
 
 /** The `schema:` value a Note of this kind carries, its exact text kept in the type. The one place the version is written. */
 export function schemaOf<Id extends KindId>(kindId: Id): `${Id}/v1` {
