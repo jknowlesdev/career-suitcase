@@ -12,9 +12,11 @@ const NOTE_FOLDER = 'job-search';
 /**
  * Read every Note in the store and check it; never writes.
  * A file with an error Problem is not a Note, so it is left out of `notes`.
+ * With `paths` (relative to the store root), only the Problems in those files
+ * are returned, though every file is still read and checked.
  * Notes and Problems come in path order, Problems in rule order within one file.
  */
-export async function load(storeDir: string): Promise<{ notes: Note[]; problems: Problem[] }> {
+export async function load(storeDir: string, options: { paths?: string[] } = {}): Promise<{ notes: Note[]; problems: Problem[] }> {
   const { candidates, problems } = await readStore(storeDir);
   const notes: Note[] = [];
   for (const candidate of candidates) {
@@ -24,7 +26,9 @@ export async function load(storeDir: string): Promise<{ notes: Note[]; problems:
     if (!noteKind || found.some(({ severity }) => severity === 'error')) continue;
     notes.push(toNote(candidate, noteKind));
   }
-  return { notes: byPath(notes), problems: byPath(problems) };
+  const { paths } = options;
+  const named = paths ? problems.filter(({ path }) => paths.includes(path)) : problems;
+  return { notes: byPath(notes), problems: byPath(named) };
 }
 
 /** Sorted by path; items with the same path keep their order. */
