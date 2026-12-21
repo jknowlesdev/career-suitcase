@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { schemaOf, type NoteKind } from '../note-kind.ts';
+import { NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
 
 /** Every stage belongs to exactly one status (decided in #41). */
 export const statusOfStage = {
@@ -19,16 +19,19 @@ export type Stage = keyof typeof statusOfStage;
 
 const FIRST_STAGE: Stage = 'drafting';
 
+/** A Job opportunity's front matter: the Zod schema, and as a type the fields it parses to. */
+export const JobOpportunity = NoteBase.extend({
+  schema: z.literal(schemaOf('job-opportunity')),
+  company: z.string(),
+  role: z.string(),
+  status: z.enum(['open', 'closed']),
+  stage: z.string()
+});
+export type JobOpportunity = z.infer<typeof JobOpportunity>;
+
 export const jobOpportunity = {
   kindId: 'job-opportunity',
-  schema: z.object({
-    schema: z.literal(schemaOf('job-opportunity')),
-    id: z.string(),
-    company: z.string(),
-    role: z.string(),
-    status: z.enum(['open', 'closed']),
-    stage: z.string()
-  }),
+  schema: JobOpportunity,
   async place(name) {
     return { folder: `job-search/companies/${name}`, id: `${name}.opportunity` };
   },

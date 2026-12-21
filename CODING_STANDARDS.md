@@ -33,18 +33,19 @@ Why: a second copy of one piece of knowledge drifts from the first, and every la
 
 `/code-review` checks these rules; no tool does, for three reasons. ([#73](https://github.com/jknowlesdev/career-suitcase/issues/73))
 
-- **A formatter would undo the union rule.** Prettier 3.10.3 and Biome 2.6.11 both pull a multi-line union onto one line and drop its parentheses (see it with `pnpm dlx prettier@3.10.3 src/notes/create-note.ts`), and Prettier adds no options for such cases: "Prettier has a few options because of history. But we won't add more of them." ([Option Philosophy](https://prettier.io/docs/option-philosophy))
+- **A formatter would undo the union rule.** Prettier 3.10.3 and Biome 2.6.11 both pull a multi-line union onto one line and drop its parentheses (see it with `pnpm dlx prettier@3.10.3 src/notes/save.ts`), and Prettier adds no options for such cases: "Prettier has a few options because of history. But we won't add more of them." ([Option Philosophy](https://prettier.io/docs/option-philosophy))
 - **Linters have handed formatting to formatters.** ESLint deprecated its formatting rules, semicolons among them, in v8.53.0 ([ESLint blog](https://eslint.org/blog/2023/10/deprecating-formatting-rules/)), and typescript-eslint says: "We recommend against using ESLint for formatting." ([What About Formatting?](https://typescript-eslint.io/users/what-about-formatting))
 - **Typed linting doesn't support our TypeScript yet.** typescript-eslint 8.76.0 supports TypeScript `>=4.8.4 <6.1.0` ([Dependency Versions](https://typescript-eslint.io/users/dependency-versions)); this repo runs 7.
 
 Revisit when review keeps missing a rule: a pre-commit check for that one rule comes first, the "hook for a mechanical check" that `AGENTS.md` prefers.
 
 - Every statement ends with a semicolon, never relying on automatic semicolon insertion, as [Google's TypeScript style guide](https://google.github.io/styleguide/tsguide.html#automatic-semicolon-insertion) requires.
+- Strings use single quotes, with any single quote inside escaped (`'the store\'s Notes'`). A string built from values, or one that spans lines, is a template literal, never `+` concatenation ([Google's TypeScript style guide](https://google.github.io/styleguide/tsguide.html#template-literals)). This follows Google's base rule for quotes ([single quotes](https://google.github.io/styleguide/tsguide.html#use-single-quotes)) but not its exception, which allows double quotes to avoid the escape: for now the code keeps one quote type, and #64 holds the choice open. ([#64](https://github.com/jknowlesdev/career-suitcase/issues/64))
 - No trailing comma after the last item of a list, object, parameter list or call that spans several lines. This departs from [Google's JavaScript style guide §5.2.1](https://google.github.io/styleguide/jsguide.html#features-arrays-trailing-comma), which asks for one, because JSON allows none ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259#section-5)) and it is the convention the code already follows and its author is used to.
-- A union written over several lines is wrapped in parentheses, each member on its own line starting with `|` (`CreateResult`, `FrontMatter`). No accepted convention covers this.
+- A union written over several lines is wrapped in parentheses, each member on its own line starting with `|` (`SaveResult`). No accepted convention covers this.
 
 ## Tests
 
-- **Test through the interface.** Tests call `createNote` and `checkNotes` and assert on what they return and the files they write, never on internals. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49))
+- **Test through the interface.** Tests call `load` and `save` and assert on what they return and the files they write, never on internals. The one exception is the test that counts Markdown parses: "parsed once per `load`" can't be seen through the interface, so it spies on `mdast-util-from-markdown` with [`vi.mock(path, { spy: true })`](https://vitest.dev/api/vi#vi-mock), which keeps the real parser. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49), [#119](https://github.com/jknowlesdev/career-suitcase/issues/119))
 - **One broken thing per case.** A failing case copies the demo store, changes one thing, and expects one Problem; every rule id has a case. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49), [#66](https://github.com/jknowlesdev/career-suitcase/issues/66))
 - **Fixed dates.** Tests pass a fixed `today`. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49))

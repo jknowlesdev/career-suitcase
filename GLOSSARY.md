@@ -22,11 +22,15 @@ _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), p
 
 **Private store**:
 Wherever the **User**'s private **Notes** and **Plain files** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
-_Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), bare "store" in app code (there it means UI state), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
+_Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), "store" alone in UI code (see **Store**), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
 A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Note folders** whose **Notes** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Note kind**.
-_Avoid_: mock store, mock data (a mock is a test double), sample store, example store, note store (it holds more than Notes), bare "store" in app code
+_Avoid_: mock store, mock data (a mock is a test double), sample store, example store, note store (it holds more than Notes), "store" alone in UI code (see **Store**)
+
+**Store**:
+The **private store** or the **demo store**: whichever one a career-suitcase command, `load` or `save` works on, named by `--store` or `storeDir`. A test's store is a temporary copy of the demo store. In UI code, "store" means UI state instead; there, name this one in full.
+_Avoid_: data store, database, note store (it holds more than **Notes**), mock store
 
 **Skill**:
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
@@ -70,11 +74,11 @@ _Avoid_: type, note type, record kind (retired), schema (a schema defines a Note
 
 **Note id**:
 A **Note**'s name, unique across its store and equal to its file name without the extension.
-_Avoid_: bare id, plain id, slug, file id
+_Avoid_: unlinked id, plain id, slug, file id
 
 **Note link**:
 One **Note** pointing to another, written as the target's **Note id** in double brackets, so Obsidian shows it as a link. A **Problem** if written without brackets or if no Note has that id.
-_Avoid_: bare id (a Note id written where a Note link belongs), ref, reference, wikilink (any `[[…]]`, including body text that is never checked)
+_Avoid_: unlinked id (a Note id written where a Note link belongs), ref, reference, wikilink (any `[[…]]`, including body text that is never checked)
 
 **Note folder**:
 A folder whose Markdown files must all be **Notes**, apart from its generated views: in the **private store**, or in career-suitcase for public and demo Notes. **Originals** sit in it beside the Notes they fed, and are never checked.

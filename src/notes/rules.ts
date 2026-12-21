@@ -1,24 +1,24 @@
 import { basename } from 'node:path';
-import { headingNames, historyDate, historyLines } from './body.ts';
-import { noteKinds } from './kinds/note-kinds.ts';
-import { schemaOf, type NoteKind } from './note-kind.ts';
+import { historyDate, historyLines } from './body.ts';
+import { kindOfSchema } from './kinds/note-kinds-roster.ts';
+import type { NoteCandidate } from './note-candidate.ts';
+import type { NoteKind } from './note-kind.ts';
 import { problem, type Problem } from './problem.ts';
-import type { StoreFile } from './store-file.ts';
 
-/** Find the file's kind; then run every Note rule on it. */
-export function checkFile(file: StoreFile): Problem[] {
-  if (!file.data.schema) {
-    return [problem(file.path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')];
+/** Find the candidate's kind; then run every Note rule on it. */
+export function checkCandidate(candidate: NoteCandidate): Problem[] {
+  if (!candidate.fields.schema) {
+    return [problem(candidate.path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')];
   }
-  const noteKind = Object.values(noteKinds).find((kind) => schemaOf(kind.kindId) === file.data.schema);
+  const noteKind = kindOfSchema(candidate.fields.schema);
   if (!noteKind) {
-    return [problem(file.path, 'kind-unknown', `schema: ${String(file.data.schema)} names no known Note kind.`)];
+    return [problem(candidate.path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)];
   }
-  return noteRules.flatMap((rule) => rule(file, noteKind));
+  return noteRules.flatMap((rule) => rule(candidate, noteKind));
 }
 
-/** A rule that reads one Note alone, once its kind is known. */
-type NoteRule = (file: StoreFile, noteKind: NoteKind) => Problem[];
+/** A rule that reads one candidate alone, once its kind is known. */
+type NoteRule = (candidate: NoteCandidate, noteKind: NoteKind) => Problem[];
 
 /**
  * Rules for Notes of any kind; they run in this order.
@@ -36,55 +36,60 @@ const noteRules: readonly NoteRule[] = [
   historyInOrder
 ];
 
-function fieldsMatchSchema(file: StoreFile, noteKind: NoteKind): Problem[] {
-  const issues = noteKind.schema.safeParse(file.data).error?.issues ?? [];
-  return issues.map((issue) => problem(file.path, 'field-invalid', `${issue.path.map(String).join('.')}: ${issue.message}`));
+/** The name of each top-level `##` section, in order, as written. */
+function sectionNames(candidate: NoteCandidate): string[] {
+  return candidate.headings.map((heading) => heading.name);
 }
 
-function idMatchesFileName(file: StoreFile): Problem[] {
-  const fileId = basename(file.path, '.md');
-  const { id } = file.data;
+function fieldsMatchSchema(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
+  const issues = noteKind.schema.safeParse(candidate.fields).error?.issues ?? [];
+  return issues.map((issue) => problem(candidate.path, 'field-invalid', `${issue.path.map(String).join('.')}: ${issue.message}`));
+}
+
+function idMatchesFileName(candidate: NoteCandidate): Problem[] {
+  const fileId = basename(candidate.path, '.md');
+  const { id } = candidate.fields;
   if (typeof id !== 'string' || id === fileId) return [];
-  return [problem(file.path, 'id-mismatch', `id: ${id} does not match the file name, ${fileId}.`)];
+  return [problem(candidate.path, 'id-mismatch', `id: ${id} does not match the file name, ${fileId}.`)];
 }
 
-function requiredSectionsPresent(file: StoreFile, noteKind: NoteKind): Problem[] {
-  const found = new Set(headingNames(file.content));
+function requiredSectionsPresent(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
+  const found = new Set(sectionNames(candidate));
   return noteKind.sections
     .filter((section) => section.required && !found.has(section.name))
-    .map((section) => problem(file.path, 'section-missing', `This Note has no ## ${section.name} section, which its kind requires.`));
+    .map((section) => problem(candidate.path, 'section-missing', `This Note has no ## ${section.name} section, which its kind requires.`));
 }
 
-function sectionsKnown(file: StoreFile, noteKind: NoteKind): Problem[] {
+function sectionsKnown(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
   const declared = noteKind.sections.map((section) => section.name);
-  return headingNames(file.content)
+  return sectionNames(candidate)
     .filter((name) => !declared.includes(name))
     .map((name) => {
       const message = `## ${name} is not a section of a ${noteKind.kindId} Note. Its sections: ${declared.join(', ')}.`;
-      return problem(file.path, 'section-unknown', message);
+      return problem(candidate.path, 'section-unknown', message);
     });
 }
 
-function sectionsOnce(file: StoreFile, noteKind: NoteKind): Problem[] {
-  const names = headingNames(file.content);
+function sectionsOnce(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
+  const names = sectionNames(candidate);
   return noteKind.sections
     .filter((section) => names.filter((name) => name === section.name).length > 1)
     .map((section) => {
       const message = `## ${section.name} appears twice; a Note has one ${section.name} section.`;
-      return problem(file.path, 'section-unknown', message);
+      return problem(candidate.path, 'section-unknown', message);
     });
 }
 
-function sectionsInOrder(file: StoreFile, noteKind: NoteKind): Problem[] {
+function sectionsInOrder(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
   const declared = noteKind.sections.map((section) => section.name);
   const problems: Problem[] = [];
   let latest = { name: '', position: -1 };
-  for (const name of headingNames(file.content)) {
+  for (const name of sectionNames(candidate)) {
     const position = declared.indexOf(name);
     if (position === -1) continue;
     if (position < latest.position) {
       const message = `## ${name} comes after ## ${latest.name}; a ${noteKind.kindId} Note's sections go ${declared.join(', ')}.`;
-      problems.push(problem(file.path, 'section-order', message, 'warning'));
+      problems.push(problem(candidate.path, 'section-order', message, 'warning'));
     } else {
       latest = { name, position };
     }
@@ -92,21 +97,21 @@ function sectionsInOrder(file: StoreFile, noteKind: NoteKind): Problem[] {
   return problems;
 }
 
-function historyWellFormed(file: StoreFile): Problem[] {
-  return historyLines(file.content)
+function historyWellFormed(candidate: NoteCandidate): Problem[] {
+  return historyLines(candidate.body, candidate.headings)
     .filter((line) => historyDate(line) === undefined)
-    .map((line) => problem(file.path, 'history-format', `"${line}" is not a History line: write - YYYY-MM-DD: <text>.`));
+    .map((line) => problem(candidate.path, 'history-format', `"${line}" is not a History line: write - YYYY-MM-DD: <text>.`));
 }
 
-function historyInOrder(file: StoreFile): Problem[] {
+function historyInOrder(candidate: NoteCandidate): Problem[] {
   const problems: Problem[] = [];
   let previous: { line: string; date: Temporal.PlainDate } | undefined;
-  for (const line of historyLines(file.content)) {
+  for (const line of historyLines(candidate.body, candidate.headings)) {
     const date = historyDate(line);
     if (!date) continue;
     if (previous && Temporal.PlainDate.compare(date, previous.date) < 0) {
       const message = `"${line}" is dated before the line above it, "${previous.line}"; History runs oldest first.`;
-      problems.push(problem(file.path, 'history-order', message));
+      problems.push(problem(candidate.path, 'history-order', message));
     }
     previous = { line, date };
   }

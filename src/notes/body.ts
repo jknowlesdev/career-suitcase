@@ -1,24 +1,42 @@
 // Reads and writes a Note's body text: its `##` sections and its History lines.
-import { fromMarkdown } from 'mdast-util-from-markdown';
+import type { fromMarkdown } from 'mdast-util-from-markdown';
+
+/** A top-level `##` heading in a Note's body: its name as written, and its start and end offsets in the body. */
+export interface Heading {
+  name: string;
+  start: number;
+  end: number;
+}
 
 /**
- * The name of every top-level `##` heading in a Note's body, in order, as
- * written. Only a `#`-style heading counts: a line underlined with `---` (a
- * pasted email's signature) stays body text. A `##` inside a code fence, list
- * or quote is not a heading here, so a pasted email's `##` is not a section.
+ * Each top-level `##` heading among `nodes`, the parsed top level of `text`,
+ * with offsets into the body, which starts at `bodyStart` in `text`. Only a
+ * `#`-style heading counts: a line underlined with `---` (a pasted email's
+ * signature) stays body text. A `##` inside a code fence, list or quote is not
+ * a heading here, so a pasted email's `##` is not a section. Read-only: never
+ * stringify the tree (ADR 0007).
  */
-export function headingNames(body: string): string[] {
-  return sectionHeadings(body).map((heading) => heading.name);
+export function bodyHeadings(nodes: ReturnType<typeof fromMarkdown>['children'], text: string, bodyStart: number): Heading[] {
+  return nodes.flatMap((node) => {
+    if (node.type !== 'heading' || node.depth !== 2) return [];
+    const start = node.position?.start.offset ?? 0;
+    // Only a heading that starts with `#` is a section. Skip a line underlined with `---`: the parser makes it a heading too.
+    if (text[start] !== '#') return [];
+    const nameStart = node.children.at(0)?.position?.start.offset;
+    const nameEnd = node.children.at(-1)?.position?.end.offset;
+    const name = nameStart === undefined || nameEnd === undefined ? '' : text.slice(nameStart, nameEnd);
+    const end = node.position?.end.offset ?? text.length;
+    return [{ name, start: start - bodyStart, end: end - bodyStart }];
+  });
 }
 
 /** Every non-blank line of the body's `## History` section, as written; empty when there is none. */
-export function historyLines(body: string): string[] {
-  const all = sectionHeadings(body);
-  const index = all.findIndex((heading) => heading.name === 'History');
-  const history = all[index];
+export function historyLines(body: string, headings: readonly Heading[]): string[] {
+  const index = headings.findIndex((heading) => heading.name === 'History');
+  const history = headings[index];
   if (!history) return [];
   return body
-    .slice(history.end, all[index + 1]?.start)
+    .slice(history.end, headings[index + 1]?.start)
     .split('\n')
     .filter((line) => line.trim() !== '');
 }
@@ -40,21 +58,4 @@ export function historyDate(line: string): Temporal.PlainDate | undefined {
 /** A History line for `date` (YYYY-MM-DD) saying `text`, in the shape `historyDate` reads. */
 export function historyLine(date: string, text: string): string {
   return `- ${date}: ${text}`;
-}
-
-/**
- * Each top-level `##` heading with its name and its start and end offsets in
- * the body. Read-only: never stringify the tree (ADR 0007).
- */
-function sectionHeadings(body: string): { name: string; start: number; end: number }[] {
-  return fromMarkdown(body).children.flatMap((node) => {
-    if (node.type !== 'heading' || node.depth !== 2) return [];
-    const start = node.position?.start.offset ?? 0;
-    // Only a heading that starts with `#` is a section. Skip a line underlined with `---`: the parser makes it a heading too.
-    if (body[start] !== '#') return [];
-    const nameStart = node.children.at(0)?.position?.start.offset;
-    const nameEnd = node.children.at(-1)?.position?.end.offset;
-    const name = nameStart === undefined || nameEnd === undefined ? '' : body.slice(nameStart, nameEnd);
-    return [{ name, start, end: node.position?.end.offset ?? body.length }];
-  });
 }
