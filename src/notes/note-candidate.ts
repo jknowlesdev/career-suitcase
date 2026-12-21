@@ -10,7 +10,7 @@ import { problem, type Problem } from './problem.ts';
 export interface NoteCandidate {
   /** Relative to the store root. */
   path: string;
-  /** The whole file, as read or about to be written. */
+  /** The whole file, as read or about to be written, with any byte order mark kept; `body` and the `headings` offsets come from the text after it. */
   text: string;
   /** The front matter's `key: value` lines; empty when the file has none. */
   fields: Record<string, unknown>;

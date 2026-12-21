@@ -13,7 +13,8 @@ const NOTE_FOLDER = 'job-search';
  * Read every Note in the store and check it; never writes.
  * A file with an error Problem is not a Note, so it is left out of `notes`.
  * With `paths` (relative to the store root), only the Problems in those files
- * are returned, though every file is still read and checked.
+ * are returned, though every file is still read and checked: the pre-commit hook
+ * passes the staged files (#109).
  * Notes and Problems come in path order, Problems in rule order within one file.
  */
 export async function load(storeDir: string, options: { paths?: string[] } = {}): Promise<{ notes: Note[]; problems: Problem[] }> {

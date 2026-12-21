@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { load, ruleIds, save, type RuleId } from './index.ts';
+import { load, save, type RuleId } from './index.ts';
+// The rule-id coverage test needs the full list, which callers of the module don't.
+import { ruleIds } from './problem.ts';
 
 // Counts the Markdown parses, so a test can show each file is parsed once; the real parser still runs.
 vi.mock('mdast-util-from-markdown', { spy: true });
@@ -22,14 +24,13 @@ async function storeContents(dir: string) {
 }
 
 /** Each row asks `save` to create one thing it must refuse. */
-const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; demoStore: boolean; path: string }[] = [
-  { rule: 'kind-unknown', why: 'an unknown kind', kind: 'nope', name: 'demo-academy', demoStore: false, path: '' },
+const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; path: string }[] = [
+  { rule: 'kind-unknown', why: 'an unknown kind', kind: 'nope', name: 'demo-academy', path: '' },
   {
     rule: 'name-invalid',
     why: 'a name that is not kebab-case parts joined by dots',
     kind: 'job-opportunity',
     name: '../x',
-    demoStore: false,
     path: ''
   },
   {
@@ -37,7 +38,6 @@ const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; d
     why: 'an id that already exists',
     kind: 'job-opportunity',
     name: 'demo-academy',
-    demoStore: true,
     path: opportunityPath
   }
 ];
@@ -180,8 +180,8 @@ describe('save', () => {
 
   test.each(refusedCreates)(
     'refuses $why with $rule, and leaves the store unchanged',
-    async ({ rule, kind, name, demoStore, path }) => {
-      if (demoStore) await cp(demoStoreDir, storeDir, { recursive: true });
+    async ({ rule, kind, name, path }) => {
+      await cp(demoStoreDir, storeDir, { recursive: true });
       const before = await storeContents(storeDir);
 
       const result = await save(storeDir, [{ create: kind, name }], { today });
@@ -222,6 +222,21 @@ describe('save', () => {
     expect(await storeContents(storeDir)).toEqual([]);
   });
 
+  test('with dryRun, reports the Problems that refuse a change, and writes nothing', async () => {
+    const result = await save(storeDir, [{ create: 'nope', name: 'a-co' }], { today, dryRun: true });
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [{ path: '', rule: 'kind-unknown', severity: 'error', message: expect.any(String) }]
+    });
+    expect(await storeContents(storeDir)).toEqual([]);
+  });
+
+  test('with no changes, returns no Notes and writes nothing', async () => {
+    expect(await save(storeDir, [], { today })).toEqual({ ok: true, notes: [] });
+    expect(await storeContents(storeDir)).toEqual([]);
+  });
+
   test('refuses two creates of the same id in one batch, and writes neither', async () => {
     const changes = [{ create: 'job-opportunity', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }];
 
@@ -236,7 +251,7 @@ describe('save', () => {
 });
 
 describe('load', () => {
-  test("returns the demo store's opportunity as a Note, with no Problems", async () => {
+  test('returns the demo store\'s opportunity as a Note, with no Problems', async () => {
     const text = await readFile(join(demoStoreDir, opportunityPath), 'utf8');
 
     expect(await load(demoStoreDir)).toEqual({
@@ -360,12 +375,22 @@ describe('load', () => {
     ]);
   });
 
-  test('with paths, reports only the named files, though it reads every Note', async () => {
+  test('with paths, reports only the named files\' Problems, and still returns every Note', async () => {
     await cp(demoStoreDir, storeDir, { recursive: true });
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    // Named: a file with only a warning, so it is still a Note.
+    await writeFile(join(storeDir, opportunityPath), text.replace('- 2026-12-10: drafting: created', '- 2026-12-10: drafting: created\n\n## Remarks'));
+    // Not named: a Note with no Problems, and a file with an error.
+    const otherNotePath = 'job-search/companies/b-co/b-co.opportunity.md';
+    await mkdir(join(storeDir, 'job-search/companies/b-co'));
+    await writeFile(join(storeDir, otherNotePath), text.replace('demo-academy.opportunity', 'b-co.opportunity'));
     await mkdir(join(storeDir, 'job-search/companies/other-co'));
     await writeFile(join(storeDir, 'job-search/companies/other-co/other-co.opportunity.md'), '---\nrole: [unclosed\n---\n');
 
-    expect((await load(storeDir, { paths: [opportunityPath] })).problems).toEqual([]);
+    const { notes, problems } = await load(storeDir, { paths: [opportunityPath] });
+
+    expect(problems).toEqual([{ path: opportunityPath, rule: 'section-order', severity: 'warning', message: expect.any(String) }]);
+    expect(notes.map(({ path }) => path)).toEqual([otherNotePath, opportunityPath]);
   });
 
   test('reports invalid front matter on every read, not only the first', async () => {

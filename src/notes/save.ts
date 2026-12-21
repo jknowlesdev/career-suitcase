@@ -22,6 +22,8 @@ const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
  * Make `changes` in the store: the only write path. Every change is checked
  * before any is written; one with a Problem that is an error stops them all.
  * Never overwrites a file. With `dryRun`, reports the same result and writes nothing.
+ * If another program creates a file between the check and the write, the files written
+ * before it stay; rolling them back waits for #120, where edits make multi-file batches common.
  */
 export async function save(storeDir: string, changes: Change[], options: { today: string; dryRun?: boolean }): Promise<SaveResult> {
   const planned: Note[] = [];
