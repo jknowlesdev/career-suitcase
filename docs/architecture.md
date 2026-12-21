@@ -185,11 +185,15 @@ classDiagram
   class NoteCandidate {
     <<interface, internal>>
     path: string
+    text: string
+    fields: Record
+    body: string
+    headings: Heading[]
   }
   NoteCandidate ..> Note~K~ : becomes, once it passes the rules
   class Change {
     <<type, union>>
-    create: K, name, set?
+    create: kind id string, name, set?
     edit: note, set?, log?
     rename (deferred, #66 phase Convert)
     reshape: path, text (deferred, #66 phase Convert)
@@ -204,7 +208,7 @@ classDiagram
   class notes {
     <<module, public>>
     load(store) notes and problems
-    save(store, changes, dryRun) problems or diff
+    save(store, changes, dryRun) notes or problems
   }
 
   NoteBase <|-- JobOpportunity : extend
