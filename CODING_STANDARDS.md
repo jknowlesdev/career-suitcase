@@ -46,6 +46,6 @@ Revisit when review keeps missing a rule: a pre-commit check for that one rule c
 ## Tests
 
 - **Test through the interface.** Tests call `load` and `save` and assert on what they return and the files they write, never on internals. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49), [#119](https://github.com/jknowlesdev/career-suitcase/issues/119))
-- **One test file per module.** `index.test.ts`, testing through `index.ts`; shared case tables and helpers in `test-cases.ts`, which Vitest does not collect. ([#119](https://github.com/jknowlesdev/career-suitcase/issues/119))
+- **Shared test data.** Case tables, expected Notes and helpers live in `test-cases.ts`, which Vitest does not collect; whether tests split by entry point is open until #119's code review or `/improve-codebase-architecture`. ([#119](https://github.com/jknowlesdev/career-suitcase/issues/119))
 - **One broken thing per case.** A failing case copies the demo store, changes one thing, and expects one Problem; every rule id has a case. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49), [#66](https://github.com/jknowlesdev/career-suitcase/issues/66))
 - **Fixed dates.** Tests pass a fixed `today`. ([#49](https://github.com/jknowlesdev/career-suitcase/issues/49))
