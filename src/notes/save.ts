@@ -21,9 +21,9 @@ const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 /**
  * Make `changes` in the store: the only write path. Every change is checked
  * before any is written; one with a Problem that is an error stops them all.
- * Never overwrites a file.
+ * Never overwrites a file. With `dryRun`, reports the same result and writes nothing.
  */
-export async function save(storeDir: string, changes: Change[], options: { today: string }): Promise<SaveResult> {
+export async function save(storeDir: string, changes: Change[], options: { today: string; dryRun?: boolean }): Promise<SaveResult> {
   const planned: Note[] = [];
   const problems: Problem[] = [];
   for (const change of changes) {
@@ -33,6 +33,7 @@ export async function save(storeDir: string, changes: Change[], options: { today
     else planned.push(result);
   }
   if (problems.length > 0) return { ok: false, problems };
+  if (options.dryRun) return { ok: true, notes: planned };
 
   for (const note of planned) {
     await mkdir(join(storeDir, dirname(note.path)), { recursive: true });

@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { createNote, kindIds } from '../notes/index.ts';
+import { kindIds, save } from '../notes/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values, positionals } = parseCliArgs({
@@ -30,9 +30,11 @@ if (values.help) {
     .map((n) => String(n).padStart(2, '0'))
     .join('-');
 
-  const result = await createNote(resolve(values.store), kindId, name, { today });
+  const result = await save(resolve(values.store), [{ create: kindId, name }], { today });
   if (result.ok) {
-    console.log(result.path);
+    for (const note of result.notes) {
+      console.log(note.path);
+    }
   } else {
     for (const problem of result.problems) {
       console.error(formatProblem(problem));

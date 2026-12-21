@@ -215,6 +215,13 @@ describe('save', () => {
     expect(await storeContents(storeDir)).toEqual([]);
   });
 
+  test('with dryRun, returns the Notes it would write and writes nothing', async () => {
+    const result = await save(storeDir, [{ create: 'job-opportunity', name: 'demo-academy' }], { today, dryRun: true });
+
+    expect(result).toMatchObject({ ok: true, notes: [{ path: opportunityPath, id: 'demo-academy.opportunity', text: expect.any(String) }] });
+    expect(await storeContents(storeDir)).toEqual([]);
+  });
+
   test('refuses two creates of the same id in one batch, and writes neither', async () => {
     const changes = [{ create: 'job-opportunity', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }];
 

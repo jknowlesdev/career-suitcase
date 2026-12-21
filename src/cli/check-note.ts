@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { checkNotes } from '../notes/index.ts';
+import { load } from '../notes/index.ts';
 import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
 
 const { values } = parseCliArgs({
@@ -19,7 +19,7 @@ if (values.help) {
     ].join('\n')
   );
 } else {
-  const problems = await checkNotes(resolve(values.store));
+  const { problems } = await load(resolve(values.store));
   for (const problem of problems) {
     console.log(formatProblem(problem));
   }

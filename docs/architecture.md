@@ -44,14 +44,16 @@ flowchart LR
 | Module | File | Owns (the knowledge) | Called by |
 |---|---|---|---|
 | notes | `src/notes/index.ts` | the entry: exports only | `src/cli/` |
-| create note | `src/notes/create-note.ts` | creating a Note: the name rule, its first fields and body, never overwriting a file | notes |
-| check notes | `src/notes/check-notes.ts` | reading the Note folder once and reporting each Problem, in path order | notes |
-| rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | check notes |
-| body | `src/notes/body.ts` | reading and writing a Note's body text: its `##` sections (only `#`-style headings count) and the History line format; parsed read-only through `mdast-util-from-markdown` | create note, rules |
-| Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | create note, check notes, rules |
-| store file | `src/notes/store-file.ts` | `StoreFile`, one Markdown file read from the Note folder before any rule runs; [`check:note` and `new:note` run on `load` and `save` (#119)](https://github.com/jknowlesdev/career-suitcase/issues/119) renames it `NoteCandidate` (decided in [Does a file that fails its kind's rules count as a Note? (#125)](https://github.com/jknowlesdev/career-suitcase/issues/125)) and decides its home | check notes, rules |
-| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | create note, rules, each kind |
-| kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id | create note, rules |
+| load | `src/notes/load.ts` | reading the Note folder once, checking every file, and returning the Notes and each Problem, in path order; never writes | notes |
+| save | `src/notes/save.ts` | the only write path: a create's name rule, first fields and body; every change checked before any is written; dry run; never overwriting a file | notes |
+| Note | `src/notes/note.ts` | `Note<Kind>`, a file that passed its kind's rules, and `toNote` | load, save |
+| Change | `src/notes/change.ts` | `Change`, what `save` takes: a create today | save |
+| note candidate | `src/notes/note-candidate.ts` | `NoteCandidate`, one Markdown file the rules check before it counts as a Note ([#125](https://github.com/jknowlesdev/career-suitcase/issues/125)); a file's text ⇄ its fields, body and headings, from one parse through `mdast-util-from-markdown` | load, save, rules |
+| rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | load, save |
+| body | `src/notes/body.ts` | a Note's body: its `##` headings (only `#`-style headings count), its History lines and their format | note candidate, rules, save |
+| Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | load, save, rules, note candidate |
+| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | save, rules, each kind |
+| kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id; `kindOfSchema` | load, save, rules |
 | job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kinds roster |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
@@ -59,7 +61,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>createNote · checkNotes"]
+  CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>load · save"]
   R --> KL["notes/kinds/note-kinds-roster.ts<br/>kinds roster"]
   KL --> JO["job-opportunity"]
   JO -. fills .-> KS["notes/note-kind.ts<br/>NoteKind (the seam)"]
