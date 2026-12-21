@@ -1,10 +1,17 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { KindId } from './kinds/note-kinds-roster.ts';
 
 /** The `schema:` value a Note of this kind carries, its exact text kept in the type. The one place the version is written. */
 export function schemaOf<Id extends KindId>(kindId: Id): `${Id}/v1` {
   return `${kindId}/v1`;
 }
+
+/** The fields every Note carries. Each kind's schema extends it, narrowing `schema` and `status` to its own values (ADR 0007). */
+export const NoteBase = z.object({
+  schema: z.string(),
+  id: z.string(),
+  status: z.string()
+});
 
 /** Where a new Note goes: its folder, relative to the store root, and its id. */
 export interface Placement {
