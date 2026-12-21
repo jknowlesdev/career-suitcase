@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { historyLine } from './body.ts';
-import { stringifyFrontMatter } from './front-matter.ts';
+import { noteText } from './note-candidate.ts';
 import { isKindId, kindIds, noteKinds } from './kinds/note-kinds-roster.ts';
-import { schemaOf } from './note-kind.ts';
+import { schemaOf, type NoteKind } from './note-kind.ts';
 import { problem, type Problem } from './problem.ts';
 
 export type CreateResult = (
@@ -25,7 +25,7 @@ export async function createNote(
     const known = kindIds.join(', ');
     return { ok: false, problems: [problem('', 'kind-unknown', `${kindId} is not a Note kind. Known kinds: ${known}.`)] };
   }
-  const noteKind = noteKinds[kindId];
+  const noteKind: NoteKind = noteKinds[kindId];
 
   if (!VALID_NAME.test(name)) {
     const message = `${name} is not a valid name: use kebab-case parts joined by dots, like demo-academy or demo-academy.2.`;
@@ -42,7 +42,7 @@ export async function createNote(
       return `\n## ${section.name}\n${lines}`;
     })
     .join('');
-  const text = stringifyFrontMatter({ schema: schemaOf(kindId), id, ...fields }, body);
+  const text = noteText({ schema: schemaOf(kindId), id, ...fields }, body);
 
   const path = `${folder}/${id}.md`;
   await mkdir(join(storeDir, folder), { recursive: true });

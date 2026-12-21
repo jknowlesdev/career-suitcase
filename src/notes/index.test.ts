@@ -2,8 +2,12 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { checkNotes, createNote, ruleIds, type RuleId } from './index.ts';
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { load, ruleIds, save, type RuleId } from './index.ts';
+
+// Counts the Markdown parses, so a test can show each file is parsed once; the real parser still runs.
+vi.mock('mdast-util-from-markdown', { spy: true });
 
 const today = '2026-12-10';
 const demoStoreDir = fileURLToPath(new URL('../../demo-store', import.meta.url));
@@ -125,35 +129,53 @@ afterEach(async () => {
   await rm(storeDir, { recursive: true, force: true });
 });
 
-describe('createNote', () => {
-  test('creates a Job opportunity that passes the check', async () => {
-    const result = await createNote(storeDir, 'job-opportunity', 'demo-academy', { today });
+describe('save', () => {
+  test('creates a Job opportunity that passes the check, and returns it as a Note', async () => {
+    const text = [
+      '---',
+      'schema: job-opportunity/v1',
+      'id: demo-academy.opportunity',
+      'company: demo-academy',
+      "role: ''",
+      'status: open',
+      'stage: drafting',
+      '---',
+      '',
+      '## Fit',
+      '',
+      '## Messages',
+      '',
+      '## Remarks',
+      '',
+      '## History',
+      '',
+      '- 2026-12-10: drafting: created',
+      ''
+    ].join('\n');
 
-    expect(result).toEqual({ ok: true, path: opportunityPath, id: 'demo-academy.opportunity' });
-    expect(await readFile(join(storeDir, opportunityPath), 'utf8')).toBe(
-      [
-        '---',
-        'schema: job-opportunity/v1',
-        'id: demo-academy.opportunity',
-        'company: demo-academy',
-        "role: ''",
-        'status: open',
-        'stage: drafting',
-        '---',
-        '',
-        '## Fit',
-        '',
-        '## Messages',
-        '',
-        '## Remarks',
-        '',
-        '## History',
-        '',
-        '- 2026-12-10: drafting: created',
-        ''
-      ].join('\n')
-    );
-    expect(await checkNotes(storeDir)).toEqual([]);
+    const result = await save(storeDir, [{ create: 'job-opportunity', name: 'demo-academy' }], { today });
+
+    expect(result).toEqual({
+      ok: true,
+      notes: [
+        {
+          kind: 'job-opportunity',
+          path: opportunityPath,
+          id: 'demo-academy.opportunity',
+          fields: {
+            schema: 'job-opportunity/v1',
+            id: 'demo-academy.opportunity',
+            company: 'demo-academy',
+            role: '',
+            status: 'open',
+            stage: 'drafting'
+          },
+          text
+        }
+      ]
+    });
+    expect(await readFile(join(storeDir, opportunityPath), 'utf8')).toBe(text);
+    expect((await load(storeDir)).problems).toEqual([]);
   });
 
   test.each(refusedCreates)(
@@ -162,7 +184,7 @@ describe('createNote', () => {
       if (demoStore) await cp(demoStoreDir, storeDir, { recursive: true });
       const before = await storeContents(storeDir);
 
-      const result = await createNote(storeDir, kind, name, { today });
+      const result = await save(storeDir, [{ create: kind, name }], { today });
 
       expect(result).toEqual({
         ok: false,
@@ -171,34 +193,104 @@ describe('createNote', () => {
       expect(await storeContents(storeDir)).toEqual(before);
     }
   );
-});
 
-describe('checkNotes', () => {
-  test('the demo store passes with no Problems', async () => {
-    expect(await checkNotes(demoStoreDir)).toEqual([]);
+  test('checks every change before writing any, and reports every Problem', async () => {
+    const result = await save(
+      storeDir,
+      [
+        { create: 'job-opportunity', name: 'a-co' },
+        { create: 'nope', name: 'b-co' },
+        { create: 'job-opportunity', name: '../x' }
+      ],
+      { today }
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [
+        { path: '', rule: 'kind-unknown', severity: 'error', message: expect.any(String) },
+        { path: '', rule: 'name-invalid', severity: 'error', message: expect.any(String) }
+      ]
+    });
+    expect(await storeContents(storeDir)).toEqual([]);
   });
 
-  test('a store with no job-search folder has no Problems', async () => {
-    expect(await checkNotes(storeDir)).toEqual([]);
+  test('refuses two creates of the same id in one batch, and writes neither', async () => {
+    const changes = [{ create: 'job-opportunity', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }];
+
+    const result = await save(storeDir, changes, { today });
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [{ path: opportunityPath, rule: 'id-duplicate', severity: 'error', message: expect.any(String) }]
+    });
+    expect(await storeContents(storeDir)).toEqual([]);
+  });
+});
+
+describe('load', () => {
+  test("returns the demo store's opportunity as a Note, with no Problems", async () => {
+    const text = await readFile(join(demoStoreDir, opportunityPath), 'utf8');
+
+    expect(await load(demoStoreDir)).toEqual({
+      notes: [
+        {
+          kind: 'job-opportunity',
+          path: opportunityPath,
+          id: 'demo-academy.opportunity',
+          fields: {
+            schema: 'job-opportunity/v1',
+            id: 'demo-academy.opportunity',
+            company: 'demo-academy',
+            role: 'Senior Software Engineer',
+            status: 'open',
+            stage: 'drafting'
+          },
+          text
+        }
+      ],
+      problems: []
+    });
+  });
+
+  test('parses each file once', async () => {
+    await cp(demoStoreDir, storeDir, { recursive: true });
+    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+    await mkdir(join(storeDir, 'job-search/companies/b-co'));
+    await writeFile(join(storeDir, 'job-search/companies/b-co/b-co.opportunity.md'), text.replace('demo-academy.opportunity', 'b-co.opportunity'));
+    vi.mocked(fromMarkdown).mockClear();
+
+    const { notes } = await load(storeDir);
+
+    expect(notes).toHaveLength(2);
+    expect(fromMarkdown).toHaveBeenCalledTimes(2);
+  });
+
+  test('a store with no job-search folder has no Notes and no Problems', async () => {
+    expect(await load(storeDir)).toEqual({ notes: [], problems: [] });
   });
 
   test('reads a dotted id as a string', async () => {
-    const result = await createNote(storeDir, 'job-opportunity', 'demo-academy.2', { today });
+    const result = await save(storeDir, [{ create: 'job-opportunity', name: 'demo-academy.2' }], { today });
 
-    expect(result).toMatchObject({ ok: true, id: 'demo-academy.2.opportunity' });
-    expect(await checkNotes(storeDir)).toEqual([]);
+    expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.2.opportunity' }] });
+    expect((await load(storeDir)).problems).toEqual([]);
   });
 
-  test.each(brokenNotes)('reports $rule for $why', async ({ rule, from, to, severity = 'error' }) => {
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    const text = await readFile(join(storeDir, opportunityPath), 'utf8');
-    expect(text).toContain(from);
-    await writeFile(join(storeDir, opportunityPath), text.replace(from, to));
+  test.each(brokenNotes)(
+    'reports $rule for $why, and loads the file as a Note only if no Problem is an error',
+    async ({ rule, from, to, severity = 'error' }) => {
+      await cp(demoStoreDir, storeDir, { recursive: true });
+      const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+      expect(text).toContain(from);
+      await writeFile(join(storeDir, opportunityPath), text.replace(from, to));
 
-    expect(await checkNotes(storeDir)).toEqual([
-      { path: opportunityPath, rule, severity, message: expect.any(String) }
-    ]);
-  });
+      const { notes, problems } = await load(storeDir);
+
+      expect(problems).toEqual([{ path: opportunityPath, rule, severity, message: expect.any(String) }]);
+      expect(notes.map(({ path }) => path)).toEqual(severity === 'error' ? [] : [opportunityPath]);
+    }
+  );
 
   test.each([
     { why: 'a ### heading inside a section', to: '## Remarks\n\n### Old summary\n\n## History' },
@@ -210,7 +302,7 @@ describe('checkNotes', () => {
     const text = await readFile(join(storeDir, opportunityPath), 'utf8');
     await writeFile(join(storeDir, opportunityPath), text.replace('## History', to));
 
-    expect(await checkNotes(storeDir)).toEqual([]);
+    expect((await load(storeDir)).problems).toEqual([]);
   });
 
   test('accepts a byte order mark before the front matter', async () => {
@@ -218,7 +310,7 @@ describe('checkNotes', () => {
     const text = await readFile(join(storeDir, opportunityPath), 'utf8');
     await writeFile(join(storeDir, opportunityPath), `\uFEFF${text}`);
 
-    expect(await checkNotes(storeDir)).toEqual([]);
+    expect((await load(storeDir)).problems).toEqual([]);
   });
 
   test('reports Problems in path order, whichever rule found them', async () => {
@@ -230,7 +322,7 @@ describe('checkNotes', () => {
     await writeFile(join(storeDir, first), 'No schema line.\n');
     await writeFile(join(storeDir, second), '---\nrole: [unclosed\n---\n');
 
-    expect((await checkNotes(storeDir)).map(({ path, rule }) => [path, rule])).toEqual([
+    expect((await load(storeDir)).problems.map(({ path, rule }) => [path, rule])).toEqual([
       [first, 'schema-missing'],
       [second, 'front-matter-invalid']
     ]);
@@ -244,7 +336,10 @@ describe('checkNotes', () => {
     await writeFile(join(storeDir, 'job-search/views/board.md'), 'A view with no schema line.\n');
     await writeFile(join(storeDir, 'job-search/companies/demo-academy/demo-academy.posting.pdf'), 'not Markdown');
 
-    expect(await checkNotes(storeDir)).toEqual([]);
+    const { notes, problems } = await load(storeDir);
+
+    expect(problems).toEqual([]);
+    expect(notes.map(({ path }) => path)).toEqual([opportunityPath]);
   });
 
   test('checks a company folder named views; only job-search/views is skipped', async () => {
@@ -253,17 +348,9 @@ describe('checkNotes', () => {
     await mkdir(join(storeDir, 'job-search/companies/views'));
     await writeFile(join(storeDir, path), 'No schema line.\n');
 
-    expect(await checkNotes(storeDir)).toEqual([
+    expect((await load(storeDir)).problems).toEqual([
       { path, rule: 'schema-missing', severity: 'error', message: expect.any(String) }
     ]);
-  });
-
-  test('with paths, reports only the named files, though it reads every Note', async () => {
-    await cp(demoStoreDir, storeDir, { recursive: true });
-    await mkdir(join(storeDir, 'job-search/companies/other-co'));
-    await writeFile(join(storeDir, 'job-search/companies/other-co/other-co.opportunity.md'), '---\nrole: [unclosed\n---\n');
-
-    expect(await checkNotes(storeDir, [opportunityPath])).toEqual([]);
   });
 
   test('reports invalid front matter on every read, not only the first', async () => {
@@ -271,8 +358,8 @@ describe('checkNotes', () => {
     await writeFile(join(storeDir, opportunityPath), '---\nrole: [read twice\n---\n');
     const expected = [{ path: opportunityPath, rule: 'front-matter-invalid', severity: 'error', message: expect.any(String) }];
 
-    expect(await checkNotes(storeDir)).toEqual(expected);
-    expect(await checkNotes(storeDir)).toEqual(expected);
+    expect((await load(storeDir)).problems).toEqual(expected);
+    expect((await load(storeDir)).problems).toEqual(expected);
   });
 });
 
