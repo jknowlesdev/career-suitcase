@@ -2,9 +2,9 @@
  * What the notes module's test files share: a test's store, and the demo store's paths and date.
  * Why it lives here, not in a test file: **Tests** in CODING_STANDARDS.md.
  */
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as baseTest } from 'vitest';
 
@@ -30,6 +30,13 @@ export const test = baseTest.extend('store', async ({}, { onCleanup }) => {
   return {
     dir,
     copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
+    /** The text of a file in the store; the demo opportunity when no path is given. */
+    read: (path = opportunityPath) => readFile(join(dir, path), 'utf8'),
+    /** Writes a file in the store, making its folder first. */
+    async write(path: string, text: string) {
+      await mkdir(join(dir, dirname(path)), { recursive: true });
+      await writeFile(join(dir, path), text);
+    },
     /** Replaces `from` with `to` in the demo opportunity, and returns its text from before. */
     async editOpportunity(from: string, to: string) {
       const path = join(dir, opportunityPath);
