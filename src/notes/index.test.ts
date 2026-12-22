@@ -28,7 +28,7 @@ async function storeContents(dir: string) {
 }
 
 /**
- * A test's **Store** (GLOSSARY.md): a temporary folder, empty until `copyDemo` fills it, removed after the test even when it fails.
+ * A test's **Store** (GLOSSARY.md): a temporary folder, empty until `copyDemoStore` fills it, removed after the test even when it fails.
  * Take it as `{ store }`: Vitest makes the fixture only for a test that destructures it.
  */
 const test = baseTest.extend('store', async ({}, { onCleanup }) => {
@@ -36,9 +36,9 @@ const test = baseTest.extend('store', async ({}, { onCleanup }) => {
   onCleanup(() => rm(dir, { recursive: true, force: true }));
   return {
     dir,
-    copyDemo: () => cp(demoStoreDir, dir, { recursive: true }),
+    copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
     /** Replaces `from` with `to` in the demo opportunity, and returns its text from before. */
-    async edit(from: string, to: string) {
+    async editOpportunity(from: string, to: string) {
       const path = join(dir, opportunityPath);
       const text = await readFile(path, 'utf8');
       await writeFile(path, text.replace(from, to));
@@ -195,7 +195,7 @@ describe('save', () => {
   test.for(refusedCreates)(
     'refuses $why with $rule, and leaves the store unchanged',
     async ({ rule, kind, name, path }, { store }) => {
-      await store.copyDemo();
+      await store.copyDemoStore();
       const before = await storeContents(store.dir);
 
       const result = await save(store.dir, [{ create: kind, name }], { today });
@@ -290,7 +290,7 @@ describe('load', () => {
   });
 
   test('parses each file once', async ({ store }) => {
-    await store.copyDemo();
+    await store.copyDemoStore();
     const text = await readFile(join(store.dir, opportunityPath), 'utf8');
     await mkdir(join(store.dir, 'job-search/companies/b-co'));
     await writeFile(join(store.dir, 'job-search/companies/b-co/b-co.opportunity.md'), text.replace('demo-academy.opportunity', 'b-co.opportunity'));
@@ -317,8 +317,8 @@ describe('load', () => {
   test.for(brokenNotes)(
     'reports $rule for $why, and loads the file as a Note only if no Problem is an error',
     async ({ rule, from, to, severity = 'error' }, { store }) => {
-      await store.copyDemo();
-      const text = await store.edit(from, to);
+      await store.copyDemoStore();
+      const text = await store.editOpportunity(from, to);
       expect(text).toContain(from);
 
       const { notes, problems } = await load(store.dir);
@@ -334,14 +334,14 @@ describe('load', () => {
     { why: 'a line underlined with --- inside Messages', to: '## Messages\n\nThanks,\nDana\n---\n\n## History' },
     { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: contact: recruiter emailed' }
   ])('accepts $why', async ({ to }, { store }) => {
-    await store.copyDemo();
-    await store.edit('## History', to);
+    await store.copyDemoStore();
+    await store.editOpportunity('## History', to);
 
     expect((await load(store.dir)).problems).toEqual([]);
   });
 
   test('accepts a byte order mark before the front matter', async ({ store }) => {
-    await store.copyDemo();
+    await store.copyDemoStore();
     const text = await readFile(join(store.dir, opportunityPath), 'utf8');
     await writeFile(join(store.dir, opportunityPath), `\uFEFF${text}`);
 
@@ -351,7 +351,7 @@ describe('load', () => {
   test('reports Problems in path order, whichever rule found them', async ({ store }) => {
     const first = 'job-search/companies/a-co/a-co.opportunity.md';
     const second = 'job-search/companies/b-co/b-co.opportunity.md';
-    await store.copyDemo();
+    await store.copyDemoStore();
     await mkdir(join(store.dir, 'job-search/companies/a-co'));
     await mkdir(join(store.dir, 'job-search/companies/b-co'));
     await writeFile(join(store.dir, first), 'No schema line.\n');
@@ -364,7 +364,7 @@ describe('load', () => {
   });
 
   test('ignores Plain folders, views and non-Markdown files', async ({ store }) => {
-    await store.copyDemo();
+    await store.copyDemoStore();
     await mkdir(join(store.dir, 'notes'));
     await writeFile(join(store.dir, 'notes/scratch.md'), 'A plain note with no schema line.\n');
     await mkdir(join(store.dir, 'job-search/views'));
@@ -379,7 +379,7 @@ describe('load', () => {
 
   test('checks a company folder named views; only job-search/views is skipped', async ({ store }) => {
     const path = 'job-search/companies/views/views.opportunity.md';
-    await store.copyDemo();
+    await store.copyDemoStore();
     await mkdir(join(store.dir, 'job-search/companies/views'));
     await writeFile(join(store.dir, path), 'No schema line.\n');
 
@@ -389,9 +389,9 @@ describe('load', () => {
   });
 
   test('with paths, reports only the named files\' Problems, and still returns every Note', async ({ store }) => {
-    await store.copyDemo();
+    await store.copyDemoStore();
     // Named: a file with only a warning, so it is still a Note.
-    const text = await store.edit('- 2026-12-10: drafting: created', '- 2026-12-10: drafting: created\n\n## Remarks');
+    const text = await store.editOpportunity('- 2026-12-10: drafting: created', '- 2026-12-10: drafting: created\n\n## Remarks');
     // Not named: a Note with no Problems, and a file with an error.
     const otherNotePath = 'job-search/companies/b-co/b-co.opportunity.md';
     await mkdir(join(store.dir, 'job-search/companies/b-co'));
