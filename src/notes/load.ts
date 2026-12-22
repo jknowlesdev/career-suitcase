@@ -1,10 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { kindOfSchema } from './kinds/note-kinds-roster.ts';
-import { readCandidate, type NoteCandidate } from './note-candidate.ts';
-import { toNote, type Note } from './note.ts';
+import type { Note } from './note.ts';
 import type { Problem } from './problem.ts';
-import { checkCandidate } from './rules.ts';
+import { checkFile } from './rules.ts';
 
 /** The folder whose files must all be Notes. */
 const NOTE_FOLDER = 'job-search';
@@ -18,15 +16,14 @@ const NOTE_FOLDER = 'job-search';
  * Notes and Problems come in path order, Problems in rule order within one file.
  */
 export async function load(storeDir: string, options: { paths?: string[] } = {}): Promise<{ notes: Note[]; problems: Problem[] }> {
-  const { candidates, problems } = await readStore(storeDir);
   const notes: Note[] = [];
-  for (const candidate of candidates) {
-    const found = checkCandidate(candidate);
-    problems.push(...found);
-    const noteKind = kindOfSchema(candidate.fields.schema);
-    if (!noteKind || found.some(({ severity }) => severity === 'error')) continue;
-    notes.push(toNote(candidate, noteKind));
+  const problems: Problem[] = [];
+  for (const { path, text } of await readStore(storeDir)) {
+    const checked = checkFile(path, text);
+    problems.push(...checked.problems);
+    if (checked.note) notes.push(checked.note);
   }
+
   const { paths } = options;
   const named = paths ? problems.filter(({ path }) => paths.includes(path)) : problems;
   return { notes: byPath(notes), problems: byPath(named) };
@@ -37,28 +34,22 @@ function byPath<T extends { path: string }>(items: T[]): T[] {
   return items.toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
-/**
- * Read every `.md` file in the Note folder, outside its `views/`, as a candidate.
- * A file whose front matter can't be parsed comes back as a Problem instead.
- */
-async function readStore(storeDir: string): Promise<{ candidates: NoteCandidate[]; problems: Problem[] }> {
+/** Every `.md` file in the Note folder, outside its `views/`: its path, relative to the store root, and its text. */
+async function readStore(storeDir: string): Promise<{ path: string; text: string }[]> {
   let entries;
   try {
     entries = await readdir(join(storeDir, NOTE_FOLDER), { recursive: true, withFileTypes: true });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    return { candidates: [], problems: [] };
+    return [];
   }
 
-  const candidates: NoteCandidate[] = [];
-  const problems: Problem[] = [];
+  const files: { path: string; text: string }[] = [];
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
     const path = relative(storeDir, join(entry.parentPath, entry.name));
     if (path.startsWith(`${NOTE_FOLDER}/views/`)) continue;
-    const read = readCandidate(path, await readFile(join(storeDir, path), 'utf8'));
-    if ('rule' in read) problems.push(read);
-    else candidates.push(read);
+    files.push({ path, text: await readFile(join(storeDir, path), 'utf8') });
   }
-  return { candidates, problems };
+  return files;
 }

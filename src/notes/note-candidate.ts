@@ -36,26 +36,39 @@ const BYTE_ORDER_MARK = '\uFEFF';
  * Read `fileText` as a candidate: the `---` block at its top as YAML
  * `key: value` lines, after any byte order mark, and the rest as its body.
  * Text with no block has empty fields and is all body. Front matter that
- * can't be read comes back as a Problem instead.
+ * can't be read comes back as a Problem in `problems`, with no `candidate`.
  */
-export function readCandidate(path: string, fileText: string): NoteCandidate | Problem {
+export function readCandidate(path: string, fileText: string): { candidate?: NoteCandidate; problems: Problem[] } {
   // micromark skips a byte order mark, so its offsets would fall one short in a text that keeps it.
   const text = fileText.startsWith(BYTE_ORDER_MARK) ? fileText.slice(BYTE_ORDER_MARK.length) : fileText;
-  const tree = fromMarkdown(text, { extensions: [frontmatter()], mdastExtensions: [frontmatterFromMarkdown()] });
+  const tree = fromMarkdown(text, {
+    extensions: [frontmatter()],
+    mdastExtensions: [frontmatterFromMarkdown()]
+  });
   const node = tree.children[0]?.type === 'yaml' ? tree.children[0] : undefined;
-  const invalid = (message: string) => problem(path, 'front-matter-invalid', message);
+
+  const invalid = (message: string) => ({ problems: [problem(path, 'front-matter-invalid', message)] });
+  const valid = (candidate: NoteCandidate) => ({ candidate, problems: [] });
 
   if (!node) {
     // With no closing fence the parser finds no block, and reads the opening `---` as a thematic break.
     if (OPEN_FENCE.test(text)) return invalid('The front matter has no closing line of exactly `---`.');
-    return { path, text: fileText, fields: {}, body: text, headings: bodyHeadings(tree.children, text, 0) };
+    const headings = bodyHeadings(tree.children, text, 0);
+    return valid({ path, text: fileText, fields: {}, body: text, headings });
   }
 
+  // The body starts after the block's closing fence and the line break that ends it.
   const blockEnd = node.position?.end.offset ?? 0;
-  const bodyStart = blockEnd + (/^\r?\n/.exec(text.slice(blockEnd))?.[0].length ?? 0);
+  const lineBreakLength = /^\r?\n/.exec(text.slice(blockEnd))?.[0].length ?? 0;
+  const bodyStart = blockEnd + lineBreakLength;
   const body = text.slice(bodyStart);
   const headings = bodyHeadings(tree.children, text, bodyStart);
-  const yamlStart = fileText.length - text.length + (node.position?.start.offset ?? 0) + (OPEN_FENCE.exec(text)?.[0].length ?? 0);
+
+  // The YAML starts after any byte order mark, then the block's opening fence.
+  const byteOrderMarkLength = fileText.length - text.length;
+  const blockStart = node.position?.start.offset ?? 0;
+  const fenceLength = OPEN_FENCE.exec(text)?.[0].length ?? 0;
+  const yamlStart = byteOrderMarkLength + blockStart + fenceLength;
   const frontMatter = { start: yamlStart, end: yamlStart + node.value.length };
 
   let fields: unknown;
@@ -66,11 +79,12 @@ export function readCandidate(path: string, fileText: string): NoteCandidate | P
     const [firstLine = ''] = (error as Error).message.split('\n');
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
-  if (fields === null) return { path, text: fileText, fields: {}, body, headings, frontMatter };
+
+  if (fields === null) return valid({ path, text: fileText, fields: {}, body, headings, frontMatter });
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');
   }
-  return { path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter };
+  return valid({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter });
 }
 
 /**

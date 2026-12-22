@@ -6,9 +6,9 @@ import { isKindId, kindIds, noteKinds } from './kinds/note-kinds-roster.ts';
 import { load } from './load.ts';
 import { noteText, readCandidate, setFields, withBody } from './note-candidate.ts';
 import { schemaOf, type NoteKind } from './note-kind.ts';
-import { toNote, type Note } from './note.ts';
+import type { Note } from './note.ts';
 import { problem, type Problem } from './problem.ts';
-import { checkCandidate } from './rules.ts';
+import { checkFile, type CheckedFile } from './rules.ts';
 
 /** What `save` did: the Notes it wrote, or every Problem that stopped it. */
 export type SaveResult = (
@@ -35,6 +35,7 @@ export async function save(storeDir: string, changes: Change[], options: { today
   /** The store's Notes, read only when a change is an edit, so a batch of creates never reads the store. */
   let storeNotes: Note[] = [];
   if (changes.some((change) => 'edit' in change)) storeNotes = (await load(storeDir)).notes;
+
   for (const change of changes) {
     if ('edit' in change) {
       // An edit builds on this batch's earlier change to the same Note, if there is one.
@@ -44,17 +45,22 @@ export async function save(storeDir: string, changes: Change[], options: { today
         problems.push(unknownId(change.edit));
         continue;
       }
-      const result = planEdit(change, current, options.today);
-      if (Array.isArray(result)) problems.push(...result);
-      else if (earlier) earlier.note = result;
-      else planned.push({ note: result, original: current.text });
+
+      const { note, problems: refused } = planEdit(change, current, options.today);
+      problems.push(...refused);
+      if (!note) continue;
+      if (earlier) earlier.note = note;
+      else planned.push({ note, original: current.text });
       continue;
     }
-    const result = await planCreate(storeDir, change, options.today);
-    if (Array.isArray(result)) problems.push(...result);
-    else if (planned.some(({ note }) => note.path === result.path)) problems.push(duplicate(result.path, result.id));
-    else planned.push({ note: result });
+
+    const { note, problems: refused } = await planCreate(storeDir, change, options.today);
+    problems.push(...refused);
+    if (!note) continue;
+    if (planned.some((plan) => plan.note.path === note.path)) problems.push(duplicate(note.path, note.id));
+    else planned.push({ note });
   }
+
   if (problems.length > 0) return { ok: false, problems };
   const notes = planned.map(({ note }) => note);
   if (options.dryRun) return { ok: true, notes };
@@ -100,34 +106,40 @@ async function removeFolders(folder: string, top: string): Promise<void> {
 }
 
 /** The Note an edit change would write, or the Problems that refuse it. */
-function planEdit(change: EditChange, note: Note, today: string): Note | Problem[] {
-  const multiLine = Object.entries(change.set ?? {}).filter(([, value]) => typeof value === 'string' && /[\r\n]/.test(value));
+function planEdit(change: EditChange, note: Note, today: string): CheckedFile {
+  const multiLine = Object.entries(change.set ?? {})
+    .filter(([, value]) => typeof value === 'string' && /[\r\n]/.test(value));
   if (multiLine.length > 0) {
-    return multiLine.map(([key]) => problem(note.path, 'field-invalid', `${key} must be one line: set writes no line breaks.`));
+    const message = (key: string) => `${key} must be one line: set writes no line breaks.`;
+    return { problems: multiLine.map(([key]) => problem(note.path, 'field-invalid', message(key))) };
   }
   if (change.log !== undefined && /[\r\n]/.test(change.log)) {
-    return [problem(note.path, 'history-format', 'log must be one line: an edit adds exactly one History line.')];
+    const message = 'log must be one line: an edit adds exactly one History line.';
+    return { problems: [problem(note.path, 'history-format', message)] };
   }
-  const candidate = readCandidate(note.path, note.text);
-  if ('rule' in candidate) return [candidate];
+
+  const { candidate, problems } = readCandidate(note.path, note.text);
+  if (!candidate) return { problems };
   let text = setFields(candidate, change.set ?? {});
   if (change.log !== undefined) {
     const { body, headings } = candidate;
     text = withBody(text, body, withHistoryLine(body, headings, historyLine(today, change.log)));
   }
-  return checkedNote(note.path, text, noteKinds[note.kind]);
+
+  return checkedNote(note.path, text);
 }
 
 /** The Note a create change would write, or the Problems that refuse it. */
-async function planCreate(storeDir: string, change: CreateChange, today: string): Promise<Note | Problem[]> {
+async function planCreate(storeDir: string, change: CreateChange, today: string): Promise<CheckedFile> {
   const { create: kindId, name } = change;
   if (!isKindId(kindId)) {
-    return [problem('', 'kind-unknown', `${kindId} is not a Note kind. Known kinds: ${kindIds.join(', ')}.`)];
+    const message = `${kindId} is not a Note kind. Known kinds: ${kindIds.join(', ')}.`;
+    return { problems: [problem('', 'kind-unknown', message)] };
   }
   const noteKind: NoteKind = noteKinds[kindId];
   if (!VALID_NAME.test(name)) {
     const message = `${name} is not a valid name: use kebab-case parts joined by dots, like demo-academy or demo-academy.2.`;
-    return [problem('', 'name-invalid', message)];
+    return { problems: [problem('', 'name-invalid', message)] };
   }
 
   const { folder, id } = await noteKind.place(name, storeDir);
@@ -141,19 +153,17 @@ async function planCreate(storeDir: string, change: CreateChange, today: string)
     .join('');
   const path = `${folder}/${id}.md`;
 
-  const checked = checkedNote(path, noteText({ schema: schemaOf(kindId), id, ...fields }, body), noteKind);
-  if (Array.isArray(checked)) return checked;
-  if (await exists(join(storeDir, path))) return [duplicate(path, id)];
+  const checked = checkedNote(path, noteText({ schema: schemaOf(kindId), id, ...fields }, body));
+  if (!checked.note) return checked;
+  if (await exists(join(storeDir, path))) return { problems: [duplicate(path, id)] };
   return checked;
 }
 
-/** `text` as the Note it would be at `path`, once it reads and no rule of `noteKind` finds an error; otherwise those Problems. */
-function checkedNote(path: string, text: string, noteKind: NoteKind): Note | Problem[] {
-  const candidate = readCandidate(path, text);
-  if ('rule' in candidate) return [candidate];
-  const errors = checkCandidate(candidate).filter(({ severity }) => severity === 'error');
-  if (errors.length > 0) return errors;
-  return toNote(candidate, noteKind);
+/** `text` as the Note it would be at `path`; with no `note`, the errors that refuse it. A warning never refuses a change, so `save` leaves it out. */
+function checkedNote(path: string, text: string): CheckedFile {
+  const { note, problems } = checkFile(path, text);
+  if (!note) return { problems: problems.filter(({ severity }) => severity === 'error') };
+  return { note, problems: [] };
 }
 
 function duplicate(path: string, id: string): Problem {

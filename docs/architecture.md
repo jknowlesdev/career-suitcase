@@ -46,14 +46,14 @@ flowchart LR
 | notes | `src/notes/index.ts` | the entry: exports only | `src/cli/` |
 | load | `src/notes/load.ts` | reading the Note folder once, checking every file, and returning the Notes and each Problem, in path order; never writes | notes |
 | save | `src/notes/save.ts` | the only write path: a create's name rule, first fields and body; every change checked before any is written; dry run; an edit spliced in place, so every byte it doesn't change stays; a create never overwriting a file; undoing every write when one fails partway | notes |
-| Note | `src/notes/note.ts` | `Note<Kind>`, a file that passed its kind's rules, and `toNote` | load, save |
+| Note | `src/notes/note.ts` | `Note<Kind>`, a file that passed its kind's rules, and `toNote` | rules, load, save |
 | Change | `src/notes/change.ts` | `Change`, what `save` takes: a create, or an edit of a Note by its Note id with `set` and `log` | save |
-| note candidate | `src/notes/note-candidate.ts` | `NoteCandidate`, one Markdown file the rules check before it counts as a Note ([#125](https://github.com/jknowlesdev/career-suitcase/issues/125)); a file's text ⇄ its fields, body and headings, from one parse through `mdast-util-from-markdown`; the YAML options; splicing `set` values into the front matter, never re-writing the block | load, save, rules |
-| rules | `src/notes/rules.ts` | the rules behind each Problem, for Notes of any kind | load, save |
+| note candidate | `src/notes/note-candidate.ts` | `NoteCandidate`, one Markdown file the rules check before it counts as a Note ([#125](https://github.com/jknowlesdev/career-suitcase/issues/125)); a file's text ⇄ its fields, body and headings, from one parse through `mdast-util-from-markdown`; the YAML options; splicing `set` values into the front matter, never re-writing the block | rules, save |
+| rules | `src/notes/rules.ts` | `checkFile`, the one check of whether a file is a Note ([#135](https://github.com/jknowlesdev/career-suitcase/issues/135)): reading its front matter, finding its kind, running every rule and making the Note; the rules behind each Problem, for Notes of any kind; one file only | load, save |
 | body | `src/notes/body.ts` | a Note's body: its `##` headings (only `#`-style headings count), its History lines and their format; adding a History line in the file's own line break | note candidate, rules, save |
 | Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | load, save, rules, note candidate |
 | Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `Placement`), the `schema:` string (`schemaOf`) | save, rules, each kind |
-| kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id; `kindOfSchema` | load, save, rules |
+| kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id; `kindOfSchema` | save, rules |
 | job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, placement, first fields, sections, the first History line's tag | the kinds roster |
 | CLI | `src/cli/` | arguments, printing, exit codes | `pnpm` scripts |
 
@@ -93,7 +93,7 @@ flowchart TB
     PR["problem.ts<br/>Problem · RuleId · problem()"]
     NT["note.ts<br/>Note#60;Kind#62;"]
     CH["change.ts<br/>Change"]
-    RU["rules.ts<br/>the checks behind each Problem"]
+    RU["rules.ts<br/>checkFile: is this file a Note?<br/>the checks behind each Problem"]
     BO["body.ts<br/>a body's sections and the History line format<br/>(read-only mdast-util-from-markdown)"]
     LO["load.ts<br/>load: read and check, never write"]
     SA["save.ts<br/>save: the only write path"]
@@ -106,14 +106,15 @@ flowchart TB
   PO -. "satisfies" .-> NK
   JO --> KL
   PO --> KL
-  KL --> LO
+  KL --> RU
   KL --> SA
   BO --> RU
-  RU --> LO
-  RU --> SA
+  RU -- "checkFile" --> LO
+  RU -- "checkFile" --> SA
   PR --> RU
   PR -.-> LO
   PR -.-> SA
+  NT --> RU
   NT -.-> LO
   NT -.-> SA
   CH -.-> SA
