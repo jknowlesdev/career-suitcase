@@ -104,6 +104,14 @@ export function setFields(candidate: NoteCandidate, set: Record<string, FieldVal
     .reduce((edited, { start, end, insert }) => `${edited.slice(0, start)}${insert}${edited.slice(end)}`, text);
 }
 
+/**
+ * `text` with its body replaced by `newBody`. `body` is the candidate's body, which is always
+ * the text's tail; `text` may differ from the candidate's text only in its front matter.
+ */
+export function withBody(text: string, body: string, newBody: string): string {
+  return `${text.slice(0, text.length - body.length)}${newBody}`;
+}
+
 /** A Note's text: `fields` as the `---` block, written as `setFields` writes a value, then `body`. */
 export function noteText(fields: Record<string, unknown>, body: string): string {
   return `---\n${stringify(fields, YAML_OPTIONS)}---\n${body}`;

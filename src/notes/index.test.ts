@@ -194,7 +194,7 @@ const setEdits: { why: string; from?: string; to?: string; set: Record<string, s
     why: 'single-quotes a value that needs quotes',
     set: { role: 'Lead: Platform' },
     before: 'role: Senior Software Engineer\n',
-    after: "role: 'Lead: Platform'\n"
+    after: 'role: \'Lead: Platform\'\n'
   },
   {
     why: 'replaces a multi-line value that another field follows',

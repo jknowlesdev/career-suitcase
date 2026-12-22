@@ -30,13 +30,21 @@ export function bodyHeadings(nodes: ReturnType<typeof fromMarkdown>['children'],
   });
 }
 
-/** Every non-blank line of the body's `## History` section, as written; empty when there is none. */
-export function historyLines(body: string, headings: readonly Heading[]): string[] {
+/** Where the `## History` section's lines sit in the body: from its heading's end to the next heading, or the body's end. */
+function historySection(body: string, headings: readonly Heading[]): { start: number; end: number } | undefined {
+  // The index finds the heading after History, which ends the section.
   const index = headings.findIndex((heading) => heading.name === 'History');
   const history = headings[index];
-  if (!history) return [];
+  if (!history) return undefined;
+  return { start: history.end, end: headings[index + 1]?.start ?? body.length };
+}
+
+/** Every non-blank line of the body's `## History` section, as written; empty when there is none. */
+export function historyLines(body: string, headings: readonly Heading[]): string[] {
+  const section = historySection(body, headings);
+  if (!section) return [];
   return body
-    .slice(history.end, headings[index + 1]?.start)
+    .slice(section.start, section.end)
     .split('\n')
     .filter((line) => line.trim() !== '');
 }
@@ -46,13 +54,11 @@ export function historyLines(body: string, headings: readonly Heading[]): string
  * line below the heading when the section has none. Every other byte stays as it was.
  */
 export function withHistoryLine(body: string, headings: readonly Heading[], line: string): string {
-  const index = headings.findIndex((heading) => heading.name === 'History');
-  const history = headings[index];
-  if (!history) throw new Error('This body has no History section to add a line to.');
-  const sectionEnd = headings[index + 1]?.start ?? body.length;
-  const lastLineEnd = history.end + body.slice(history.end, sectionEnd).trimEnd().length;
+  const section = historySection(body, headings);
+  if (!section) throw new Error('This body has no History section to add a line to.');
+  const lastLineEnd = section.start + body.slice(section.start, section.end).trimEnd().length;
   const lineBreak = lineBreakOf(body);
-  const insert = lastLineEnd === history.end ? `${lineBreak}${lineBreak}${line}` : `${lineBreak}${line}`;
+  const insert = lastLineEnd === section.start ? `${lineBreak}${lineBreak}${line}` : `${lineBreak}${line}`;
   return `${body.slice(0, lastLineEnd)}${insert}${body.slice(lastLineEnd)}`;
 }
 
