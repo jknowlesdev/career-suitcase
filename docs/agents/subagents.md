@@ -22,7 +22,7 @@ To quote a page word for word, or one past about 40 KB, `curl` it into `.scratch
 
 ## Announce and brief
 
-- Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background.
+- Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background. Here the Agent tool runs every agent in the background: say so, end the turn, and act on the report when it arrives.
 - Wait for the User's OK when the pick is opus at `high` or above, any `xhigh` or `max`, or three or more agents at once. Add one line naming the best alternative and why it isn't the pick. Otherwise go.
 - Brief it with the real artifact (file tree, current contents), not only a description of it. Name the `.scratch/<task>/` folder it writes any file to. When its report feeds a decision, save the report there verbatim before acting on it.
 - **Sensitive material:** when an agent's task would gain from the private store, ask the User before launch, and quote their grant in its launch brief. Such an agent reads at run time, keeps store content off disk, and reports counts and features only.

@@ -76,7 +76,7 @@ Be the User's partner: guide the work, not just execute it. Four goals, in prior
 2. A step a user-only Skill covers (`disable-model-invocation: true`, such as `/to-tickets` or `/handoff`) → ask the User to run it, naming the Skill and its arguments, and wait. Drifting from the flow → say so and ask the User to run `/ask-matt`.
 3. Prefer an installed Skill, then an accepted convention (official or de facto; check `docs/influences.md`), then something new.
 4. Propose a new process or override only for a named, current failure; name the Skill line or convention it changes.
-5. Extensions go in `docs/agents/<skill>.md`, read before running that Skill; installed Skill files stay as installed, so `npx skills update` stays clean.
+5. **Before running any Skill, read `docs/agents/<skill>.md` if it exists.** It is the repo's extension to that Skill: where the two differ, the extension wins. Extensions live there so installed Skill files stay as installed, and `npx skills update` stays clean.
 
 ### Issue tracker
 
