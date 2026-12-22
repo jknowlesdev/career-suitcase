@@ -41,6 +41,20 @@ export function historyLines(body: string, headings: readonly Heading[]): string
     .filter((line) => line.trim() !== '');
 }
 
+/**
+ * `body` with `line` added after the last line of its `## History` section, or after a blank
+ * line below the heading when the section has none. Every other byte stays as it was.
+ */
+export function withHistoryLine(body: string, headings: readonly Heading[], line: string): string {
+  const index = headings.findIndex((heading) => heading.name === 'History');
+  const history = headings[index];
+  if (!history) throw new Error('This body has no History section to add a line to.');
+  const sectionEnd = headings[index + 1]?.start ?? body.length;
+  const lastLineEnd = history.end + body.slice(history.end, sectionEnd).trimEnd().length;
+  const insert = lastLineEnd === history.end ? `\n\n${line}` : `\n${line}`;
+  return `${body.slice(0, lastLineEnd)}${insert}${body.slice(lastLineEnd)}`;
+}
+
 /** A History line: `- YYYY-MM-DD: <text>`. Tags inside the text are read by each kind's own rules (#102). */
 const HISTORY_LINE = /^- (\d{4}-\d{2}-\d{2}): \S/;
 

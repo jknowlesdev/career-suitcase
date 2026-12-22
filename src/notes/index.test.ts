@@ -2,18 +2,19 @@
  * The notes module's tests, through its interface (`index.ts`): one `describe` per entry point, then rule-id coverage.
  * How they are laid out, and when to split this file: **Tests** in CODING_STANDARDS.md.
  */
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { test as baseTest, describe, expect, vi } from 'vitest';
-import { load, save, type RuleId } from './index.ts';
+import { load, save, type Change, type RuleId } from './index.ts';
 // The rule-id coverage test needs the full list, which callers of the module don't.
 import { ruleIds } from './problem.ts';
 
-// Counts the Markdown parses for "parses each file once", the one exception to Test through the interface (CODING_STANDARDS.md); the real parser still runs.
+// Two exceptions to Test through the interface (CODING_STANDARDS.md), each keeping the real code: counting Markdown parses for "parses each file once", and making the existence check miss for the rollback test.
 vi.mock('mdast-util-from-markdown', { spy: true });
+vi.mock('node:fs/promises', { spy: true });
 
 const today = '2026-12-10';
 const demoStoreDir = fileURLToPath(new URL('../../demo-store', import.meta.url));
@@ -47,21 +48,26 @@ const test = baseTest.extend('store', async ({}, { onCleanup }) => {
   };
 });
 
-/** Each row asks `save` to create one thing it must refuse. */
-const refusedCreates: { rule: RuleId; why: string; kind: string; name: string; path: string }[] = [
-  { rule: 'kind-unknown', why: 'an unknown kind', kind: 'nope', name: 'demo-academy', path: '' },
+/** Each row asks `save` for one change to the demo store that it must refuse. */
+const refusedChanges: { rule: RuleId; why: string; change: Change; path: string }[] = [
+  { rule: 'kind-unknown', why: 'a create of an unknown kind', change: { create: 'nope', name: 'demo-academy' }, path: '' },
   {
     rule: 'name-invalid',
-    why: 'a name that is not kebab-case parts joined by dots',
-    kind: 'job-opportunity',
-    name: '../x',
+    why: 'a create named with something other than kebab-case parts joined by dots',
+    change: { create: 'job-opportunity', name: '../x' },
     path: ''
   },
   {
     rule: 'id-duplicate',
-    why: 'an id that already exists',
-    kind: 'job-opportunity',
-    name: 'demo-academy',
+    why: 'a create of an id that already exists',
+    change: { create: 'job-opportunity', name: 'demo-academy' },
+    path: opportunityPath
+  },
+  { rule: 'id-unknown', why: 'an edit of an id no Note has', change: { edit: 'nope.opportunity', log: 'contact: emailed' }, path: '' },
+  {
+    rule: 'field-invalid',
+    why: 'an edit that sets a field the schema refuses',
+    change: { edit: 'demo-academy.opportunity', set: { status: 'pending' } },
     path: opportunityPath
   }
 ];
@@ -143,6 +149,52 @@ const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severi
   }
 ];
 
+/**
+ * Each row first replaces `from` with `to` in the demo opportunity (when given), then edits it with `set`,
+ * and expects the file to change only by `before` becoming `after`.
+ */
+const setEdits: { why: string; from?: string; to?: string; set: Record<string, string | null>; before: string; after: string }[] = [
+  {
+    why: 'fills an empty value',
+    from: 'stage: drafting',
+    to: 'stage: drafting\nsource:',
+    set: { source: 'referral' },
+    before: 'source:\n',
+    after: 'source: referral\n'
+  },
+  {
+    why: 'writes null as an empty value',
+    from: 'stage: drafting',
+    to: 'stage: drafting\nsource: referral',
+    set: { source: null },
+    before: 'source: referral\n',
+    after: 'source:\n'
+  },
+  {
+    why: 'keeps a trailing comment and its spacing',
+    from: 'stage: drafting',
+    to: 'stage: drafting  # since the call',
+    set: { stage: 'applied' },
+    before: 'stage: drafting  #',
+    after: 'stage: applied  #'
+  },
+  {
+    why: 'single-quotes a value that needs quotes',
+    set: { role: 'Lead: Platform' },
+    before: 'role: Senior Software Engineer\n',
+    after: "role: 'Lead: Platform'\n"
+  },
+  { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'stage: drafting\n', after: 'stage: drafting\nsource: referral\n' },
+  {
+    why: 'counts offsets past a byte order mark',
+    from: '---\nschema',
+    to: '\uFEFF---\nschema',
+    set: { stage: 'applied' },
+    before: 'stage: drafting\n',
+    after: 'stage: applied\n'
+  }
+];
+
 describe('save', () => {
   test('creates a Job opportunity that passes the check, and returns it as a Note', async ({ store }) => {
     const text = [
@@ -192,13 +244,13 @@ describe('save', () => {
     expect((await load(store.dir)).problems).toEqual([]);
   });
 
-  test.for(refusedCreates)(
+  test.for(refusedChanges)(
     'refuses $why with $rule, and leaves the store unchanged',
-    async ({ rule, kind, name, path }, { store }) => {
+    async ({ rule, change, path }, { store }) => {
       await store.copyDemoStore();
       const before = await storeContents(store.dir);
 
-      const result = await save(store.dir, [{ create: kind, name }], { today });
+      const result = await save(store.dir, [change], { today });
 
       expect(result).toEqual({
         ok: false,
@@ -252,7 +304,7 @@ describe('save', () => {
   });
 
   test('refuses two creates of the same id in one batch, and writes neither', async ({ store }) => {
-    const changes = [{ create: 'job-opportunity', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }];
+    const changes = [{ create: 'job-opportunity', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }] satisfies Change[];
 
     const result = await save(store.dir, changes, { today });
 
@@ -261,6 +313,111 @@ describe('save', () => {
       problems: [{ path: opportunityPath, rule: 'id-duplicate', severity: 'error', message: expect.any(String) }]
     });
     expect(await storeContents(store.dir)).toEqual([]);
+  });
+
+  test('an edit with set changes only the named field, and returns the Note', async ({ store }) => {
+    await store.copyDemoStore();
+    const before = await readFile(join(store.dir, opportunityPath), 'utf8');
+    const text = before.replace('stage: drafting\n', 'stage: applied\n');
+
+    const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'applied' } }], { today });
+
+    expect(result).toEqual({
+      ok: true,
+      notes: [
+        {
+          kind: 'job-opportunity',
+          path: opportunityPath,
+          id: 'demo-academy.opportunity',
+          fields: expect.objectContaining({ stage: 'applied', role: 'Senior Software Engineer' }),
+          text
+        }
+      ]
+    });
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(text);
+  });
+
+  test.for(setEdits)('an edit with set $why', async ({ from, to, set, before, after }, { store }) => {
+    await store.copyDemoStore();
+    if (from !== undefined && to !== undefined) await store.editOpportunity(from, to);
+    const original = await readFile(join(store.dir, opportunityPath), 'utf8');
+    expect(original.split(before)).toHaveLength(2);
+
+    const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set }], { today });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(original.replace(before, after));
+  });
+
+  test('an edit with log adds one History line, dated today, and the Note still passes the check', async ({ store }) => {
+    await store.copyDemoStore();
+    const original = await readFile(join(store.dir, opportunityPath), 'utf8');
+    const created = '- 2026-12-10: drafting: created\n';
+
+    const result = await save(
+      store.dir,
+      [{ edit: 'demo-academy.opportunity', log: 'applied: sent the application' }],
+      { today: '2026-12-11' }
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(
+      original.replace(created, `${created}- 2026-12-11: applied: sent the application\n`)
+    );
+    expect((await load(store.dir)).problems).toEqual([]);
+  });
+
+  test('a second edit of the same Note in one batch builds on the first', async ({ store }) => {
+    await store.copyDemoStore();
+    const original = await readFile(join(store.dir, opportunityPath), 'utf8');
+    const created = '- 2026-12-10: drafting: created\n';
+    const changes = [
+      { edit: 'demo-academy.opportunity', set: { stage: 'applied' } },
+      { edit: 'demo-academy.opportunity', log: 'applied: sent the application' }
+    ] satisfies Change[];
+
+    const result = await save(store.dir, changes, { today });
+
+    const text = original
+      .replace('stage: drafting\n', 'stage: applied\n')
+      .replace(created, `${created}- 2026-12-10: applied: sent the application\n`);
+    expect(result).toMatchObject({ ok: true, notes: [{ path: opportunityPath, text }] });
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(text);
+  });
+
+  test('round-trips the demo store\'s front matter: setting every field to its own value changes no byte', async ({ store }) => {
+    await store.copyDemoStore();
+    const original = await readFile(join(store.dir, opportunityPath), 'utf8');
+    const [note] = (await load(store.dir)).notes;
+    if (!note) throw new Error('The demo store has no Note to round-trip.');
+
+    const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: note.fields }, { edit: 'demo-academy.opportunity' }], { today });
+
+    expect(result).toMatchObject({ ok: true, notes: [{ text: original }] });
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(original);
+  });
+
+  test('when a write fails partway, rolls back what it wrote and reports id-duplicate', async ({ store }) => {
+    await store.copyDemoStore();
+    // After save checks that `b-co` is free, another program writes its file.
+    const taken = 'job-search/companies/b-co/b-co.opportunity.md';
+    await mkdir(join(store.dir, dirname(taken)), { recursive: true });
+    await writeFile(join(store.dir, taken), 'written by another program\n');
+    vi.mocked(access).mockRejectedValueOnce(new Error('ENOENT')).mockRejectedValueOnce(new Error('ENOENT'));
+    const before = await storeContents(store.dir);
+    const changes = [
+      { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+      { create: 'job-opportunity', name: 'a-co' },
+      { create: 'job-opportunity', name: 'b-co' }
+    ] satisfies Change[];
+
+    const result = await save(store.dir, changes, { today });
+
+    expect(result).toEqual({
+      ok: false,
+      problems: [{ path: taken, rule: 'id-duplicate', severity: 'error', message: expect.any(String) }]
+    });
+    expect(await storeContents(store.dir)).toEqual(before);
   });
 });
 
@@ -417,7 +574,7 @@ describe('load', () => {
 
 describe('rule ids', () => {
   test('every rule id has a failing case', () => {
-    const covered = new Set([...refusedCreates, ...brokenNotes].map((c) => c.rule));
+    const covered = new Set([...refusedChanges, ...brokenNotes].map((c) => c.rule));
 
     expect(ruleIds.filter((id) => !covered.has(id))).toEqual([]);
   });
