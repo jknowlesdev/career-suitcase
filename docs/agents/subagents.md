@@ -18,6 +18,8 @@ Pick from this guide, using judgment for the job at hand. The User may override 
 | `/implement-spec` implementer | sonnet (opus for hard tickets) | high |
 | Bulk mechanical edits | haiku | low |
 
+To quote a page word for word, or one past about 40 KB, `curl` it into `.scratch/<task>/` and extract the section: WebFetch hands back a summary past that point.
+
 ## Announce and brief
 
 - Before starting one, tell the User in one line what it will do (the brief, in plain words), its model and effort, and whether it runs in the background.
