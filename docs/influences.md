@@ -47,3 +47,9 @@ Matt Pocock's working method, and the well-known books that shaped it and shape 
 | Capture, then curate ([medallion layers](https://www.databricks.com/glossary/medallion-architecture), GTD, fleeting and permanent notes) (conventions) | Capture cheaply and raw; promote only what is approved | Impact log, session traces | [Is there a conventional way to capture sessions as disposable digests and curate them later? (#26)](https://github.com/jknowlesdev/career-suitcase/issues/26) |
 | [3-2-1 backup rule](https://www.cisa.gov/audiences/small-and-medium-businesses/secure-your-business/back-up-business-data) (convention) | Three copies, two media, one off-site; sync is not backup | private store safety | [How do others keep, version and back up a private notes Vault? (#18)](https://github.com/jknowlesdev/career-suitcase/issues/18) |
 | [XDG Base Directory spec](https://specifications.freedesktop.org/basedir-spec/latest/) (spec) | Config, state and cache each have their own home | choosing where a machine-local file lives | [Is there a conventional way to capture sessions as disposable digests and curate them later? (#26)](https://github.com/jknowlesdev/career-suitcase/issues/26) |
+
+## Code
+
+| Influence | We take | Reach for it when | Found via |
+|---|---|---|---|
+| [Google TypeScript Style Guide](https://google.github.io/styleguide/tsguide.html) (style guide) | A known convention for each TypeScript choice; checks the compiler can make over assertions it can't | naming, formatting or a language-feature choice; proposing a `CODING_STANDARDS.md` rule | the rules in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md) that link it, first in [How should the notes module be shaped and typed? (#72)](https://github.com/jknowlesdev/career-suitcase/issues/72) |

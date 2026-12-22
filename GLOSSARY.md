@@ -48,7 +48,7 @@ _Avoid_: Teaching mode (its name until 2026-12-11), teaching style (the retired 
 
 **Impact log**:
 A running record of the **User**'s outcomes and the evidence behind each one.
-_Avoid_: brag document, brag doc, win log, achievements list, log (alone: in code, a log is program output)
+_Avoid_: brag document, brag doc, win log, achievements list, log (alone, as a noun: in code, a log is program output; as a verb it is fine, as in an edit's log, which adds one History line)
 
 **Fact bank**:
 The **User**'s approved claims about themselves, each with its wording, the source behind it, and how the User would defend it. Anything written for others (resumes, applications, interviews, profiles, the portfolio) draws its claims only from here. An **Impact log** entry becomes a fact only with the User's approval. "Fact" alone always means one of its entries.

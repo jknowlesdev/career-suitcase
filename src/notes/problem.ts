@@ -7,6 +7,7 @@ export const ruleIds = [
   'kind-unknown',
   'name-invalid',
   'id-duplicate',
+  'id-unknown',
   'front-matter-invalid',
   'schema-missing',
   'field-invalid',

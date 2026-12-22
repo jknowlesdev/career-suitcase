@@ -1,0 +1,48 @@
+/**
+ * What the notes module's test files share: a test's store, and the demo store's paths and date.
+ * Why it lives here, not in a test file: **Tests** in CODING_STANDARDS.md.
+ */
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test as baseTest } from 'vitest';
+
+export const today = '2026-12-10';
+export const demoStoreDir = fileURLToPath(new URL('../../../demo-store', import.meta.url));
+export const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+
+/** Every path in a folder, with each file's text, to show a call wrote nothing. */
+export async function storeContents(dir: string) {
+  const paths = (await readdir(dir, { recursive: true })).sort();
+  return Promise.all(paths.map(async (path) => {
+    return [path, await readFile(join(dir, path), 'utf8').catch(() => null)];
+  }));
+}
+
+/**
+ * A test's **Store** (GLOSSARY.md): a temporary folder, empty until `copyDemoStore` fills it, removed after the test even when it fails.
+ * Take it as `{ store }`: Vitest makes the fixture only for a test that destructures it.
+ */
+export const test = baseTest.extend('store', async ({}, { onCleanup }) => {
+  const dir = await mkdtemp(join(tmpdir(), 'career-suitcase-test-store-'));
+  onCleanup(() => rm(dir, { recursive: true, force: true }));
+  return {
+    dir,
+    copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
+    /** The text of a file in the store; the demo opportunity when no path is given. */
+    read: (path = opportunityPath) => readFile(join(dir, path), 'utf8'),
+    /** Writes a file in the store, making its folder first. */
+    async write(path: string, text: string) {
+      await mkdir(join(dir, dirname(path)), { recursive: true });
+      await writeFile(join(dir, path), text);
+    },
+    /** Replaces `from` with `to` in the demo opportunity, and returns its text from before. */
+    async editOpportunity(from: string, to: string) {
+      const path = join(dir, opportunityPath);
+      const text = await readFile(path, 'utf8');
+      await writeFile(path, text.replace(from, to));
+      return text;
+    }
+  };
+});

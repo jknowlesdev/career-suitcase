@@ -2,8 +2,9 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { frontmatter } from 'micromark-extension-frontmatter';
-import { parse, stringify } from 'yaml';
-import { bodyHeadings, type Heading } from './body.ts';
+import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify } from 'yaml';
+import { bodyHeadings, lineBreakOf, type Heading } from './body.ts';
+import type { FieldValue } from './change.ts';
 import { problem, type Problem } from './problem.ts';
 
 /** One Markdown file the rules check before it counts as a Note: read by `load`, or about to be written by `save`. */
@@ -18,7 +19,12 @@ export interface NoteCandidate {
   body: string;
   /** The body's top-level `##` headings, in order, from the same parse as the fields. */
   headings: Heading[];
+  /** Where the YAML between the `---` lines starts and ends in `text`, byte order mark included; undefined when there is no block. */
+  frontMatter?: { start: number; end: number };
 }
+
+/** How `save` writes YAML: strings single-quoted when quoted at all, and ADR 0007's options, so front matter round-trips. */
+const YAML_OPTIONS = { singleQuote: true, nullStr: '', lineWidth: 0, flowCollectionPadding: false } as const;
 
 /** A line that opens front matter: `---`, then perhaps spaces or tabs. */
 const OPEN_FENCE = /^---[ \t]*\r?\n/;
@@ -49,6 +55,8 @@ export function readCandidate(path: string, fileText: string): NoteCandidate | P
   const bodyStart = blockEnd + (/^\r?\n/.exec(text.slice(blockEnd))?.[0].length ?? 0);
   const body = text.slice(bodyStart);
   const headings = bodyHeadings(tree.children, text, bodyStart);
+  const yamlStart = fileText.length - text.length + (node.position?.start.offset ?? 0) + (OPEN_FENCE.exec(text)?.[0].length ?? 0);
+  const frontMatter = { start: yamlStart, end: yamlStart + node.value.length };
 
   let fields: unknown;
   try {
@@ -58,14 +66,53 @@ export function readCandidate(path: string, fileText: string): NoteCandidate | P
     const [firstLine = ''] = (error as Error).message.split('\n');
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
-  if (fields === null) return { path, text: fileText, fields: {}, body, headings };
+  if (fields === null) return { path, text: fileText, fields: {}, body, headings, frontMatter };
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');
   }
-  return { path, text: fileText, fields: fields as Record<string, unknown>, body, headings };
+  return { path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter };
 }
 
-/** A Note's text: `fields` as the `---` block, then `body`. Strings are single-quoted when quoted at all. */
+/**
+ * The candidate's text with each field in `set` given its new value. Only the span from
+ * the field's key to the end of its value changes, so comments, spacing and every other
+ * line stay as they were. Never stringifies the whole block or the Markdown (ADR 0007).
+ */
+export function setFields(candidate: NoteCandidate, set: Record<string, FieldValue>): string {
+  const { text, frontMatter } = candidate;
+  if (!frontMatter) throw new Error(`${candidate.path} has no front matter to set fields in.`);
+  const document = parseDocument(text.slice(frontMatter.start, frontMatter.end));
+  const pairs = isMap(document.contents) ? document.contents.items : [];
+  const splices = Object.entries(set).map(([key, value]) => {
+    const written = new Document(value).toString(YAML_OPTIONS).replace(/\n$/, '');
+    const colonAndValue = written === '' ? ':' : `: ${written}`;
+    const pair = pairs.find((item) => isScalar(item.key) && item.key.value === key);
+    const keyEnd = isScalar(pair?.key) ? pair.key.range?.[1] : undefined;
+    // A field the block lacks becomes its last line.
+    if (keyEnd === undefined) return { start: frontMatter.end, end: frontMatter.end, insert: `${lineBreakOf(text)}${key}${colonAndValue}` };
+    // The key's range ends before its colon: rewrite from there to the value's end. A block
+    // value's range takes in its last line break, which belongs to the next line, so stop before it.
+    const rangeEnd = isNode(pair?.value) ? (pair.value.range?.[1] ?? keyEnd) : keyEnd;
+    const valueEnd = keyEnd + text.slice(frontMatter.start + keyEnd, frontMatter.start + rangeEnd).replace(/[\r\n]+$/, '').length;
+    return { start: frontMatter.start + keyEnd, end: frontMatter.start + valueEnd, insert: colonAndValue };
+  });
+  // Splice from the end, so earlier offsets stay true. New fields share one offset: the later
+  // one goes in first, so they read in the order `set` names them.
+  return splices
+    .map((splice, order) => ({ ...splice, order }))
+    .toSorted((a, b) => b.start - a.start || b.order - a.order)
+    .reduce((edited, { start, end, insert }) => `${edited.slice(0, start)}${insert}${edited.slice(end)}`, text);
+}
+
+/**
+ * `text` with its body replaced by `newBody`. `body` is the candidate's body, which is always
+ * the text's tail; `text` may differ from the candidate's text only in its front matter.
+ */
+export function withBody(text: string, body: string, newBody: string): string {
+  return `${text.slice(0, text.length - body.length)}${newBody}`;
+}
+
+/** A Note's text: `fields` as the `---` block, written as `setFields` writes a value, then `body`. */
 export function noteText(fields: Record<string, unknown>, body: string): string {
-  return `---\n${stringify(fields, { singleQuote: true })}---\n${body}`;
+  return `---\n${stringify(fields, YAML_OPTIONS)}---\n${body}`;
 }
