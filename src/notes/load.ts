@@ -23,6 +23,7 @@ export async function load(storeDir: string, options: { paths?: string[] } = {})
     problems.push(...checked.problems);
     if (checked.note) notes.push(checked.note);
   }
+
   const { paths } = options;
   const named = paths ? problems.filter(({ path }) => paths.includes(path)) : problems;
   return { notes: byPath(notes), problems: byPath(named) };

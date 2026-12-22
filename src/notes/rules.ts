@@ -6,25 +6,30 @@ import type { NoteKind } from './note-kind.ts';
 import { toNote, type Note } from './note.ts';
 import { problem, type Problem } from './problem.ts';
 
+/** One file as a Note, or, with no `note`, the Problems that keep it from being one. */
+export interface CheckedFile {
+  note?: Note;
+  problems: Problem[];
+}
+
 /**
  * Whether the file at `path`, holding `text`, is a Note: read its front matter, find its kind,
  * and run every Note rule on it. `note` is there only when no Problem is an error;
  * `problems` holds every Problem, warnings included. Checks this one file alone.
  */
-export function checkFile(path: string, text: string): { note?: Note; problems: Problem[] } {
-  const { candidate, problems: unread } = readCandidate(path, text);
-  if (!candidate) return { problems: unread };
+export function checkFile(path: string, text: string): CheckedFile {
+  const { candidate, problems: unreadable } = readCandidate(path, text);
+  if (!candidate) return { problems: unreadable };
 
-  if (!candidate.fields.schema) {
-    return {
-      problems: [problem(path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')]
-    };
+  const { schema } = candidate.fields;
+  if (!schema) {
+    const message = 'This file has no schema: line, so its Note kind is unknown.';
+    return { problems: [problem(path, 'schema-missing', message)] };
   }
-  const noteKind = kindOfSchema(candidate.fields.schema);
+  const noteKind = kindOfSchema(schema);
   if (!noteKind) {
-    return {
-      problems: [problem(path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)]
-    };
+    const message = `schema: ${String(schema)} names no known Note kind.`;
+    return { problems: [problem(path, 'kind-unknown', message)] };
   }
 
   const problems = noteRules.flatMap((rule) => rule(candidate, noteKind));

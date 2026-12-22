@@ -48,12 +48,13 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
   const node = tree.children[0]?.type === 'yaml' ? tree.children[0] : undefined;
 
   const invalid = (message: string) => ({ problems: [problem(path, 'front-matter-invalid', message)] });
-  const read = (candidate: NoteCandidate) => ({ candidate, problems: [] });
+  const valid = (candidate: NoteCandidate) => ({ candidate, problems: [] });
 
   if (!node) {
     // With no closing fence the parser finds no block, and reads the opening `---` as a thematic break.
     if (OPEN_FENCE.test(text)) return invalid('The front matter has no closing line of exactly `---`.');
-    return read({ path, text: fileText, fields: {}, body: text, headings: bodyHeadings(tree.children, text, 0) });
+    const headings = bodyHeadings(tree.children, text, 0);
+    return valid({ path, text: fileText, fields: {}, body: text, headings });
   }
 
   // The body starts after the block's closing fence and the line break that ends it.
@@ -64,10 +65,10 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
   const headings = bodyHeadings(tree.children, text, bodyStart);
 
   // The YAML starts after any byte order mark, then the block's opening fence.
-  const markLength = fileText.length - text.length;
+  const byteOrderMarkLength = fileText.length - text.length;
   const blockStart = node.position?.start.offset ?? 0;
   const fenceLength = OPEN_FENCE.exec(text)?.[0].length ?? 0;
-  const yamlStart = markLength + blockStart + fenceLength;
+  const yamlStart = byteOrderMarkLength + blockStart + fenceLength;
   const frontMatter = { start: yamlStart, end: yamlStart + node.value.length };
 
   let fields: unknown;
@@ -79,11 +80,11 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
 
-  if (fields === null) return read({ path, text: fileText, fields: {}, body, headings, frontMatter });
+  if (fields === null) return valid({ path, text: fileText, fields: {}, body, headings, frontMatter });
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');
   }
-  return read({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter });
+  return valid({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter });
 }
 
 /**

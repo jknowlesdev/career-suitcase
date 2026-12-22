@@ -114,6 +114,7 @@ flowchart TB
   PR --> RU
   PR -.-> LO
   PR -.-> SA
+  NT --> RU
   NT -.-> LO
   NT -.-> SA
   CH -.-> SA
