@@ -88,7 +88,7 @@ describe('new:note', () => {
     const result = await run('new-note', kind, 'demo-academy', '--store', storeDir);
 
     expect(result.code).toBe(1);
-    expect(result.stdout + result.stderr).toContain(rule);
+    expect(result.stderr).toContain(rule);
     expect(await readFile(path, 'utf8')).toBe(before);
   });
 

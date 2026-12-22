@@ -25,11 +25,11 @@ Wherever the **User**'s private **Notes** and **Plain files** live, such as the 
 _Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), "store" alone in UI code (see **Store**), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:
-A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Note folders** whose **Notes** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline every test copies, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Note kind**.
+A fictional, public stand-in for the **private store**, kept in career-suitcase at `demo-store/`, with the same layout: **Note folders** whose **Notes** all pass the check, and **Plain folders** beside them. It is the default store for career-suitcase's commands, the passing baseline the tests copy, and the data the showcase runs on. Everything in it is made up and written fresh, such as **Demo Academy, LLC**; it grows to one linked example of every **Note kind**.
 _Avoid_: mock store, mock data (a mock is a test double), sample store, example store, note store (it holds more than Notes), "store" alone in UI code (see **Store**)
 
 **Store**:
-The **private store** or the **demo store**: whichever one a career-suitcase command, `load` or `save` works on, named by `--store` or `storeDir`. A test's store is a temporary copy of the demo store. In UI code, "store" means UI state instead; there, name this one in full.
+The **private store** or the **demo store**: whichever one a career-suitcase command, `load` or `save` works on, named by `--store` or `storeDir`. A test's store is a temporary folder: empty, or a copy of the demo store. In UI code, "store" means UI state instead; there, name this one in full.
 _Avoid_: data store, database, note store (it holds more than **Notes**), mock store
 
 **Skill**:
