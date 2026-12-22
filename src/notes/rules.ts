@@ -1,20 +1,29 @@
 import { basename } from 'node:path';
 import { historyDate, historyLines } from './body.ts';
 import { kindOfSchema } from './kinds/note-kinds-roster.ts';
-import type { NoteCandidate } from './note-candidate.ts';
+import { readCandidate, type NoteCandidate } from './note-candidate.ts';
 import type { NoteKind } from './note-kind.ts';
+import { toNote, type Note } from './note.ts';
 import { problem, type Problem } from './problem.ts';
 
-/** Find the candidate's kind; then run every Note rule on it. */
-export function checkCandidate(candidate: NoteCandidate): Problem[] {
+/**
+ * Whether the file at `path`, holding `text`, is a Note: read its front matter, find its kind,
+ * and run every Note rule on it. `note` is there only when no Problem is an error;
+ * `problems` holds every Problem, warnings included. Checks this one file alone.
+ */
+export function checkFile(path: string, text: string): { note?: Note; problems: Problem[] } {
+  const { candidate, problems: unread } = readCandidate(path, text);
+  if (!candidate) return { problems: unread };
   if (!candidate.fields.schema) {
-    return [problem(candidate.path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')];
+    return { problems: [problem(path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')] };
   }
   const noteKind = kindOfSchema(candidate.fields.schema);
   if (!noteKind) {
-    return [problem(candidate.path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)];
+    return { problems: [problem(path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)] };
   }
-  return noteRules.flatMap((rule) => rule(candidate, noteKind));
+  const problems = noteRules.flatMap((rule) => rule(candidate, noteKind));
+  if (problems.some(({ severity }) => severity === 'error')) return { problems };
+  return { note: toNote(candidate, noteKind), problems };
 }
 
 /** A rule that reads one candidate alone, once its kind is known. */
