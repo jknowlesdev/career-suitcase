@@ -6,7 +6,7 @@ Ticket work goes on its branch. Any change can go straight to `main` when the Us
 
 ## Branches
 
-Name a branch `<type>/<issue>-<slug>`, such as `refactor/66-check-rule-sets`: the issue's number, left out when no ticket covers the work. Commit in whatever stages help; push the branch whenever a backup or CI run helps.
+Name a branch `<type>/<issue>-<slug>`, such as `refactor/66-check-rule-sets`: the issue's number, left out when no ticket covers the work. Commit in whatever stages help; push the branch whenever a backup or CI run helps. Open its PR with a body per **Link a PR to its issue** in `issue-tracker.md`.
 
 ## Settled: ready to merge
 
@@ -14,7 +14,7 @@ Once the ticket's decision has settled, tidy the history into the fewest commits
 
 The merge ask then recommends one:
 
-- `gh pr merge --squash -d`: one commit on `main`.
+- `gh pr merge --squash -d`: one commit on `main`. The squash commit takes the PR title alone (the repo's setting under Settings → Pull Requests), so title the PR as that commit, about 50 characters. When `main`'s history needs a body, pass 2–4 lines on why with `--body-file`; leave out closing keywords, per **Link a PR to its issue** in `issue-tracker.md`.
 - `gh pr merge --rebase -d`: each tidied commit kept.
 - Moving a commit to its own PR.
 

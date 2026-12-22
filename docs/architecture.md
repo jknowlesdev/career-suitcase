@@ -286,7 +286,7 @@ classDiagram
   InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
 ```
 
-Where the files live and how they are named, decided in [Where do a Job opportunity's Notes live, and how are their files named? (#88)](https://github.com/jknowlesdev/career-suitcase/issues/88). Each Company has one folder, holding its Company Note and every opportunity's root and owned parts; Contacts are shared across Companies, so they sit in one flat folder. A name is `<co>[.<n>].<part>[.<n>]`: the first opportunity at a Company is bare and a later one is `.2`; parts number the same way within their opportunity; numbers are never reused. The links carry who owns what; the folders only group.
+Where the files live and how they are named, decided in [Where do a Job opportunity's Notes live, and how are their files named? (#88)](https://github.com/jknowlesdev/career-suitcase/issues/88). Each Company has one folder, holding its Company Note and every opportunity's root and owned parts; Contacts are shared across Companies, so they sit in one flat folder. A name is `<co>[.<n>].<part>[.<n>]`: the first opportunity at a Company is unnumbered and a later one is `.2`; parts number the same way within their opportunity; numbers are never reused. The links carry who owns what; the folders only group.
 
 ```
 job-search/
