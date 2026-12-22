@@ -20,12 +20,16 @@ export type SaveResult = (
 const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 
 /**
- * Make `changes` in the store: the only write path. Every change is checked
- * before any is written; one with a Problem that is an error stops them all.
- * A create never overwrites a file; an edit changes only the bytes it names (ADR 0007),
+ * Make `changes` in the store: the only write path.
+ *
+ * Every change is checked before any is written; one with a Problem that is an error stops them all.
+ *
+ * A create never overwrites a file. An edit changes only the bytes it names (ADR 0007),
  * and does not notice a change another program makes to that Note before the write.
+ *
  * If a write fails partway, as when another program creates a file between the check
  * and the write, everything this call wrote is undone before it reports the Problem.
+ *
  * With `dryRun`, reports the same result and writes nothing.
  */
 export async function save(storeDir: string, changes: Change[], options: { today: string; dryRun?: boolean }): Promise<SaveResult> {
