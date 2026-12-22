@@ -41,8 +41,12 @@ const BYTE_ORDER_MARK = '\uFEFF';
 export function readCandidate(path: string, fileText: string): { candidate?: NoteCandidate; problems: Problem[] } {
   // micromark skips a byte order mark, so its offsets would fall one short in a text that keeps it.
   const text = fileText.startsWith(BYTE_ORDER_MARK) ? fileText.slice(BYTE_ORDER_MARK.length) : fileText;
-  const tree = fromMarkdown(text, { extensions: [frontmatter()], mdastExtensions: [frontmatterFromMarkdown()] });
+  const tree = fromMarkdown(text, {
+    extensions: [frontmatter()],
+    mdastExtensions: [frontmatterFromMarkdown()]
+  });
   const node = tree.children[0]?.type === 'yaml' ? tree.children[0] : undefined;
+
   const invalid = (message: string) => ({ problems: [problem(path, 'front-matter-invalid', message)] });
   const read = (candidate: NoteCandidate) => ({ candidate, problems: [] });
 
@@ -52,11 +56,18 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     return read({ path, text: fileText, fields: {}, body: text, headings: bodyHeadings(tree.children, text, 0) });
   }
 
+  // The body starts after the block's closing fence and the line break that ends it.
   const blockEnd = node.position?.end.offset ?? 0;
-  const bodyStart = blockEnd + (/^\r?\n/.exec(text.slice(blockEnd))?.[0].length ?? 0);
+  const lineBreakLength = /^\r?\n/.exec(text.slice(blockEnd))?.[0].length ?? 0;
+  const bodyStart = blockEnd + lineBreakLength;
   const body = text.slice(bodyStart);
   const headings = bodyHeadings(tree.children, text, bodyStart);
-  const yamlStart = fileText.length - text.length + (node.position?.start.offset ?? 0) + (OPEN_FENCE.exec(text)?.[0].length ?? 0);
+
+  // The YAML starts after any byte order mark, then the block's opening fence.
+  const markLength = fileText.length - text.length;
+  const blockStart = node.position?.start.offset ?? 0;
+  const fenceLength = OPEN_FENCE.exec(text)?.[0].length ?? 0;
+  const yamlStart = markLength + blockStart + fenceLength;
   const frontMatter = { start: yamlStart, end: yamlStart + node.value.length };
 
   let fields: unknown;
@@ -67,6 +78,7 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     const [firstLine = ''] = (error as Error).message.split('\n');
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
+
   if (fields === null) return read({ path, text: fileText, fields: {}, body, headings, frontMatter });
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');

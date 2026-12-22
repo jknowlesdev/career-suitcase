@@ -14,13 +14,19 @@ import { problem, type Problem } from './problem.ts';
 export function checkFile(path: string, text: string): { note?: Note; problems: Problem[] } {
   const { candidate, problems: unread } = readCandidate(path, text);
   if (!candidate) return { problems: unread };
+
   if (!candidate.fields.schema) {
-    return { problems: [problem(path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')] };
+    return {
+      problems: [problem(path, 'schema-missing', 'This file has no schema: line, so its Note kind is unknown.')]
+    };
   }
   const noteKind = kindOfSchema(candidate.fields.schema);
   if (!noteKind) {
-    return { problems: [problem(path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)] };
+    return {
+      problems: [problem(path, 'kind-unknown', `schema: ${String(candidate.fields.schema)} names no known Note kind.`)]
+    };
   }
+
   const problems = noteRules.flatMap((rule) => rule(candidate, noteKind));
   if (problems.some(({ severity }) => severity === 'error')) return { problems };
   return { note: toNote(candidate, noteKind), problems };
