@@ -1,231 +1,21 @@
 /**
  * The notes module's tests, through its interface (`index.ts`): one `describe` per entry point, then rule-id coverage.
- * How they are laid out, and when to split this file: **Tests** in CODING_STANDARDS.md.
+ * The store fixture and the tables of cases are in `test-utils/`. How they are laid out: **Tests** in CODING_STANDARDS.md.
  */
-import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { fromMarkdown } from 'mdast-util-from-markdown';
-import { test as baseTest, describe, expect, vi } from 'vitest';
-import { load, save, type Change, type RuleId } from './index.ts';
+import { describe, expect, vi } from 'vitest';
+import { load, save, type Change } from './index.ts';
 // The rule-id coverage test needs the full list, which callers of the module don't.
 import { ruleIds } from './problem.ts';
+import { acceptedEdits, brokenNotes } from './test-utils/load-cases.ts';
+import { refusedChanges, setEdits } from './test-utils/save-cases.ts';
+import { demoStoreDir, opportunityPath, storeContents, test, today } from './test-utils/store.ts';
 
 // Two exceptions to Test through the interface (CODING_STANDARDS.md), each keeping the real code: counting Markdown parses for "parses each file once", and making the existence check miss for the rollback test.
 vi.mock('mdast-util-from-markdown', { spy: true });
 vi.mock('node:fs/promises', { spy: true });
-
-const today = '2026-12-10';
-const demoStoreDir = fileURLToPath(new URL('../../demo-store', import.meta.url));
-const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
-
-/** Every path in a folder, with each file's text, to show a call wrote nothing. */
-async function storeContents(dir: string) {
-  const paths = (await readdir(dir, { recursive: true })).sort();
-  return Promise.all(paths.map(async (path) => {
-    return [path, await readFile(join(dir, path), 'utf8').catch(() => null)];
-  }));
-}
-
-/**
- * A test's **Store** (GLOSSARY.md): a temporary folder, empty until `copyDemoStore` fills it, removed after the test even when it fails.
- * Take it as `{ store }`: Vitest makes the fixture only for a test that destructures it.
- */
-const test = baseTest.extend('store', async ({}, { onCleanup }) => {
-  const dir = await mkdtemp(join(tmpdir(), 'career-suitcase-test-store-'));
-  onCleanup(() => rm(dir, { recursive: true, force: true }));
-  return {
-    dir,
-    copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
-    /** Replaces `from` with `to` in the demo opportunity, and returns its text from before. */
-    async editOpportunity(from: string, to: string) {
-      const path = join(dir, opportunityPath);
-      const text = await readFile(path, 'utf8');
-      await writeFile(path, text.replace(from, to));
-      return text;
-    }
-  };
-});
-
-/** Each row asks `save` for one change to the demo store that it must refuse. */
-const refusedChanges: { rule: RuleId; why: string; change: Change; path: string }[] = [
-  { rule: 'kind-unknown', why: 'a create of an unknown kind', change: { create: 'nope', name: 'demo-academy' }, path: '' },
-  {
-    rule: 'name-invalid',
-    why: 'a create named with something other than kebab-case parts joined by dots',
-    change: { create: 'job-opportunity', name: '../x' },
-    path: ''
-  },
-  {
-    rule: 'id-duplicate',
-    why: 'a create of an id that already exists',
-    change: { create: 'job-opportunity', name: 'demo-academy' },
-    path: opportunityPath
-  },
-  { rule: 'id-unknown', why: 'an edit of an id no Note has', change: { edit: 'nope.opportunity', log: 'contact: emailed' }, path: '' },
-  {
-    rule: 'field-invalid',
-    why: 'an edit that sets a field the schema refuses',
-    change: { edit: 'demo-academy.opportunity', set: { status: 'pending' } },
-    path: opportunityPath
-  },
-  {
-    rule: 'field-invalid',
-    why: 'an edit that sets a value with a line break',
-    change: { edit: 'demo-academy.opportunity', set: { role: 'Lead\nPlatform' } },
-    path: opportunityPath
-  },
-  {
-    rule: 'history-format',
-    why: 'an edit whose log holds a line break, which would add two History lines',
-    change: { edit: 'demo-academy.opportunity', log: 'contact: emailed\n- 2026-12-11: contact: called' },
-    path: opportunityPath
-  }
-];
-
-/** Every line between the demo opportunity's `---` fences. */
-const demoFields = [
-  'schema: job-opportunity/v1',
-  'id: demo-academy.opportunity',
-  'company: demo-academy',
-  'role: Senior Software Engineer',
-  'status: open',
-  'stage: drafting'
-].join('\n');
-
-/** Each row breaks the demo opportunity in one way, replacing `from` with `to`. A row with no severity expects an error. */
-const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
-  {
-    rule: 'front-matter-invalid',
-    why: 'front matter that is not valid YAML (a list left unclosed)',
-    from: 'role: Senior Software Engineer',
-    to: 'role: [unclosed'
-  },
-  {
-    rule: 'front-matter-invalid',
-    why: 'front matter that is a list, not key: value lines',
-    from: demoFields,
-    to: '- job-opportunity/v1\n- demo-academy.opportunity'
-  },
-  { rule: 'front-matter-invalid', why: 'front matter that is a single value', from: demoFields, to: 'job-opportunity/v1' },
-  { rule: 'front-matter-invalid', why: 'front matter with no closing --- line', from: '---\n\n## History', to: '\n## History' },
-  { rule: 'schema-missing', why: 'a Note with no schema line', from: 'schema: job-opportunity/v1\n', to: '' },
-  { rule: 'kind-unknown', why: 'a schema that names no known kind', from: 'schema: job-opportunity/v1', to: 'schema: nope/v1' },
-  { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },
-  { rule: 'id-mismatch', why: 'an id that differs from the file name', from: 'id: demo-academy.opportunity', to: 'id: demo-academy.other' },
-  {
-    rule: 'section-missing',
-    why: 'a Note with no History section',
-    from: '## History\n\n- 2026-12-10: drafting: created\n',
-    to: ''
-  },
-  { rule: 'section-unknown', why: 'a ## heading the kind does not declare', from: '## History', to: '## Misc\n\n## History' },
-  {
-    rule: 'section-unknown',
-    why: 'a second History section',
-    from: '- 2026-12-10: drafting: created',
-    to: '- 2026-12-10: drafting: created\n\n## History\n\n- 2026-12-11: contact: recruiter emailed'
-  },
-  { rule: 'section-unknown', why: 'a second Messages section', from: '## History', to: '## Messages\n\n## Messages\n\n## History' },
-  {
-    rule: 'section-order',
-    why: 'a section after one the kind puts later',
-    from: '- 2026-12-10: drafting: created',
-    to: '- 2026-12-10: drafting: created\n\n## Remarks',
-    severity: 'warning'
-  },
-  {
-    rule: 'history-format',
-    why: 'a History line with no colon after its date',
-    from: '- 2026-12-10: drafting: created',
-    to: '- 2026-12-10 created'
-  },
-  {
-    rule: 'history-format',
-    why: 'a History line whose date does not exist',
-    from: '- 2026-12-10: drafting: created',
-    to: '- 2026-02-30: drafting: created'
-  },
-  {
-    rule: 'history-format',
-    why: 'a ### heading inside History',
-    from: '## History\n',
-    to: '## History\n\n### Early days\n'
-  },
-  {
-    rule: 'history-order',
-    why: 'a History line dated before the line above it',
-    from: '- 2026-12-10: drafting: created',
-    to: '- 2026-12-10: drafting: created\n- 2026-12-09: contact: recruiter emailed'
-  }
-];
-
-/**
- * Each row first replaces `from` with `to` in the demo opportunity (when given), then edits it with `set`,
- * and expects the file to change only by `before` becoming `after`.
- */
-const setEdits: { why: string; from?: string; to?: string; set: Record<string, string | null>; before: string; after: string }[] = [
-  {
-    why: 'fills an empty value',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nsource:',
-    set: { source: 'referral' },
-    before: 'source:\n',
-    after: 'source: referral\n'
-  },
-  {
-    why: 'writes null as an empty value',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nsource: referral',
-    set: { source: null },
-    before: 'source: referral\n',
-    after: 'source:\n'
-  },
-  {
-    why: 'keeps a trailing comment and its spacing',
-    from: 'stage: drafting',
-    to: 'stage: drafting  # since the call',
-    set: { stage: 'applied' },
-    before: 'stage: drafting  #',
-    after: 'stage: applied  #'
-  },
-  {
-    why: 'single-quotes a value that needs quotes',
-    set: { role: 'Lead: Platform' },
-    before: 'role: Senior Software Engineer\n',
-    after: 'role: \'Lead: Platform\'\n'
-  },
-  {
-    why: 'replaces a multi-line value that another field follows',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nnotes: |\n  one\n  two\nsource: referral',
-    set: { notes: 'short' },
-    before: 'notes: |\n  one\n  two\n',
-    after: 'notes: short\n'
-  },
-  {
-    why: 'keeps a value longer than 80 characters on one line',
-    set: { role: 'Senior Software Engineer, Platform and Developer Experience, remote across North America' },
-    before: 'role: Senior Software Engineer\n',
-    after: 'role: Senior Software Engineer, Platform and Developer Experience, remote across North America\n'
-  },
-  {
-    why: 'adds several fields the Note lacks in the order set names them',
-    set: { source: 'referral', fit: 'strong' },
-    before: 'stage: drafting\n',
-    after: 'stage: drafting\nsource: referral\nfit: strong\n'
-  },
-  { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'stage: drafting\n', after: 'stage: drafting\nsource: referral\n' },
-  {
-    why: 'counts offsets past a byte order mark',
-    from: '---\nschema',
-    to: '\uFEFF---\nschema',
-    set: { stage: 'applied' },
-    before: 'stage: drafting\n',
-    after: 'stage: applied\n'
-  }
-];
 
 describe('save', () => {
   test('creates a Job opportunity that passes the check, and returns it as a Note', async ({ store }) => {
@@ -556,12 +346,7 @@ describe('load', () => {
     }
   );
 
-  test.for([
-    { why: 'a ### heading inside a section', to: '## Remarks\n\n### Old summary\n\n## History' },
-    { why: 'a ## inside a code fence', to: '## Messages\n\n```\n## Not a section\n```\n\n## History' },
-    { why: 'a line underlined with --- inside Messages', to: '## Messages\n\nThanks,\nDana\n---\n\n## History' },
-    { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: contact: recruiter emailed' }
-  ])('accepts $why', async ({ to }, { store }) => {
+  test.for(acceptedEdits)('accepts $why', async ({ to }, { store }) => {
     await store.copyDemoStore();
     await store.editOpportunity('## History', to);
 
