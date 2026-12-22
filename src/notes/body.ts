@@ -51,8 +51,14 @@ export function withHistoryLine(body: string, headings: readonly Heading[], line
   if (!history) throw new Error('This body has no History section to add a line to.');
   const sectionEnd = headings[index + 1]?.start ?? body.length;
   const lastLineEnd = history.end + body.slice(history.end, sectionEnd).trimEnd().length;
-  const insert = lastLineEnd === history.end ? `\n\n${line}` : `\n${line}`;
+  const lineBreak = lineBreakOf(body);
+  const insert = lastLineEnd === history.end ? `${lineBreak}${lineBreak}${line}` : `${lineBreak}${line}`;
   return `${body.slice(0, lastLineEnd)}${insert}${body.slice(lastLineEnd)}`;
+}
+
+/** The line break `text` uses, so a line added to it matches the rest: `\r\n` when it has one, else `\n`. */
+export function lineBreakOf(text: string): string {
+  return text.includes('\r\n') ? '\r\n' : '\n';
 }
 
 /** A History line: `- YYYY-MM-DD: <text>`. Tags inside the text are read by each kind's own rules (#102). */

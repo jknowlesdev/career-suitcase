@@ -3,7 +3,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { frontmatter } from 'micromark-extension-frontmatter';
 import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify } from 'yaml';
-import { bodyHeadings, type Heading } from './body.ts';
+import { bodyHeadings, lineBreakOf, type Heading } from './body.ts';
 import type { FieldValue } from './change.ts';
 import { problem, type Problem } from './problem.ts';
 
@@ -89,13 +89,18 @@ export function setFields(candidate: NoteCandidate, set: Record<string, FieldVal
     const pair = pairs.find((item) => isScalar(item.key) && item.key.value === key);
     const keyEnd = isScalar(pair?.key) ? pair.key.range?.[1] : undefined;
     // A field the block lacks becomes its last line.
-    if (keyEnd === undefined) return { start: frontMatter.end, end: frontMatter.end, insert: `\n${key}${colonAndValue}` };
-    // The key's range ends before its colon: rewrite from there to the value's end.
-    const valueEnd = isNode(pair?.value) ? (pair.value.range?.[1] ?? keyEnd) : keyEnd;
+    if (keyEnd === undefined) return { start: frontMatter.end, end: frontMatter.end, insert: `${lineBreakOf(text)}${key}${colonAndValue}` };
+    // The key's range ends before its colon: rewrite from there to the value's end. A block
+    // value's range takes in its last line break, which belongs to the next line, so stop before it.
+    const rangeEnd = isNode(pair?.value) ? (pair.value.range?.[1] ?? keyEnd) : keyEnd;
+    const valueEnd = keyEnd + text.slice(frontMatter.start + keyEnd, frontMatter.start + rangeEnd).replace(/[\r\n]+$/, '').length;
     return { start: frontMatter.start + keyEnd, end: frontMatter.start + valueEnd, insert: colonAndValue };
   });
+  // Splice from the end, so earlier offsets stay true. New fields share one offset: the later
+  // one goes in first, so they read in the order `set` names them.
   return splices
-    .toSorted((a, b) => b.start - a.start)
+    .map((splice, order) => ({ ...splice, order }))
+    .toSorted((a, b) => b.start - a.start || b.order - a.order)
     .reduce((edited, { start, end, insert }) => `${edited.slice(0, start)}${insert}${edited.slice(end)}`, text);
 }
 

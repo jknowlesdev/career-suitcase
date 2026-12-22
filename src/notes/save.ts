@@ -77,7 +77,16 @@ export async function save(storeDir: string, changes: Change[], options: { today
       undo.push(() => rm(path));
     }
   } catch (error) {
-    for (const step of undo.toReversed()) await step();
+    // Run every undo step even if one fails; then a failed one is thrown, since the store was not restored.
+    const undoFailures: unknown[] = [];
+    for (const step of undo.toReversed()) {
+      try {
+        await step();
+      } catch (failure) {
+        undoFailures.push(failure);
+      }
+    }
+    if (undoFailures.length > 0) throw undoFailures[0];
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !writing) throw error;
     return { ok: false, problems: [duplicate(writing.path, writing.id)] };
   }
@@ -91,6 +100,13 @@ async function removeFolders(folder: string, top: string): Promise<void> {
 
 /** The Note an edit change would write, or the Problems that refuse it. */
 function planEdit(change: EditChange, note: Note, today: string): Note | Problem[] {
+  const multiLine = Object.entries(change.set ?? {}).filter(([, value]) => typeof value === 'string' && /[\r\n]/.test(value));
+  if (multiLine.length > 0) {
+    return multiLine.map(([key]) => problem(note.path, 'field-invalid', `${key} must be one line: set writes no line breaks.`));
+  }
+  if (change.log !== undefined && /[\r\n]/.test(change.log)) {
+    return [problem(note.path, 'history-format', 'log must be one line: an edit adds exactly one History line.')];
+  }
   const candidate = readCandidate(note.path, note.text);
   if ('rule' in candidate) return [candidate];
   let text = setFields(candidate, change.set ?? {});

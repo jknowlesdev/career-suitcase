@@ -69,6 +69,18 @@ const refusedChanges: { rule: RuleId; why: string; change: Change; path: string 
     why: 'an edit that sets a field the schema refuses',
     change: { edit: 'demo-academy.opportunity', set: { status: 'pending' } },
     path: opportunityPath
+  },
+  {
+    rule: 'field-invalid',
+    why: 'an edit that sets a value with a line break',
+    change: { edit: 'demo-academy.opportunity', set: { role: 'Lead\nPlatform' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'history-format',
+    why: 'an edit whose log holds a line break, which would add two History lines',
+    change: { edit: 'demo-academy.opportunity', log: 'contact: emailed\n- 2026-12-11: contact: called' },
+    path: opportunityPath
   }
 ];
 
@@ -183,6 +195,26 @@ const setEdits: { why: string; from?: string; to?: string; set: Record<string, s
     set: { role: 'Lead: Platform' },
     before: 'role: Senior Software Engineer\n',
     after: "role: 'Lead: Platform'\n"
+  },
+  {
+    why: 'replaces a multi-line value that another field follows',
+    from: 'stage: drafting',
+    to: 'stage: drafting\nnotes: |\n  one\n  two\nsource: referral',
+    set: { notes: 'short' },
+    before: 'notes: |\n  one\n  two\n',
+    after: 'notes: short\n'
+  },
+  {
+    why: 'keeps a value longer than 80 characters on one line',
+    set: { role: 'Senior Software Engineer, Platform and Developer Experience, remote across North America' },
+    before: 'role: Senior Software Engineer\n',
+    after: 'role: Senior Software Engineer, Platform and Developer Experience, remote across North America\n'
+  },
+  {
+    why: 'adds several fields the Note lacks in the order set names them',
+    set: { source: 'referral', fit: 'strong' },
+    before: 'stage: drafting\n',
+    after: 'stage: drafting\nsource: referral\nfit: strong\n'
   },
   { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'stage: drafting\n', after: 'stage: drafting\nsource: referral\n' },
   {
@@ -367,6 +399,27 @@ describe('save', () => {
     expect((await load(store.dir)).problems).toEqual([]);
   });
 
+  test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {
+    await store.copyDemoStore();
+    const path = join(store.dir, opportunityPath);
+    const original = (await readFile(path, 'utf8')).replaceAll('\n', '\r\n');
+    await writeFile(path, original);
+    const created = '- 2026-12-10: drafting: created\r\n';
+
+    const result = await save(
+      store.dir,
+      [{ edit: 'demo-academy.opportunity', set: { source: 'referral' }, log: 'contact: recruiter emailed' }],
+      { today }
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(await readFile(path, 'utf8')).toBe(
+      original
+        .replace('stage: drafting\r\n', 'stage: drafting\r\nsource: referral\r\n')
+        .replace(created, `${created}- 2026-12-10: contact: recruiter emailed\r\n`)
+    );
+  });
+
   test('a second edit of the same Note in one batch builds on the first', async ({ store }) => {
     await store.copyDemoStore();
     const original = await readFile(join(store.dir, opportunityPath), 'utf8');
@@ -418,6 +471,24 @@ describe('save', () => {
       problems: [{ path: taken, rule: 'id-duplicate', severity: 'error', message: expect.any(String) }]
     });
     expect(await storeContents(store.dir)).toEqual(before);
+  });
+
+  test('when an undo step fails, still runs the rest, then throws that failure', async ({ store }) => {
+    await store.copyDemoStore();
+    const taken = 'job-search/companies/b-co/b-co.opportunity.md';
+    await mkdir(join(store.dir, dirname(taken)), { recursive: true });
+    await writeFile(join(store.dir, taken), 'written by another program\n');
+    vi.mocked(access).mockRejectedValueOnce(new Error('ENOENT')).mockRejectedValueOnce(new Error('ENOENT'));
+    vi.mocked(rm).mockRejectedValueOnce(new Error('cannot remove'));
+    const original = await readFile(join(store.dir, opportunityPath), 'utf8');
+    const changes = [
+      { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+      { create: 'job-opportunity', name: 'a-co' },
+      { create: 'job-opportunity', name: 'b-co' }
+    ] satisfies Change[];
+
+    await expect(save(store.dir, changes, { today })).rejects.toThrow('cannot remove');
+    expect(await readFile(join(store.dir, opportunityPath), 'utf8')).toBe(original);
   });
 });
 
