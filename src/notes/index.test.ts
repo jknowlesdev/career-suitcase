@@ -29,7 +29,7 @@ describe('save', () => {
         'schema: job-opportunity/v1',
         'id: demo-academy.opportunity',
         'company: demo-academy',
-        "role: ''",
+        'role: \'\'',
         'status: open',
         'stage: drafting',
         '---',
@@ -82,53 +82,57 @@ describe('save', () => {
   });
 
   describe('edit', () => {
-    test('with set changes only the named field, and returns the Note', async ({ store }) => {
-      await store.copyDemoStore();
-      const text = (await store.read()).replace('stage: drafting\n', 'stage: applied\n');
+    describe('set', () => {
+      test('changes only the named field, and returns the Note', async ({ store }) => {
+        await store.copyDemoStore();
+        const text = (await store.read()).replace('stage: drafting\n', 'stage: applied\n');
 
-      const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'applied' } }], { today });
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'applied' } }], { today });
 
-      expect(result).toEqual({
-        ok: true,
-        notes: [
-          {
-            kind: 'job-opportunity',
-            path: opportunityPath,
-            id: 'demo-academy.opportunity',
-            fields: expect.objectContaining({ stage: 'applied', role: 'Senior Software Engineer' }),
-            text
-          }
-        ]
+        expect(result).toEqual({
+          ok: true,
+          notes: [
+            {
+              kind: 'job-opportunity',
+              path: opportunityPath,
+              id: 'demo-academy.opportunity',
+              fields: expect.objectContaining({ stage: 'applied', role: 'Senior Software Engineer' }),
+              text
+            }
+          ]
+        });
+        expect(await store.read()).toBe(text);
       });
-      expect(await store.read()).toBe(text);
+
+      test.for(setEdits)('$why', async ({ from, to, set, before, after }, { store }) => {
+        await store.copyDemoStore();
+        if (from !== undefined && to !== undefined) await store.editOpportunity(from, to);
+        const original = await store.read();
+        expect(original.split(before)).toHaveLength(2);
+
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set }], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original.replace(before, after));
+      });
     });
 
-    test.for(setEdits)('with set $why', async ({ from, to, set, before, after }, { store }) => {
-      await store.copyDemoStore();
-      if (from !== undefined && to !== undefined) await store.editOpportunity(from, to);
-      const original = await store.read();
-      expect(original.split(before)).toHaveLength(2);
+    describe('log', () => {
+      test('adds one History line, dated today, and the Note still passes the check', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const created = '- 2026-12-10: drafting: created\n';
 
-      const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set }], { today });
+        const result = await save(
+          store.dir,
+          [{ edit: 'demo-academy.opportunity', log: 'applied: sent the application' }],
+          { today: '2026-12-11' }
+        );
 
-      expect(result).toMatchObject({ ok: true });
-      expect(await store.read()).toBe(original.replace(before, after));
-    });
-
-    test('with log adds one History line, dated today, and the Note still passes the check', async ({ store }) => {
-      await store.copyDemoStore();
-      const original = await store.read();
-      const created = '- 2026-12-10: drafting: created\n';
-
-      const result = await save(
-        store.dir,
-        [{ edit: 'demo-academy.opportunity', log: 'applied: sent the application' }],
-        { today: '2026-12-11' }
-      );
-
-      expect(result).toMatchObject({ ok: true });
-      expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-11: applied: sent the application\n`));
-      expect((await load(store.dir)).problems).toEqual([]);
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-11: applied: sent the application\n`));
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
     });
 
     test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {
