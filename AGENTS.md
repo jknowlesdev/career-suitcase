@@ -28,7 +28,7 @@ Before each of these, read its doc and follow it:
 | Briefing a `/research` run or a wayfinder research ticket, and again when its findings come in | `docs/agents/research.md` |
 | Committing, creating a branch, pushing or merging | `docs/agents/commits.md` |
 | Writing code against a library's API | `docs/agents/library-apis.md` |
-| Changing `AGENTS.md`, `docs/agents/` or a Skill | Run `/writing-for-agents`; its extension is `docs/agents/writing-for-agents.md` |
+| Changing `AGENTS.md`, `docs/agents/` or a Skill | Run `/writing-for-agents`; its **Skill extension** is `docs/agents/writing-for-agents.md` |
 | Starting any agent, forks included | `docs/agents/subagents.md` |
 | The User asks to update or review dependencies (Skills, packages, Node, pnpm, CLIs) | `docs/agents/dependency-updates.md` |
 | Running a retro | `docs/agents/retro.md` |
@@ -82,7 +82,7 @@ Before each of these, read its doc and follow it:
 2. A step a user-only Skill covers (`disable-model-invocation: true`, such as `/to-tickets` or `/handoff`) → ask the User to run it, naming the Skill and its arguments, and wait. Drifting from the flow → say so and ask the User to run `/ask-matt`.
 3. Prefer an installed Skill, then an accepted convention (official or de facto; check `docs/influences.md`), then something new.
 4. Propose a new process or override only for a named, current failure; name the Skill line or convention it changes.
-5. **Before running any Skill, read `docs/agents/<skill>.md` if it exists.** It is the repo's extension to that Skill: where the two differ, the extension wins. Extensions live there so installed Skill files stay as installed, and `npx skills update` stays clean.
+5. **Before running any Skill, read `docs/agents/<skill>.md` if it exists.** It is that Skill's **Skill extension**: where the two differ, it wins. Skill extensions live there so installed Skill files stay as installed, and `npx skills update` stays clean.
 
 ### Issue tracker
 

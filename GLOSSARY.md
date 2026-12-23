@@ -36,6 +36,10 @@ _Avoid_: data store, database, note store (it holds more than **Notes**), mock s
 An agent skill: a packaged set of instructions an agent loads to do one kind of job.
 _Avoid_: using "skill" for anything the **User** can do (that is a **Competency**)
 
+**Skill extension**:
+The rules that extend an installed **Skill**, part of the **Steering Engine**, kept apart so the **Skill** stays as installed.
+_Avoid_: "extension" alone, which reads as a file extension
+
 **Competency**:
 Something the **User** can do or show: a language, a practice, a domain, or a behavior such as ownership or handling disagreement. Interview questions probe these, behaviors most of all. A resume may still call the non-behavior ones "skills".
 _Avoid_: skill, ability, tech stack
