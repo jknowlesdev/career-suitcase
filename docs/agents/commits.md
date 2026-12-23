@@ -12,6 +12,8 @@ Name a branch `<type>/<issue>-<slug>`, such as `refactor/66-check-rule-sets`: th
 
 Once the ticket's decision has settled, tidy the history into the fewest commits that each serve one task, with messages that stand alone in `main`'s history. Tidy by `git reset --soft <base>` and re-committing by file: interactive rebase does not run here. Tidying commits already pushed needs `git push --force-with-lease`, asked first per **Pushes and hard-to-undo writes** in `AGENTS.md`.
 
+When the ticket swaps an implementation and keeps its behavior, the merge ask quotes its differential check's result (`docs/agents/implement.md`, step 3); if none ran, run it before asking.
+
 The merge ask then recommends one:
 
 - `gh pr merge --squash -d`: one commit on `main`. The squash commit takes the PR title alone (the repo's setting under Settings → Pull Requests), so title the PR as that commit, about 50 characters. When `main`'s history needs a body, pass 2–4 lines on why with `--body-file`; leave out closing keywords, per **Link a PR to its issue** in `issue-tracker.md`.
