@@ -2,10 +2,12 @@
 # PreToolUse hook for Bash. Interim, until the guard checker is built
 # (ticket: What guards protect the public repo?).
 #   block (exit 2): destructive git commands
-#   ask (dialog):   every git commit and git push, and hard-to-undo gh writes
+#   ask (dialog):   every git commit and git push, hard-to-undo gh writes,
+#                   and in-place shell edits (sed -i, perl -pi)
 #   no output:      everything else, left to settings.json
 # Each part of a chained command (&&, ||, ;, |, newline) is checked on its own,
 # and options before the subcommand (git -C <path>, gh -R <repo>) are skipped.
+# Tests: .claude/hooks/guard-commands.test.sh (run it after any change here).
 
 COMMAND=$(jq -r '.tool_input.command // empty')
 
@@ -77,6 +79,24 @@ check_gh() {
   esac
 }
 
+EDIT_REASON="in-place edit: use Edit so the User sees the diff"
+
+check_sed() {
+  # $@: words after "sed"; -i may follow the script, so every word is checked
+  local w
+  for w in "$@"; do
+    [[ "$w" =~ ^(-[nErsuz]*i|--in-place) ]] && ask "$EDIT_REASON"
+  done
+}
+
+check_perl() {
+  # $@: words after "perl"; -i inside a cluster of switches that take no argument
+  local w
+  for w in "$@"; do
+    [[ "$w" =~ ^-[aclnpsTtuUwW0-9]*i ]] && ask "$EDIT_REASON"
+  done
+}
+
 while IFS= read -r part; do
   read -ra words <<< "$part"
   # skip leading VAR=value assignments and wrappers
@@ -87,6 +107,8 @@ while IFS= read -r part; do
   case "$(basename -- "${words[0]}")" in
     git) check_git "${words[@]:1}" ;;
     gh)  check_gh "${words[@]:1}" ;;
+    sed|gsed) check_sed "${words[@]:1}" ;;
+    perl) check_perl "${words[@]:1}" ;;
   esac
 done < <(printf '%s\n' "$COMMAND" | perl -pe 's/(&&|\|\||;|\|)/\n/g')
 
