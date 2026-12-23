@@ -16,28 +16,18 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: first reconcile the ticket's `.scratch/research/` folder, if it has one (`docs/agents/research.md`); then post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 - **Reword in place**: when a ticket's question changes, retitle it, move the old text to a comment headed `**Superseded <date>:**`, and, when a reader still needs it, end the body with `Earlier framing: <comment link>`, so its history and the links to it survive. Close a ticket only when it is superseded or no longer relevant, with a comment pointing to where each of its parts went.
-- **Ticket bodies**: a body follows the template of the Skill that made it (`/to-tickets`, `/to-spec`, `/wayfinder`, `/triage`); a ticket no Skill made takes the nearest Skill's template, chosen with the User. The body holds the current path only, each decision and live input as one line linking its source. A comment traces progress; a decision it carries moves into the body in the same session. A wayfinder decision ticket keeps its answer in its resolution comment, per its Skill.
+- **Ticket bodies**: a body follows the template of the Skill that made it (`/to-tickets`, `/to-spec`, `/wayfinder`, `/triage`); a ticket no Skill made takes the nearest Skill's template, chosen with the User. The body holds the current path only, each decision and live input as one line linking its source; every open ticket shows its current path, or names its fog as fog. A comment traces progress; a decision it carries moves into the body in the same session. A wayfinder decision ticket keeps its answer in its resolution comment, per its Skill.
 - **Retire superseded input**: when a decision supersedes an input comment on any ticket, edit that comment down to a one-line pointer to its replacement (`gh api --method PATCH repos/{owner}/{repo}/issues/comments/<comment-id> -f body="..."`), so later sessions read only live input.
 - **Edit an issue body safely**: other sessions edit bodies too, a map's most of all. Immediately before writing, re-fetch the body (`gh issue view <n> --json body,updatedAt`); if `updatedAt` changed since you last read it, re-apply your edit to the fresh body. Then diff the new body against the fresh one, and write with `gh issue edit <n> --body-file <file>` only when the diff holds exactly the change the User approved and every step that built the file succeeded. Then post a session trace (**Comment on an issue**) naming in one or two lines what changed and why, since a body edit leaves no event in the issue's timeline.
 - **Link a PR to its issue**: open the PR body with `Builds [<title> (#<n>)](<url>)`, or `Part of …` when it covers only some of the issue. Leave out GitHub's closing keywords (close, fix, resolve, in any tense): after merge, close the issue by hand with its resolution comment (**Close**, above), once its Done-when checks pass.
 
-Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
-
-File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
-
 ## Private work
 
-GitHub is public. A ticket, map or comment that would hold **Sensitive material**, or that concerns a **Note** or **Plain file** in the private store, is private work: never file it here. Use the tracker that the private store's own `docs/agents/issue-tracker.md` describes, finding the private store through `git config --get career-suitcase.privateStore`. If the key is unset or `none`, stop and tell the User. When it is unclear whether work is private, ask the User before writing anything. Decided in [Does the private store need its career-suitcase plumbing, and is it set up for the skills? (#28)](https://github.com/jknowlesdev/career-suitcase/issues/28).
+GitHub is public, and it holds every ticket and decision, private work included. **Sensitive material** stays only in the private store's Notes: a ticket, map or comment about a **Note** or **Plain file** there cites shapes and counts, never values. A choice about one Job opportunity is a History line on its Note, not a ticket. Find the private store through `git config --get career-suitcase.privateStore`; if the key is unset or `none`, stop and tell the User. When it is unclear whether a ticket's text would reveal Sensitive material, draft it in `.scratch/` and ask the User before writing. Decided in [Does the private store need its career-suitcase plumbing, and is it set up for the skills? (#28)](https://github.com/jknowlesdev/career-suitcase/issues/28); one tracker since [One tracker: all tickets on GitHub, data kept in the private store (#87)](https://github.com/jknowlesdev/career-suitcase/issues/87).
 
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
-
-When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
-
-- **Read a PR**: `gh pr view <number>`, then `gh pr view <number> --comments` (off a TTY, `--comments` prints only the comments, not the body), and `gh pr diff <number>` for the diff.
-- **List external PRs for triage**: `gh api --paginate 'repos/{owner}/{repo}/pulls?state=open' --jq '.[] | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR") | not) | {number, title, author: .user.login, author_association, labels: [.labels[].name]}'`.
-- **Comment / label / close**: `gh pr comment`, `gh pr edit --add-label`/`--remove-label`, `gh pr close`.
 
 GitHub shares one number space across issues and PRs, so an unlinked `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
@@ -91,3 +81,5 @@ Run this when the User asks what to work on next, or starts a session without na
    | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
 
 4. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
+
+Done when the User has picked and its issue is claimed.
