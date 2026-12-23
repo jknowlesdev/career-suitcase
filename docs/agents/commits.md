@@ -1,8 +1,12 @@
 # Where commits go
 
+## Every commit
+
+Group related small changes into one commit; split what the User might keep apart. Before every `git commit`, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
+
 ## Branch or `main`
 
-Ticket work goes on its branch. Any change can go straight to `main` when the User agrees, as a fast-forward: rebase its branch onto `main`, then `git merge --ff-only`. The push ask names both routes and recommends one, by size and risk. `main` suits a one-line rule or a doc fix; a branch and PR suit work that will move around, or a change to how agents run (`settings*.json`, `.claude/hooks/`, `.github/workflows/`). A series of closely related doc tickets, such as a wayfinder map's, shares one branch named for their parent issue, a commit per ticket, and reaches `main` as one squashed PR once the last of them settles; every session on the series works on that branch.
+Ticket work goes on its branch, docs and code alike. Any change can go straight to `main` when the User agrees, as a fast-forward: rebase its branch onto `main`, then `git merge --ff-only`. The push ask names both routes and recommends one, by size and risk. `main` suits a one-line rule or a doc fix; a branch and PR suit work that will move around, or a change to how agents run (`settings*.json`, `.claude/hooks/`, `.github/workflows/`). A series of closely related doc tickets, such as a wayfinder map's, shares one branch named for their parent issue, a commit per ticket, and reaches `main` as one squashed PR once the last of them settles; every session on the series works on that branch.
 
 ## Branches
 
@@ -25,3 +29,5 @@ The merge ask then recommends one:
 ## After a push to `main`
 
 Merge `main` into the active branch, so its agent docs stay current.
+
+Done when the work is on `main` and its ticket has its resolution comment.
