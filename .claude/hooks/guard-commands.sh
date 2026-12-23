@@ -19,7 +19,8 @@ block() {
 }
 
 ask() {
-  [ -z "$ASK_REASON" ] && ASK_REASON="$1"
+  # each distinct reason once, joined with "; "
+  [[ "; $ASK_REASON; " == *"; $1; "* ]] || ASK_REASON="${ASK_REASON:+$ASK_REASON; }$1"
 }
 
 check_git() {
@@ -82,18 +83,20 @@ check_gh() {
 EDIT_REASON="in-place edit: use Edit so the User sees the diff"
 
 check_sed() {
-  # $@: words after "sed"; -i may follow the script, so every word is checked
-  local w
-  for w in "$@"; do
-    [[ "$w" =~ ^(-[nErsuz]*i|--in-place) ]] && ask "$EDIT_REASON"
+  # $@: words after "sed"; -i may follow the script, so every word is checked.
+  # GNU -i and BSD -I, alone or ending a flag cluster; --in matches any
+  # abbreviation of --in-place, which GNU accepts
+  local word
+  for word in "$@"; do
+    [[ "$word" =~ ^(-[aEnrsuzl]*[iI]|--in) ]] && ask "$EDIT_REASON"
   done
 }
 
 check_perl() {
   # $@: words after "perl"; -i inside a cluster of switches that take no argument
-  local w
-  for w in "$@"; do
-    [[ "$w" =~ ^-[aclnpsTtuUwW0-9]*i ]] && ask "$EDIT_REASON"
+  local word
+  for word in "$@"; do
+    [[ "$word" =~ ^-[aclnpsTtuUwW0-9]*i ]] && ask "$EDIT_REASON"
   done
 }
 
@@ -107,9 +110,15 @@ while IFS= read -r part; do
   case "$(basename -- "${words[0]}")" in
     git) check_git "${words[@]:1}" ;;
     gh)  check_gh "${words[@]:1}" ;;
-    sed|gsed) check_sed "${words[@]:1}" ;;
-    perl) check_perl "${words[@]:1}" ;;
   esac
+  # an in-place editor can sit behind a keyword or wrapper (do, then, xargs,
+  # sudo, find -exec), so any word naming one is checked with the words after it
+  for i in "${!words[@]}"; do
+    case "${words[i]##*/}" in
+      sed|gsed) check_sed "${words[@]:i+1}" ;;
+      perl)     check_perl "${words[@]:i+1}" ;;
+    esac
+  done
 done < <(printf '%s\n' "$COMMAND" | perl -pe 's/(&&|\|\||;|\|)/\n/g')
 
 if [ -n "$ASK_REASON" ]; then
