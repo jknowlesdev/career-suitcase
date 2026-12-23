@@ -2,10 +2,12 @@
 # PreToolUse hook for Bash. Interim, until the guard checker is built
 # (ticket: What guards protect the public repo?).
 #   block (exit 2): destructive git commands
-#   ask (dialog):   every git commit and git push, and hard-to-undo gh writes
+#   ask (dialog):   every git commit and git push, hard-to-undo gh writes,
+#                   and in-place shell edits (sed -i, perl -pi)
 #   no output:      everything else, left to settings.json
 # Each part of a chained command (&&, ||, ;, |, newline) is checked on its own,
 # and options before the subcommand (git -C <path>, gh -R <repo>) are skipped.
+# Tests: .claude/hooks/guard-commands.test.sh (run it after any change here).
 
 COMMAND=$(jq -r '.tool_input.command // empty')
 
@@ -17,7 +19,8 @@ block() {
 }
 
 ask() {
-  [ -z "$ASK_REASON" ] && ASK_REASON="$1"
+  # each distinct reason once, joined with "; "
+  [[ "; $ASK_REASON; " == *"; $1; "* ]] || ASK_REASON="${ASK_REASON:+$ASK_REASON; }$1"
 }
 
 check_git() {
@@ -77,6 +80,26 @@ check_gh() {
   esac
 }
 
+EDIT_REASON="in-place edit: use Edit so the User sees the diff"
+
+check_sed() {
+  # $@: words after "sed"; -i may follow the script, so every word is checked.
+  # GNU -i and BSD -I, alone or ending a flag cluster; --in matches any
+  # abbreviation of --in-place, which GNU accepts
+  local word
+  for word in "$@"; do
+    [[ "$word" =~ ^(-[aEnrsuzl]*[iI]|--in) ]] && ask "$EDIT_REASON"
+  done
+}
+
+check_perl() {
+  # $@: words after "perl"; -i inside a cluster of switches that take no argument
+  local word
+  for word in "$@"; do
+    [[ "$word" =~ ^-[aclnpsTtuUwW0-9]*i ]] && ask "$EDIT_REASON"
+  done
+}
+
 while IFS= read -r part; do
   read -ra words <<< "$part"
   # skip leading VAR=value assignments and wrappers
@@ -88,6 +111,14 @@ while IFS= read -r part; do
     git) check_git "${words[@]:1}" ;;
     gh)  check_gh "${words[@]:1}" ;;
   esac
+  # an in-place editor can sit behind a keyword or wrapper (do, then, xargs,
+  # sudo, find -exec), so any word naming one is checked with the words after it
+  for i in "${!words[@]}"; do
+    case "${words[i]##*/}" in
+      sed|gsed) check_sed "${words[@]:i+1}" ;;
+      perl)     check_perl "${words[@]:i+1}" ;;
+    esac
+  done
 done < <(printf '%s\n' "$COMMAND" | perl -pe 's/(&&|\|\||;|\|)/\n/g')
 
 if [ -n "$ASK_REASON" ]; then

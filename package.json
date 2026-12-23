@@ -15,6 +15,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "test": "vitest run",
+    "test:hooks": ".claude/hooks/guard-commands.test.sh",
     "typecheck": "tsc --noEmit",
     "new:note": "node src/cli/new-note.ts",
     "check:note": "node src/cli/check-note.ts"
