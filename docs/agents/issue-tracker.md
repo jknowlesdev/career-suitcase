@@ -81,6 +81,6 @@ Run this when the User asks what to work on next, or starts a session without na
    | `needs-triage` someone else wrote | `/triage` |
    | anything else | flag it, route it with the User, and record the routing as a comment on the issue |
 
-4. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
+4. Recommend one, with its skill and the reason (for example, it unblocks the most other issues). First check that it earns its build at all: name the failure it prevents, and whether a setting or a rule added since already covers it. When one covers all of it, recommend closing it with a comment naming what covers it (**Close**); when one covers part, recommend narrowing it (**Reword in place**); when it is worth doing only later, recommend parking it behind its trigger (**Blocking**). The User picks; claim the issue the work starts on as the session's first write (**Claim**, under Wayfinding operations).
 
 Done when the User has picked and its issue is claimed.
