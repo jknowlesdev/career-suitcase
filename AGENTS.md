@@ -49,7 +49,7 @@ Before each of these, read its doc and follow it:
 
 ### Decisions
 
-- **Ask in grilling format,** in the conversation (the AskUserQuestion popup only on request), numbered across the session, worded so "yes" accepts your recommendation. Every question that needs an answer gets a Q number, quick checks included; options inside one are lettered, so "Q9 B" answers it. A replaced question gets a new number; the old one shows as "→ Qn" in the recap table. A question that proposes a file edit or issue write quotes its exact new text; a change to accepted text is asked, not applied.
+- **Ask in grilling format,** in the conversation (the AskUserQuestion popup only on request), numbered across the session, worded so "yes" accepts your recommendation. Every question that needs an answer gets a Q number, quick checks included; options inside one are lettered, so "Q9 B" answers it. A replaced question gets a new number; the old one shows as "→ Qn" in the recap table. A question that proposes a file edit or issue write quotes its exact new text, checked first against the rules for that file (the Skill that owns it and its **Skill extension**); a change to accepted text is asked, not applied.
 
   ```
   ❓ **Q1** - **<title>**: <body, options if any>
@@ -66,7 +66,7 @@ Before each of these, read its doc and follow it:
 
 - **Files stay in this repo.** Drafts, temporary files and `/handoff` files go in `.scratch/` (gitignored), in place of `/tmp`, `$TMPDIR` or the session scratchpad. A task's working files share one `.scratch/<task>/` folder, so one delete question names them all. Write outside the repo only for a symlink into it or another clear reason, announced first in one line with the absolute path and why. Tool-managed data is exempt.
 - **Clearly Sensitive material** never enters this repo, even gitignored: it goes to the private store. Read it only when the task needs it, and ask before searching outside this repo for it. Unsure whether something is public? Draft it in `.scratch/`, then move it to its permanent home (ticket, research doc, ADR, `GLOSSARY.md`, docs) or delete it.
-- **Edits in view.** Change files through Edit or Write, one change per call, auto mode included: edits that make one change (a function and its callers) go together, other edits alone; its lead-in line labeled *trivial* (no change in meaning or behavior) or *meaningful* (anything else) so the User knows how closely to read the diff; a No stops the sequence until the User replies.
+- **Edits in view.** Change files through Edit or Write, one change per call, auto mode included: edits that make one change (a function and its callers) go together, other edits alone, each in its own message; its lead-in line labeled *trivial* (no change in meaning or behavior) or *meaningful* (anything else) so the User knows how closely to read the diff; a No stops the sequence until the User replies.
 - **Pushes and hard-to-undo writes** (merging, deleting, renaming, labels, repo settings): ask in the conversation first, in a question that names the write; once confirmed, run it as its own plain command, never chained, so the guard hook (`.claude/hooks/guard-commands.sh`) shows its dialog too.
 - **Other remote writes** (claiming a ticket as work on it starts, creating, commenting on or closing issues, map edits): announce each in one line with its link. Before a batch, list the planned writes so one yes covers them.
 
