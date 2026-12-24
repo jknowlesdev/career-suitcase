@@ -2,7 +2,7 @@
 
 ## Every commit
 
-Group related small changes into one commit; split what the User might keep apart. Before every `git commit`, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
+Group related small changes into one commit; split what the User might keep apart. Before every commit, a squash merge's included, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
 
 ## Branch or `main`
 
