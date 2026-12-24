@@ -42,13 +42,6 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
-    "git-guardrails-claude-code": {
-      "commit": "58af1d77d729302e277e034758973e42561a63f8",
-      "computedHash": "7aa92e9d469c6cd0b24ed8accb2e4be681c44c1524d71604c06b4055b7b56482",
-      "skillPath": "skills/misc/git-guardrails-claude-code/SKILL.md",
-      "source": "mattpocock/skills",
-      "sourceType": "github"
-    },
     "grill-me": {
       "commit": "fe3b143d813e0d9f0b22531e4e4c5f239745d643",
       "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
