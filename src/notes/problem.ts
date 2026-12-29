@@ -12,18 +12,24 @@ export const ruleIds = [
   'schema-missing',
   'field-invalid',
   'id-mismatch',
+  'link-form',
+  'link-unresolved',
+  'link-wrong-kind',
+  'note-misplaced',
   'section-missing',
   'section-unknown',
   'section-order',
   'history-format',
-  'history-order'
+  'history-order',
+  'path-unknown'
 ] as const;
 
 export type RuleId = (typeof ruleIds)[number];
 
 /**
  * One broken rule a check reports, or the reason a create is refused.
- * `path` is relative to the store root, and empty when there is no file.
+ * `path` is relative to the store root, and empty when there is no file;
+ * for `path-unknown`, it is the path `load` was given.
  */
 export interface Problem {
   path: string;

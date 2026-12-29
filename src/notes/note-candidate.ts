@@ -2,7 +2,7 @@
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { frontmatter } from 'micromark-extension-frontmatter';
-import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify } from 'yaml';
+import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify, type Scalar } from 'yaml';
 import { bodyHeadings, lineBreakOf, type Heading } from './body.ts';
 import type { FieldValue } from './change.ts';
 import { problem, type Problem } from './problem.ts';
@@ -92,11 +92,13 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
  * the field's key to the end of its value changes, so comments, spacing and every other
  * line stay as they were. Never stringifies the whole block or the Markdown (ADR 0007).
  */
-export function setFields(candidate: NoteCandidate, set: Record<string, FieldValue>): string {
+export function setFields(candidate: NoteCandidate, set: Record<string, FieldValue | Scalar>): string {
   const { text, frontMatter } = candidate;
   if (!frontMatter) throw new Error(`${candidate.path} has no front matter to set fields in.`);
+
   const document = parseDocument(text.slice(frontMatter.start, frontMatter.end));
   const pairs = isMap(document.contents) ? document.contents.items : [];
+
   const splices = Object.entries(set).map(([key, value]) => {
     const written = new Document(value).toString(YAML_OPTIONS).replace(/\n$/, '');
     const colonAndValue = written === '' ? ':' : `: ${written}`;
@@ -110,6 +112,7 @@ export function setFields(candidate: NoteCandidate, set: Record<string, FieldVal
     const valueEnd = keyEnd + text.slice(frontMatter.start + keyEnd, frontMatter.start + rangeEnd).replace(/[\r\n]+$/, '').length;
     return { start: frontMatter.start + keyEnd, end: frontMatter.start + valueEnd, insert: colonAndValue };
   });
+
   // Splice from the end, so earlier offsets stay true. New fields share one offset: the later
   // one goes in first, so they read in the order `set` names them.
   return splices

@@ -4,7 +4,7 @@ import { kindOfSchema } from './kinds/note-kinds-roster.ts';
 import { readCandidate, type NoteCandidate } from './note-candidate.ts';
 import type { NoteKind } from './note-kind.ts';
 import { toNote, type Note } from './note.ts';
-import { problem, type Problem } from './problem.ts';
+import { problem, type Problem, type RuleId } from './problem.ts';
 
 /** One file as a Note, or, with no `note`, the Problems that keep it from being one. */
 export interface CheckedFile {
@@ -63,7 +63,13 @@ function sectionNames(candidate: NoteCandidate): string[] {
 
 function fieldsMatchSchema(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
   const issues = noteKind.schema.safeParse(candidate.fields).error?.issues ?? [];
-  return issues.map((issue) => problem(candidate.path, 'field-invalid', `${issue.path.map(String).join('.')}: ${issue.message}`));
+  return issues.map((issue) => {
+    // An issue with the whole front matter, such as an unknown key, has no path.
+    const message = [issue.path.map(String).join('.'), issue.message].filter(Boolean).join(': ');
+    // A schema can name the rule its issue breaks, as `NoteLink` does.
+    const rule: RuleId = (issue.code === 'custom' && issue.params?.rule) || 'field-invalid';
+    return problem(candidate.path, rule, message);
+  });
 }
 
 function idMatchesFileName(candidate: NoteCandidate): Problem[] {

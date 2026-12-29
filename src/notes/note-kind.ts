@@ -6,18 +6,24 @@ export function schemaOf<Id extends KindId>(kindId: Id): `${Id}/v1` {
   return `${kindId}/v1`;
 }
 
-/** The fields every Note carries. Each kind's schema extends it, narrowing `schema` and `status` to its own values (ADR 0007). */
+/** The fields every Note carries. Each kind's schema extends it, narrowing `schema` to its own value (ADR 0007); a kind with a lifecycle adds its `status`. */
 export const NoteBase = z.object({
   schema: z.string(),
-  id: z.string(),
-  status: z.string()
+  id: z.string()
 });
 
-/** Where a new Note goes: its folder, relative to the store root, and its id. */
-export interface Placement {
-  folder: string;
-  id: string;
-}
+/** Text a field must have, such as a display name. */
+export const NonBlankText = z.string().regex(/\S/, 'must not be blank');
+
+/** The folder a kind's Notes sit in, as data `placement.ts` reads. */
+export type FolderRule = (
+  /** A folder of its own, one per Company: the Company Note's rule. */
+  | 'own'
+  /** The Company's folder, found by following this link field, straight to the Company or through another Note. */
+  | { companyVia: string }
+  /** One folder for every Note of the kind, of this name, whatever the Note links: the Contact's rule. */
+  | { flat: string }
+);
 
 /** The shape every Note kind fills. The notes module reads only this. */
 export interface NoteKind {
@@ -25,12 +31,18 @@ export interface NoteKind {
   kindId: KindId;
   /** The fields and the kind's snapshot rules. */
   schema: z.ZodType;
-  /** The folder and id for a new Note of this kind. May read the store. */
-  place(name: string, storeDir: string): Promise<Placement>;
+  /** The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`. */
+  part: 'company' | 'opportunity' | 'contact';
+  /** The folder its Notes sit in. */
+  folder: FolderRule;
+  /** Whether a create may add a word of the User's before the part, to tell a later Note from the first. */
+  takesWord?: boolean;
   /** The fields a new Note starts with, besides `schema` and `id`. */
   initial(options: { name: string; today: string }): Record<string, unknown>;
   /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */
   initialHistoryTag?: string;
+  /** Each link field, by name, with the kind of Note it links; its schema is `NoteLink`. */
+  links?: Readonly<Record<string, KindId>>;
   /** The body's `##` sections, in order. Always ends with `History`, required. */
   sections: readonly Section[];
 }

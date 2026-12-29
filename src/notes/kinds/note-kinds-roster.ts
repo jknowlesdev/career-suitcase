@@ -1,8 +1,10 @@
 import { schemaOf, type NoteKind } from '../note-kind.ts';
+import { company } from './company.ts';
+import { contact } from './contact.ts';
 import { jobOpportunity } from './job-opportunity.ts';
 
 /** Every kind id: the closed list. Adding a kind adds its id here and its entry in `noteKinds`. */
-export const kindIds = ['job-opportunity'] as const;
+export const kindIds = ['job-opportunity', 'company', 'contact'] as const;
 
 export type KindId = (typeof kindIds)[number];
 
@@ -17,7 +19,9 @@ export function isKindId(value: unknown): value is KindId {
  * kind's own schema type, which `Note<Kind>` reads.
  */
 export const noteKinds = {
-  'job-opportunity': jobOpportunity
+  'job-opportunity': jobOpportunity,
+  company,
+  contact
 } satisfies { [Id in KindId]: NoteKind & { kindId: Id } };
 
 /** The Note kind whose `schema:` value is `schema`; undefined when no kind's is. */

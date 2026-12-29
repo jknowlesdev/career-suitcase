@@ -6,9 +6,12 @@ import { isKindId, kindIds, noteKinds } from './kinds/note-kinds-roster.ts';
 import { load } from './load.ts';
 import { noteText, readCandidate, setFields, withBody } from './note-candidate.ts';
 import { schemaOf, type NoteKind } from './note-kind.ts';
+import { withNoteLinks } from './note-link.ts';
 import type { Note } from './note.ts';
+import { place } from './placement.ts';
 import { problem, type Problem } from './problem.ts';
 import { checkFile, type CheckedFile } from './rules.ts';
+import { checkInStore } from './store-rules.ts';
 
 /** What `save` did: the Notes it wrote, or every Problem that stopped it. */
 export type SaveResult = (
@@ -16,13 +19,16 @@ export type SaveResult = (
   | { ok: false; problems: Problem[] }
 );
 
-/** A valid name: kebab-case parts joined by dots, so it can never leave the store. */
-const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+/** A valid name or word: one kebab-case slug. With no dot or slash, it stays one part of a Note id and can never leave the store. */
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Make `changes` in the store: the only write path.
  *
  * Every change is checked before any is written; one with a Problem that is an error stops them all.
+ *
+ * A Note link is checked against the store as the whole batch would leave it, so one
+ * batch can create a Company and its Job opportunity, in either order.
  *
  * A create never overwrites a file. An edit changes only the bytes it names (ADR 0007),
  * and does not notice a change another program makes to that Note before the write.
@@ -36,9 +42,9 @@ export async function save(storeDir: string, changes: Change[], options: { today
   /** Each Note to write, with its text from before this call; a create has none. */
   const planned: { note: Note; original?: string }[] = [];
   const problems: Problem[] = [];
-  /** The store's Notes, read only when a change is an edit, so a batch of creates never reads the store. */
+  /** The store's Notes, read only when a change needs them. */
   let storeNotes: Note[] = [];
-  if (changes.some((change) => 'edit' in change)) storeNotes = (await load(storeDir)).notes;
+  if (changes.some(needsStore)) storeNotes = (await load(storeDir)).notes;
 
   for (const change of changes) {
     if ('edit' in change) {
@@ -61,12 +67,15 @@ export async function save(storeDir: string, changes: Change[], options: { today
     const { note, problems: refused } = await planCreate(storeDir, change, options.today);
     problems.push(...refused);
     if (!note) continue;
-    if (planned.some((plan) => plan.note.path === note.path)) problems.push(duplicate(note.path, note.id));
+    if (planned.some((plan) => plan.note.path === note.path)) problems.push(duplicate(note));
     else planned.push({ note });
   }
 
-  if (problems.length > 0) return { ok: false, problems };
   const notes = planned.map(({ note }) => note);
+  // An edited Note comes after its earlier self, so its new version is the one a link finds.
+  problems.push(...checkInStore(notes, [...storeNotes, ...notes]));
+
+  if (problems.length > 0) return { ok: false, problems };
   if (options.dryRun) return { ok: true, notes };
 
   /** How to undo each write so far, in order: restore an edited Note, or remove a created file and the folders made for it. */
@@ -99,9 +108,17 @@ export async function save(storeDir: string, changes: Change[], options: { today
     }
     if (undoFailures.length > 0) throw undoFailures[0];
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !writing) throw error;
-    return { ok: false, problems: [duplicate(writing.path, writing.id)] };
+    return { ok: false, problems: [duplicate(writing)] };
   }
   return { ok: true, notes };
+}
+
+/** Whether checking `change` takes the store's Notes: an edit names one, and so does a new Note of a kind with links. */
+function needsStore(change: Change): boolean {
+  if ('edit' in change) return true;
+  if (!isKindId(change.create)) return false;
+  const noteKind: NoteKind = noteKinds[change.create];
+  return noteKind.links !== undefined;
 }
 
 /** Remove `folder` and each folder above it, up to and including `top`. Each must be empty. */
@@ -124,7 +141,9 @@ function planEdit(change: EditChange, note: Note, today: string): CheckedFile {
 
   const { candidate, problems } = readCandidate(note.path, note.text);
   if (!candidate) return { problems };
-  let text = setFields(candidate, change.set ?? {});
+
+  const set = withNoteLinks(change.set ?? {}, noteKinds[note.kind]);
+  let text = setFields(candidate, set);
   if (change.log !== undefined) {
     const { body, headings } = candidate;
     text = withBody(text, body, withHistoryLine(body, headings, historyLine(today, change.log)));
@@ -135,19 +154,27 @@ function planEdit(change: EditChange, note: Note, today: string): CheckedFile {
 
 /** The Note a create change would write, or the Problems that refuse it. */
 async function planCreate(storeDir: string, change: CreateChange, today: string): Promise<CheckedFile> {
-  const { create: kindId, name } = change;
+  const { create: kindId, name, word } = change;
   if (!isKindId(kindId)) {
     const message = `${kindId} is not a Note kind. Known kinds: ${kindIds.join(', ')}.`;
     return { problems: [problem('', 'kind-unknown', message)] };
   }
+
   const noteKind: NoteKind = noteKinds[kindId];
-  if (!VALID_NAME.test(name)) {
-    const message = `${name} is not a valid name: use kebab-case parts joined by dots, like demo-academy or demo-academy.2.`;
+  const invalid = [name, word].find((piece) => piece !== undefined && !SLUG.test(piece));
+  if (invalid !== undefined) {
+    const message = `"${invalid}" is not a valid name or word: use one kebab-case slug with no dots, like demo-academy.`;
+    return { problems: [problem('', 'name-invalid', message)] };
+  }
+  if (word !== undefined && !noteKind.takesWord) {
+    const message = `A ${kindId} Note takes no word: its name is one slug, so "${word}" has no place in it.`;
     return { problems: [problem('', 'name-invalid', message)] };
   }
 
-  const { folder, id } = await noteKind.place(name, storeDir);
-  const fields = noteKind.initial({ name, today });
+  const { folder, id } = place(noteKind, name, word);
+  const path = `${folder}/${id}.md`;
+
+  const fields = { schema: schemaOf(kindId), id, ...noteKind.initial({ name, today }) };
   const tag = noteKind.initialHistoryTag ? `${noteKind.initialHistoryTag}: ` : '';
   const body = noteKind.sections
     .map((section) => {
@@ -155,11 +182,11 @@ async function planCreate(storeDir: string, change: CreateChange, today: string)
       return `\n## ${section.name}\n${lines}`;
     })
     .join('');
-  const path = `${folder}/${id}.md`;
+  const text = noteText(withNoteLinks(fields, noteKind), body);
 
-  const checked = checkedNote(path, noteText({ schema: schemaOf(kindId), id, ...fields }, body));
+  const checked = checkedNote(path, text);
   if (!checked.note) return checked;
-  if (await exists(join(storeDir, path))) return { problems: [duplicate(path, id)] };
+  if (await exists(join(storeDir, path))) return { problems: [duplicate(checked.note)] };
   return checked;
 }
 
@@ -170,8 +197,10 @@ function checkedNote(path: string, text: string): CheckedFile {
   return { note, problems: [] };
 }
 
-function duplicate(path: string, id: string): Problem {
-  return problem(path, 'id-duplicate', `A Note with id ${id} already exists.`);
+function duplicate({ kind, path, id }: Note): Problem {
+  const noteKind: NoteKind = noteKinds[kind];
+  const wayOut = noteKind.takesWord ? ' To create another, add a word after the name that no other one has.' : '';
+  return problem(path, 'id-duplicate', `A Note with id ${id} already exists.${wayOut}`);
 }
 
 function unknownId(id: string): Problem {

@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const repoDir = fileURLToPath(new URL('../..', import.meta.url));
 const demoStoreDir = join(repoDir, 'demo-store');
@@ -63,19 +63,135 @@ describe('check:note', () => {
     const result = await run('check-note', '--help');
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
-    expect(result.stdout).toContain('check:note [--store <dir>]');
+    expect(result.stdout).toContain('check:note [<path>...] [--store <dir>]');
+    expect(result.stdout).toContain('path-unknown');
+  });
+
+  describe('with paths', () => {
+    /** Breaks the Demo opportunity and writes a second broken Note, so a test sees which of them was checked. */
+    beforeEach(async () => {
+      const text = await readFile(join(storeDir, opportunityPath), 'utf8');
+      await writeFile(join(storeDir, opportunityPath), text.replace(/^schema: .*\n/m, ''));
+      await writeFile(join(storeDir, 'job-search/companies/demo-academy/unnamed.opportunity.md'), 'No schema line.\n');
+    });
+
+    // `pnpm` runs the script from the package root, and puts the folder it was started in, in INIT_CWD.
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    /** The one line a check of the broken Demo opportunity prints, and nothing about the other broken Note. */
+    const oneLine = new RegExp(`^${opportunityPath}  schema-missing  .*\\n$`);
+
+    test('checks only the file named from the store\'s root, and exits 1', async () => {
+      const result = await run('check-note', '--store', storeDir, opportunityPath);
+
+      expect(result).toMatchObject({ code: 1, stderr: '' });
+      expect(result.stdout).toMatch(oneLine);
+    });
+
+    test.each([
+      {
+        why: 'a ./ path, from the folder pnpm was started in',
+        startedIn: 'job-search/companies',
+        named: () => './demo-academy/demo-academy.opportunity.md'
+      },
+      {
+        why: 'a ../ path, from the folder pnpm was started in',
+        startedIn: 'job-search/companies',
+        named: () => '../companies/demo-academy/demo-academy.opportunity.md'
+      },
+      { why: 'an absolute path', startedIn: '', named: () => join(storeDir, opportunityPath) },
+      {
+        why: 'a relative path with no INIT_CWD, from the current folder',
+        startedIn: undefined,
+        named: () => relative(repoDir, join(storeDir, opportunityPath))
+      }
+    ])('checks the file named by $why', async ({ startedIn, named }) => {
+      vi.stubEnv('INIT_CWD', startedIn === undefined ? undefined : join(storeDir, startedIn));
+
+      const result = await run('check-note', '--store', storeDir, named());
+
+      expect(result).toMatchObject({ code: 1, stderr: '' });
+      expect(result.stdout).toMatch(oneLine);
+    });
+
+    test('reads a relative --store from the folder pnpm was started in, as it reads a ./ path', async () => {
+      vi.stubEnv('INIT_CWD', join(storeDir, 'job-search'));
+
+      const result = await run('check-note', '--store', '..', './companies/demo-academy/demo-academy.opportunity.md');
+
+      expect(result).toMatchObject({ code: 1, stderr: '' });
+      expect(result.stdout).toMatch(oneLine);
+    });
+
+    test.each([
+      { why: 'the store through a symlink, the file by its real path', store: 'link', file: 'real' },
+      { why: 'the store by its real path, the file through a symlink', store: 'real', file: 'link' }
+    ] as const)('matches an absolute path to $why', async ({ store, file }) => {
+      // A second way into the store, as macOS's /var is to /private/var.
+      const link = join(storeDir, 'link-to-store');
+      await symlink(storeDir, link);
+      const ways = { link, real: await realpath(storeDir) };
+
+      const checked = await run('check-note', '--store', ways[store], join(ways[file], opportunityPath));
+      const typo = await run('check-note', '--store', ways[store], join(ways[file], 'job-search/no-such.md'));
+
+      expect(checked.stdout).toMatch(oneLine);
+      expect(typo.stdout).toMatch(/^job-search\/no-such\.md {2}path-unknown {2}.*\n$/);
+    });
+
+    test('reports path-unknown for a path with no ./ that starts above the store, as tab completion gives', async () => {
+      vi.stubEnv('INIT_CWD', repoDir);
+      const named = `demo-store/${opportunityPath}`;
+
+      const result = await run('check-note', named);
+
+      expect(result.code).toBe(1);
+      expect(result.stdout).toContain(`${named}  path-unknown  `);
+    });
   });
 });
 
 describe('new:note', () => {
-  test('creates a Note in --store, prints its path, exits 0, and the store still passes', async () => {
-    const path = 'job-search/companies/demo-academy-2/demo-academy-2.opportunity.md';
+  test('creates a Company, then its Job opportunity, in --store, prints each path, exits 0, and the store still passes', async () => {
+    const folder = 'job-search/companies/demo-academy-2';
 
-    const result = await run('new-note', 'job-opportunity', 'demo-academy-2', '--store', storeDir);
+    const company = await run('new-note', 'company', 'demo-academy-2', '--store', storeDir);
+    const opportunity = await run('new-note', 'job-opportunity', 'demo-academy-2', '--store', storeDir);
 
-    expect(result).toMatchObject({ code: 0, stderr: '' });
-    expect(result.stdout).toContain(path);
+    expect(company).toMatchObject({ code: 0, stderr: '' });
+    expect(company.stdout).toContain(`${folder}/demo-academy-2.company.md`);
+    expect(opportunity).toMatchObject({ code: 0, stderr: '' });
+    expect(opportunity.stdout).toContain(`${folder}/demo-academy-2.opportunity.md`);
     expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('takes a word for a later opportunity, naming and linking it in its Company\'s folder', async () => {
+    const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+
+    const result = await run('new-note', 'job-opportunity', 'demo-academy', 'data-engineer', '--store', storeDir);
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
+    expect(await readFile(join(storeDir, path), 'utf8')).toContain('company: "[[demo-academy.company]]"');
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('creates a Contact in contacts/, and a second of that name with a word, and the store still passes', async () => {
+    const first = await run('new-note', 'contact', 'sam-example', '--store', storeDir);
+    const second = await run('new-note', 'contact', 'sam-example', 'acme', '--store', storeDir);
+
+    expect(first).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.contact.md\n' });
+    expect(second).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.acme.contact.md\n' });
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('refuses an argument after the word, so two words never pass as one, and writes nothing', async () => {
+    const result = await run('new-note', 'job-opportunity', 'demo-academy', 'data', 'engineer', '--store', storeDir);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr.trim().split('\n')).toEqual([expect.stringContaining('--help')]);
+    await expect(access(join(storeDir, 'job-search/companies/demo-academy/demo-academy.data.opportunity.md'))).rejects.toThrow();
   });
 
   test.each([
@@ -96,8 +212,12 @@ describe('new:note', () => {
     const result = await run('new-note', '--help');
 
     expect(result).toMatchObject({ code: 0, stderr: '' });
-    expect(result.stdout).toContain('new:note <kind> <name>');
+    expect(result.stdout).toContain('new:note <kind> <name> [word]');
     expect(result.stdout).toContain('job-opportunity');
+    expect(result.stdout).toContain('company');
+    // What <name> is differs for a Contact, so the help says both.
+    expect(result.stdout).toContain('  contact\n');
+    expect(result.stdout).toContain('<first>-<last>');
   });
 
   test('a refusal with no file starts its line with the rule', async () => {

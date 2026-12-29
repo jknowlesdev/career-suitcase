@@ -1,5 +1,5 @@
 /**
- * The tables of cases that `index.test.ts` runs against `save`.
+ * The tables of cases that `index.save.test.ts` runs against `save`.
  */
 import type { Change, RuleId } from '../index.ts';
 import { opportunityPath } from './store.ts';
@@ -9,8 +9,32 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
   { rule: 'kind-unknown', why: 'a create of an unknown kind', change: { create: 'nope', name: 'demo-academy' }, path: '' },
   {
     rule: 'name-invalid',
-    why: 'a create named with something other than kebab-case parts joined by dots',
+    why: 'a create named with something other than a kebab-case slug',
     change: { create: 'job-opportunity', name: '../x' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of a Company named with a dot',
+    change: { create: 'company', name: 'demo-academy.2' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of a Job opportunity whose word holds a dot',
+    change: { create: 'job-opportunity', name: 'demo-academy', word: 'data.engineer' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create with an empty word',
+    change: { create: 'job-opportunity', name: 'demo-academy', word: '' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of a Company with a word, which its kind does not take',
+    change: { create: 'company', name: 'demo-academy', word: 'two' },
     path: ''
   },
   {
@@ -30,6 +54,36 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     rule: 'field-invalid',
     why: 'an edit that sets a value with a line break',
     change: { edit: 'demo-academy.opportunity', set: { role: 'Lead\nPlatform' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'link-unresolved',
+    why: 'a create of a Job opportunity whose Company has no Note',
+    change: { create: 'job-opportunity', name: 'b-co' },
+    path: 'job-search/companies/b-co/b-co.opportunity.md'
+  },
+  {
+    rule: 'link-unresolved',
+    why: 'an edit that links a Company with no Note',
+    change: { edit: 'demo-academy.opportunity', set: { company: 'b-co.company' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'link-wrong-kind',
+    why: 'an edit that links a Note of another kind as the Company',
+    change: { edit: 'demo-academy.opportunity', set: { company: 'demo-academy.opportunity' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'link-wrong-kind',
+    why: 'an edit that links a Company as the hiring_manager',
+    change: { edit: 'demo-academy.opportunity', set: { hiring_manager: 'demo-academy.company' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'field-invalid',
+    why: 'an edit that sets a list of links to one Note id',
+    change: { edit: 'demo-academy.opportunity', set: { recruiters: 'dana-example.contact' } },
     path: opportunityPath
   },
   {
@@ -92,10 +146,10 @@ export const setEdits: { why: string; from?: string; to?: string; set: Record<st
   {
     why: 'adds several fields the Note lacks in the order set names them',
     set: { source: 'referral', fit: 'strong' },
-    before: 'stage: drafting\n',
-    after: 'stage: drafting\nsource: referral\nfit: strong\n'
+    before: 'hiring_manager:\n',
+    after: 'hiring_manager:\nsource: referral\nfit: strong\n'
   },
-  { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'stage: drafting\n', after: 'stage: drafting\nsource: referral\n' },
+  { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'hiring_manager:\n', after: 'hiring_manager:\nsource: referral\n' },
   {
     why: 'counts offsets past a byte order mark',
     from: '---\nschema',

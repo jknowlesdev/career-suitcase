@@ -1,0 +1,473 @@
+/** `save`'s tests, through the notes module's interface (`index.ts`), grouped by behavior. How they are laid out: **Tests** in CODING_STANDARDS.md. */
+import { access, rm } from 'node:fs/promises';
+import { describe, expect, vi } from 'vitest';
+import { load, save, type Change } from './index.ts';
+import { refusedChanges, setEdits } from './test-utils/save-cases.ts';
+import { companyPath, contactPath, opportunityPath, problem, storeContents, test, today } from './test-utils/store.ts';
+
+// An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: making the existence check miss for the rollback test.
+vi.mock('node:fs/promises', { spy: true });
+
+describe('save', () => {
+  describe('create', () => {
+    test('creates a Company that passes the check, with no status, and returns it as a Note', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: company/v1',
+        'id: demo-academy.company',
+        'name: demo-academy',
+        'website:',
+        '---',
+        '',
+        '## Research',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+
+      const result = await save(store.dir, [{ create: 'company', name: 'demo-academy' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'company',
+            path: companyPath,
+            id: 'demo-academy.company',
+            fields: { schema: 'company/v1', id: 'demo-academy.company', name: 'demo-academy', website: null },
+            text
+          }
+        ]
+      });
+      expect(await store.read(companyPath)).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('creates a Job opportunity that passes the check, and returns it as a Note', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: job-opportunity/v1',
+        'id: demo-academy.opportunity',
+        'company: "[[demo-academy.company]]"',
+        'role: \'\'',
+        'status: open',
+        'stage: drafting',
+        'recruiters: []',
+        'hiring_manager:',
+        '---',
+        '',
+        '## Fit',
+        '',
+        '## Messages',
+        '',
+        '## Remarks',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: drafting: created',
+        ''
+      ].join('\n');
+      await save(store.dir, [{ create: 'company', name: 'demo-academy' }], { today });
+
+      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'job-opportunity',
+            path: opportunityPath,
+            id: 'demo-academy.opportunity',
+            fields: {
+              schema: 'job-opportunity/v1',
+              id: 'demo-academy.opportunity',
+              company: 'demo-academy.company',
+              role: '',
+              status: 'open',
+              stage: 'drafting',
+              recruiters: [],
+              hiring_manager: null
+            },
+            text
+          }
+        ]
+      });
+      expect(await store.read()).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('creates a Contact in the flat contacts folder, every key present and blank but its name, that passes the check', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: contact/v1',
+        'id: dana-example.contact',
+        'name: dana-example',
+        'title:',
+        'company:',
+        'agency:',
+        'email:',
+        'phone:',
+        'linkedin_url:',
+        '---',
+        '',
+        '## Remarks',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+
+      const result = await save(store.dir, [{ create: 'contact', name: 'dana-example' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'contact',
+            path: contactPath,
+            id: 'dana-example.contact',
+            fields: {
+              schema: 'contact/v1',
+              id: 'dana-example.contact',
+              name: 'dana-example',
+              title: null,
+              company: null,
+              agency: null,
+              email: null,
+              phone: null,
+              linkedin_url: null
+            },
+            text
+          }
+        ]
+      });
+      expect(await store.read(contactPath)).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('refuses a second Contact of the same name until given a word, which names it apart in the same folder', async ({ store }) => {
+      await save(store.dir, [{ create: 'contact', name: 'dana-example' }], { today });
+
+      expect(await save(store.dir, [{ create: 'contact', name: 'dana-example' }], { today })).toEqual({
+        ok: false,
+        problems: [{ ...problem(contactPath, 'id-duplicate'), message: expect.stringContaining('add a word') }]
+      });
+      expect(await save(store.dir, [{ create: 'contact', name: 'dana-example', word: 'acme' }], { today })).toMatchObject({
+        ok: true,
+        notes: [{
+          id: 'dana-example.acme.contact',
+          path: 'job-search/contacts/dana-example.acme.contact.md',
+          // The word tells the files apart; it is no part of the person's name.
+          fields: { name: 'dana-example' }
+        }]
+      });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('names the first opportunity at a Company bare, and refuses a second with no word, saying to add one', async ({ store }) => {
+      await save(store.dir, [{ create: 'company', name: 'demo-academy' }], { today });
+      const change = { create: 'job-opportunity', name: 'demo-academy' } satisfies Change;
+
+      expect(await save(store.dir, [change], { today })).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.opportunity' }] });
+      // The one place a message's wording is checked: it must tell the User the way out.
+      expect(await save(store.dir, [change], { today })).toEqual({
+        ok: false,
+        problems: [{ ...problem(opportunityPath, 'id-duplicate'), message: expect.stringContaining('add a word') }]
+      });
+    });
+
+    test('names a later opportunity at a Company with the word given, in that Company\'s folder, linked to it', async ({ store }) => {
+      await store.copyDemoStore();
+
+      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+
+      expect(result).toMatchObject({
+        ok: true,
+        notes: [{
+          id: 'demo-academy.data-engineer.opportunity',
+          path: 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md',
+          fields: { company: 'demo-academy.company' }
+        }]
+      });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('refuses two creates of the same id in one batch, and writes neither', async ({ store }) => {
+      const changes = [{ create: 'company', name: 'demo-academy' }, { create: 'company', name: 'demo-academy' }] satisfies Change[];
+
+      const result = await save(store.dir, changes, { today });
+
+      expect(result).toEqual({ ok: false, problems: [problem(companyPath, 'id-duplicate')] });
+      expect(await storeContents(store.dir)).toEqual([]);
+    });
+  });
+
+  describe('edit', () => {
+    describe('set', () => {
+      test('changes only the named field, and returns the Note', async ({ store }) => {
+        await store.copyDemoStore();
+        const text = (await store.read()).replace('stage: drafting\n', 'stage: applied\n');
+
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'applied' } }], { today });
+
+        expect(result).toEqual({
+          ok: true,
+          notes: [
+            {
+              kind: 'job-opportunity',
+              path: opportunityPath,
+              id: 'demo-academy.opportunity',
+              fields: expect.objectContaining({ stage: 'applied', role: 'Senior Software Engineer' }),
+              text
+            }
+          ]
+        });
+        expect(await store.read()).toBe(text);
+      });
+
+      test('takes a link field\'s value as a Note id, and writes it as a quoted Note link', async ({ store }) => {
+        await store.copyDemoStore();
+        await save(store.dir, [{ create: 'company', name: 'b-co' }], { today });
+        const original = await store.read(contactPath);
+
+        // A Contact's Company link places no file, so it can change to another Company's.
+        const result = await save(store.dir, [{ edit: 'dana-example.contact', set: { company: 'b-co.company' } }], { today });
+
+        expect(result).toMatchObject({ ok: true, notes: [{ fields: { company: 'b-co.company' } }] });
+        expect(await store.read(contactPath)).toBe(original.replace('"[[demo-academy.company]]"', '"[[b-co.company]]"'));
+      });
+
+      test('fills a blank link field with a quoted Note link, and blanks it again with null', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const linked = original.replace('hiring_manager:\n', 'hiring_manager: "[[dana-example.contact]]"\n');
+
+        const set = { hiring_manager: 'dana-example.contact' };
+        expect(await save(store.dir, [{ edit: 'demo-academy.opportunity', set }], { today })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(linked);
+
+        const blank = { hiring_manager: null };
+        expect(await save(store.dir, [{ edit: 'demo-academy.opportunity', set: blank }], { today })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original);
+      });
+
+      test.for(setEdits)('$why', async ({ from, to, set, before, after }, { store }) => {
+        await store.copyDemoStore();
+        if (from !== undefined && to !== undefined) await store.editOpportunity(from, to);
+        const original = await store.read();
+        expect(original.split(before)).toHaveLength(2);
+
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set }], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original.replace(before, after));
+      });
+    });
+
+    describe('log', () => {
+      test('adds one History line, dated today, and the Note still passes the check', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const created = '- 2026-12-10: drafting: created\n';
+
+        const result = await save(
+          store.dir,
+          [{ edit: 'demo-academy.opportunity', log: 'applied: sent the application' }],
+          { today: '2026-12-11' }
+        );
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-11: applied: sent the application\n`));
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+    });
+
+    test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {
+      await store.copyDemoStore();
+      const original = (await store.read()).replaceAll('\n', '\r\n');
+      await store.write(opportunityPath, original);
+      const created = '- 2026-12-10: drafting: created\r\n';
+
+      const result = await save(
+        store.dir,
+        [{ edit: 'demo-academy.opportunity', set: { source: 'referral' }, log: 'contact: recruiter emailed' }],
+        { today }
+      );
+
+      expect(result).toMatchObject({ ok: true });
+      expect(await store.read()).toBe(
+        original
+          .replace('hiring_manager:\r\n', 'hiring_manager:\r\nsource: referral\r\n')
+          .replace(created, `${created}- 2026-12-10: contact: recruiter emailed\r\n`)
+      );
+    });
+
+    test('a second edit of the same Note in one batch builds on the first', async ({ store }) => {
+      await store.copyDemoStore();
+      const original = await store.read();
+      const created = '- 2026-12-10: drafting: created\n';
+      const changes = [
+        { edit: 'demo-academy.opportunity', set: { stage: 'applied' } },
+        { edit: 'demo-academy.opportunity', log: 'applied: sent the application' }
+      ] satisfies Change[];
+
+      const result = await save(store.dir, changes, { today });
+
+      const text = original
+        .replace('stage: drafting\n', 'stage: applied\n')
+        .replace(created, `${created}- 2026-12-10: applied: sent the application\n`);
+      expect(result).toMatchObject({ ok: true, notes: [{ path: opportunityPath, text }] });
+      expect(await store.read()).toBe(text);
+    });
+
+    test('round-trips the demo store\'s front matter: setting every scalar field to its own value changes no byte', async ({ store }) => {
+      await store.copyDemoStore();
+      const before = await storeContents(store.dir);
+      const { notes } = await load(store.dir);
+      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, contactPath]);
+      const changes = notes.flatMap(({ id, fields }) => {
+        // `set` writes one scalar, so a list of links, such as `recruiters`, stays out of it.
+        const scalars = Object.fromEntries(
+          Object.entries(fields).flatMap(([key, value]) => (Array.isArray(value) ? [] : [[key, value] as const]))
+        );
+        return [{ edit: id, set: scalars }, { edit: id }];
+      });
+
+      const result = await save(store.dir, changes, { today });
+
+      expect(result).toMatchObject({ ok: true, notes: notes.map(({ text }) => ({ text })) });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+  });
+
+  describe('refusals', () => {
+    test.for(refusedChanges)(
+      'refuses $why with $rule, and leaves the store unchanged',
+      async ({ rule, change, path }, { store }) => {
+        await store.copyDemoStore();
+        const before = await storeContents(store.dir);
+
+        const result = await save(store.dir, [change], { today });
+
+        expect(result).toEqual({ ok: false, problems: [problem(path, rule)] });
+        expect(await storeContents(store.dir)).toEqual(before);
+      }
+    );
+
+    test('refuses an edit that links another Company with note-misplaced, since save moves no file', async ({ store }) => {
+      await store.copyDemoStore();
+      await save(store.dir, [{ create: 'company', name: 'b-co' }], { today });
+      const before = await storeContents(store.dir);
+
+      const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { company: 'b-co.company' } }], { today });
+
+      expect(result).toEqual({ ok: false, problems: [problem(opportunityPath, 'note-misplaced')] });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+
+    test('refuses a new opportunity while its Company Note is misplaced, since that file is not a Note', async ({ store }) => {
+      await store.copyDemoStore();
+      await store.move(companyPath, 'job-search/companies/other-co/demo-academy.company.md');
+      const before = await storeContents(store.dir);
+
+      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+
+      const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+      expect(result).toEqual({ ok: false, problems: [problem(path, 'link-unresolved')] });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+
+    test('checks every change before writing any, and reports every Problem', async ({ store }) => {
+      const result = await save(
+        store.dir,
+        [
+          { create: 'company', name: 'a-co' },
+          { create: 'nope', name: 'b-co' },
+          { create: 'job-opportunity', name: '../x' }
+        ],
+        { today }
+      );
+
+      expect(result).toEqual({ ok: false, problems: [problem('', 'kind-unknown'), problem('', 'name-invalid')] });
+      expect(await storeContents(store.dir)).toEqual([]);
+    });
+  });
+
+  describe('batches', () => {
+    test('with no changes, returns no Notes and writes nothing', async ({ store }) => {
+      expect(await save(store.dir, [], { today })).toEqual({ ok: true, notes: [] });
+      expect(await storeContents(store.dir)).toEqual([]);
+    });
+
+    test('creates a Company and its Job opportunity together, whichever comes first', async ({ store }) => {
+      const changes = [
+        { create: 'job-opportunity', name: 'a-co' },
+        { create: 'company', name: 'a-co' },
+        { create: 'company', name: 'b-co' },
+        { create: 'job-opportunity', name: 'b-co' }
+      ] satisfies Change[];
+
+      const result = await save(store.dir, changes, { today });
+
+      expect(result).toMatchObject({
+        ok: true,
+        notes: [{ id: 'a-co.opportunity' }, { id: 'a-co.company' }, { id: 'b-co.company' }, { id: 'b-co.opportunity' }]
+      });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('when a write fails partway, rolls back what it wrote and reports id-duplicate', async ({ store }) => {
+      await store.copyDemoStore();
+      // After save checks that `b-co` is free, another program writes its file.
+      const taken = 'job-search/companies/b-co/b-co.company.md';
+      await store.write(taken, 'written by another program\n');
+      vi.mocked(access).mockRejectedValueOnce(new Error('ENOENT')).mockRejectedValueOnce(new Error('ENOENT'));
+      const before = await storeContents(store.dir);
+      const changes = [
+        { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+        { create: 'company', name: 'a-co' },
+        { create: 'company', name: 'b-co' }
+      ] satisfies Change[];
+
+      const result = await save(store.dir, changes, { today });
+
+      expect(result).toEqual({ ok: false, problems: [problem(taken, 'id-duplicate')] });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+
+    test('when an undo step fails, still runs the rest, then throws that failure', async ({ store }) => {
+      await store.copyDemoStore();
+      await store.write('job-search/companies/b-co/b-co.company.md', 'written by another program\n');
+      vi.mocked(access).mockRejectedValueOnce(new Error('ENOENT')).mockRejectedValueOnce(new Error('ENOENT'));
+      vi.mocked(rm).mockRejectedValueOnce(new Error('cannot remove'));
+      const original = await store.read();
+      const changes = [
+        { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+        { create: 'company', name: 'a-co' },
+        { create: 'company', name: 'b-co' }
+      ] satisfies Change[];
+
+      await expect(save(store.dir, changes, { today })).rejects.toThrow('cannot remove');
+      expect(await store.read()).toBe(original);
+    });
+  });
+
+  describe('dryRun', () => {
+    test('returns the Notes it would write, and writes nothing', async ({ store }) => {
+      const result = await save(store.dir, [{ create: 'company', name: 'demo-academy' }], { today, dryRun: true });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ path: companyPath, id: 'demo-academy.company', text: expect.any(String) }] });
+      expect(await storeContents(store.dir)).toEqual([]);
+    });
+
+    test('reports the Problems that refuse a change, and writes nothing', async ({ store }) => {
+      const result = await save(store.dir, [{ create: 'nope', name: 'a-co' }], { today, dryRun: true });
+
+      expect(result).toEqual({ ok: false, problems: [problem('', 'kind-unknown')] });
+      expect(await storeContents(store.dir)).toEqual([]);
+    });
+  });
+});

@@ -5,15 +5,21 @@ export type Change = CreateChange | EditChange;
 export interface CreateChange {
   /** A kind id, as a caller such as the CLI was given it; an unknown one is refused with `kind-unknown`. */
   create: string;
-  /** Kebab-case parts joined by dots, such as `demo-academy` or `demo-academy.2`. */
+  /** What the Note is named for, kebab-case with no dots: the Company's slug, such as `demo-academy`, or a Contact's `<first>-<last>`. */
   name: string;
+  /** The User's word that tells a later Note from the first of that name: `data-engineer` in `demo-academy.data-engineer.opportunity`. */
+  word?: string;
 }
 
 /** Edit the Note whose Note id `edit` names, in place: every byte the edit doesn't change stays as it was (ADR 0007). */
 export interface EditChange {
   /** A Note id, such as `demo-academy.opportunity`. */
   edit: string;
-  /** Front-matter fields to set; a field not named stays as it was. */
+  /**
+   * Front-matter fields to set; a field not named stays as it was. A link field takes a Note id, as `load` returns it.
+   *
+   * A list of links, such as `recruiters`, can't be set: no caller needs it yet.
+   */
   set?: Record<string, FieldValue>;
   /** A History line's text, such as `applied: sent the application`; `save` adds it, dated today, after the section's last line. */
   log?: string;

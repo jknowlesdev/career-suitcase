@@ -1,16 +1,23 @@
 /**
- * What the notes module's test files share: a test's store, and the demo store's paths and date.
+ * What the notes module's test files share: a test's store, the demo store's paths and date, and the Problem a test expects.
  * Why it lives here, not in a test file: **Tests** in CODING_STANDARDS.md.
  */
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { test as baseTest } from 'vitest';
+import { expect, test as baseTest } from 'vitest';
+import type { RuleId } from '../index.ts';
 
 export const today = '2026-12-10';
 export const demoStoreDir = fileURLToPath(new URL('../../../demo-store', import.meta.url));
+export const companyPath = 'job-search/companies/demo-academy/demo-academy.company.md';
+export const contactPath = 'job-search/contacts/dana-example.contact.md';
 export const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+
+/** A Problem as `save` and `load` report it; its message wording isn't tested. */
+export const problem = (path: string, rule: RuleId, severity: 'error' | 'warning' = 'error') =>
+  ({ path, rule, severity, message: expect.any(String) });
 
 /** Every path in a folder, with each file's text, to show a call wrote nothing. */
 export async function storeContents(dir: string) {
@@ -36,6 +43,11 @@ export const test = baseTest.extend('store', async ({}, { onCleanup }) => {
     async write(path: string, text: string) {
       await mkdir(join(dir, dirname(path)), { recursive: true });
       await writeFile(join(dir, path), text);
+    },
+    /** Moves a file in the store, making the folder it goes to first. */
+    async move(from: string, to: string) {
+      await mkdir(join(dir, dirname(to)), { recursive: true });
+      await rename(join(dir, from), join(dir, to));
     },
     /** Replaces `from` with `to` in the demo opportunity, and returns its text from before. */
     async editOpportunity(from: string, to: string) {
