@@ -5,8 +5,12 @@ export type Change = CreateChange | EditChange;
 export interface CreateChange {
   /** A kind id, as a caller such as the CLI was given it; an unknown one is refused with `kind-unknown`. */
   create: string;
-  /** What the Note is named for, kebab-case with no dots: the Company's slug, such as `demo-academy`, or a Contact's `<first>-<last>`. */
-  name: string;
+  /**
+   * What the Note is named for, kebab-case with no dots: the Company's slug, such as `demo-academy`, or a Contact's `<first>-<last>`.
+   *
+   * Left out for a kind with a single Note, such as `fit-criteria`, and only then.
+   */
+  name?: string;
   /** The User's word that tells a later Note from the first of that name: `data-engineer` in `demo-academy.data-engineer.opportunity`. */
   word?: string;
 }

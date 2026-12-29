@@ -2,7 +2,7 @@
  * The tables of cases that `index.load.test.ts` runs against `load`.
  */
 import type { RuleId } from '../index.ts';
-import { companyPath, contactPath, opportunityPath } from './store.ts';
+import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath } from './store.ts';
 
 /** Every line between the demo opportunity's `---` fences. */
 const demoFields = [
@@ -417,6 +417,12 @@ export const movedNotes: { rule: RuleId; why: string; from: string; to: string }
   },
   {
     rule: 'note-misplaced',
+    why: 'a Job posting outside its opportunity\'s Company\'s folder',
+    from: postingPath,
+    to: 'job-search/companies/other-co/demo-academy.posting.md'
+  },
+  {
+    rule: 'note-misplaced',
     why: 'a Company Note in another folder than its own, reported once, not on the Notes that link it too',
     from: companyPath,
     to: 'job-search/companies/other-co/demo-academy.company.md'
@@ -450,6 +456,18 @@ export const movedNotes: { rule: RuleId; why: string; from: string; to: string }
     why: 'a Contact in a folder inside contacts/',
     from: contactPath,
     to: 'job-search/contacts/old/dana-example.contact.md'
+  },
+  {
+    rule: 'note-misplaced',
+    why: 'a Fit criteria Note in a Company\'s folder, not in the Note folder itself',
+    from: fitCriteriaPath,
+    to: 'job-search/companies/demo-academy/fit-criteria.md'
+  },
+  {
+    rule: 'note-misplaced',
+    why: 'a Fit criteria Note in contacts/',
+    from: fitCriteriaPath,
+    to: 'job-search/contacts/fit-criteria.md'
   }
 ];
 
@@ -461,6 +479,47 @@ export const brokenCompanies: { why: string; from: string; to: string }[] = [
   { why: 'a website that is not a web address', from: 'website: https://demo-academy.example', to: 'website: mailto:hello@demo-academy.example' },
   { why: 'a website left out, not blank', from: 'website: https://demo-academy.example\n', to: '' },
   { why: 'a key the kind does not declare', from: 'website: https://demo-academy.example', to: 'website: https://demo-academy.example\nstatus: open' }
+];
+
+/** Each row breaks the demo Job posting in one way, replacing `from` with `to`. */
+export const brokenPostings: { rule: RuleId; why: string; from: string; to: string }[] = [
+  { rule: 'field-invalid', why: 'a blank title', from: 'title: Senior Software Engineer', to: 'title:' },
+  { rule: 'field-invalid', why: 'a blank captured date', from: 'captured: 2026-12-10', to: 'captured:' },
+  { rule: 'field-invalid', why: 'a date that does not exist', from: 'date_posted: 2026-12-08', to: 'date_posted: 2026-02-30' },
+  { rule: 'field-invalid', why: 'a date in words', from: 'valid_through:', to: 'valid_through: January' },
+  { rule: 'field-invalid', why: 'a listing_url with no https://', from: 'listing_url: https://jobs', to: 'listing_url: jobs' },
+  {
+    rule: 'field-invalid',
+    why: 'an apply_url that is not a web address',
+    from: 'apply_url: https://demo-academy.example/careers/senior-software-engineer',
+    to: 'apply_url: mailto:jobs@demo-academy.example'
+  },
+  { rule: 'field-invalid', why: 'a posting_id YAML reads as a number', from: 'posting_id: DA-104', to: 'posting_id: 104' },
+  { rule: 'field-invalid', why: 'blank locations, not an empty list', from: 'locations:\n  - United States', to: 'locations:' },
+  { rule: 'field-invalid', why: 'an unknown work_mode', from: 'work_mode: remote', to: 'work_mode: distributed' },
+  { rule: 'field-invalid', why: 'an unknown employment_type', from: 'employment_type: full_time', to: 'employment_type: part_time' },
+  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 140K' },
+  { rule: 'field-invalid', why: 'an unknown pay_period', from: 'pay_period: year', to: 'pay_period: month' },
+  { rule: 'pay-range-order', why: 'a pay figure with no period', from: 'pay_period: year', to: 'pay_period:' },
+  { rule: 'pay-range-order', why: 'a minimum above its maximum', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 180000' },
+  { rule: 'field-invalid', why: 'a key left out, not blank', from: 'valid_through:\n', to: '' },
+  { rule: 'field-invalid', why: 'a status, which the kind does not have', from: 'pay_period: year', to: 'pay_period: year\nstatus: open' },
+  {
+    rule: 'link-form',
+    why: 'a Note id with no brackets as its opportunity',
+    from: 'opportunity: "[[demo-academy.opportunity]]"',
+    to: 'opportunity: demo-academy.opportunity'
+  },
+  { rule: 'link-unresolved', why: 'an opportunity no file has', from: '[[demo-academy.opportunity]]', to: '[[nope.opportunity]]' },
+  { rule: 'link-wrong-kind', why: 'a Company as its opportunity', from: '[[demo-academy.opportunity]]', to: '[[demo-academy.company]]' },
+  { rule: 'section-unknown', why: 'a heading outside its eight', from: '## How to apply', to: '## Benefits' },
+  { rule: 'section-missing', why: 'no History section', from: '## History\n\n- 2026-12-10: created\n', to: '' }
+];
+
+/** Each row breaks the demo Fit criteria in one way, replacing `from` with `to`, and expects one `field-invalid` error. */
+export const brokenFitCriteria: { why: string; from: string; to: string }[] = [
+  { why: 'a status, which the Fit criteria has not', from: 'id: fit-criteria', to: 'id: fit-criteria\nstatus: current' },
+  { why: 'a target as a field, not text in a section', from: 'id: fit-criteria', to: 'id: fit-criteria\npay_floor: 130000' }
 ];
 
 /** Each row breaks the demo Contact in one way, replacing `from` with `to`, and expects one error: `field-invalid` when no rule is named. */

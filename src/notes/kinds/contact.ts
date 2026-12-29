@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { NonBlankText, NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
+import { NonBlankText, WebUrl } from '../field-schemas.ts';
+import { NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 
 /** A phone number in international form: `+`, the country code, then groups of digits with single spaces between (ITU-T E.123). */
@@ -21,7 +22,7 @@ export const Contact = NoteBase.extend({
   agency: z.string().nullable(),
   email: z.email('must be an email address, such as dana@demo-academy.example').nullable(),
   phone: z.string(PHONE_MESSAGE).regex(INTERNATIONAL_PHONE, PHONE_MESSAGE).nullable(),
-  linkedin_url: z.httpUrl('must be a full URL, such as https://www.linkedin.example/in/dana-example').nullable()
+  linkedin_url: WebUrl.nullable()
 }).strict();
 export type Contact = z.infer<typeof Contact>;
 

@@ -13,7 +13,9 @@ export const today = '2026-12-10';
 export const demoStoreDir = fileURLToPath(new URL('../../../demo-store', import.meta.url));
 export const companyPath = 'job-search/companies/demo-academy/demo-academy.company.md';
 export const contactPath = 'job-search/contacts/dana-example.contact.md';
+export const fitCriteriaPath = 'job-search/fit-criteria.md';
 export const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
+export const postingPath = 'job-search/companies/demo-academy/demo-academy.posting.md';
 
 /** A Problem as `save` and `load` report it; its message wording isn't tested. */
 export const problem = (path: string, rule: RuleId, severity: 'error' | 'warning' = 'error') =>

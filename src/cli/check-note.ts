@@ -1,13 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { load } from '../notes/index.ts';
-import { demoStoreDir, formatProblem, parseCliArgs } from './shared.ts';
-
-/**
- * The folder the command was started in, which the shell's relative paths are read from:
- * `pnpm` runs this script from the package root, and puts that folder in INIT_CWD.
- */
-const startDir = process.env.INIT_CWD ?? process.cwd();
+import { demoStoreDir, formatProblem, parseCliArgs, startDir } from './shared.ts';
 
 /** A path that starts `./` or `../`, or is `.` or `..`. */
 const DOT_PATH = /^\.\.?(\/|$)/;

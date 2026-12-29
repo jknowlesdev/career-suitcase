@@ -37,6 +37,43 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     change: { create: 'company', name: 'demo-academy', word: 'two' },
     path: ''
   },
+  { rule: 'name-invalid', why: 'a create of a Company with no name', change: { create: 'company' }, path: '' },
+  {
+    rule: 'name-invalid',
+    why: 'a create of the Fit criteria with a name, which its one Note does not take',
+    change: { create: 'fit-criteria', name: 'demo-academy' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of the Fit criteria with an empty name',
+    change: { create: 'fit-criteria', name: '' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of the Fit criteria with a word',
+    change: { create: 'fit-criteria', word: 'two' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a posting named with two dots',
+    change: { create: 'job-posting', name: 'demo-academy.data.engineer' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a posting named with a slash',
+    change: { create: 'job-posting', name: 'demo-academy./x' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a posting given a word',
+    change: { create: 'job-posting', name: 'demo-academy', word: 'data-engineer' },
+    path: ''
+  },
   {
     rule: 'id-duplicate',
     why: 'a create of an id that already exists',
@@ -79,6 +116,12 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     why: 'a create of a Job opportunity whose Company has no Note',
     change: { create: 'job-opportunity', name: 'b-co' },
     path: 'job-search/companies/b-co/b-co.opportunity.md'
+  },
+  {
+    rule: 'link-unresolved',
+    why: 'a posting for a missing opportunity',
+    change: { create: 'job-posting', name: 'b-co' },
+    path: ''
   },
   {
     rule: 'link-unresolved',
@@ -154,5 +197,34 @@ export const setEdits: { why: string; from?: string; to?: string; set: Record<st
     set: { fit: 'strong' },
     before: 'fit:\n',
     after: 'fit: strong\n'
+  }
+];
+
+/** Each row puts a file that fails its own check in a store with one opportunity, then expects `next` as its next Job posting's id. */
+export const numbersInUse: { why: string; file: string; next: string }[] = [
+  {
+    why: 'a first posting that fails its check',
+    file: 'job-search/companies/demo-academy/demo-academy.posting.md',
+    next: 'demo-academy.posting.2'
+  },
+  {
+    why: 'a numbered file that fails its check',
+    file: 'job-search/companies/demo-academy/demo-academy.posting.7.md',
+    next: 'demo-academy.posting.8'
+  },
+  {
+    why: 'a file in another folder',
+    file: 'job-search/companies/other-co/demo-academy.posting.3.md',
+    next: 'demo-academy.posting.4'
+  },
+  {
+    why: 'no number in an Original',
+    file: 'job-search/companies/demo-academy/demo-academy.posting.5.original.pdf',
+    next: 'demo-academy.posting'
+  },
+  {
+    why: 'no number of another opportunity\'s',
+    file: 'job-search/companies/demo-academy/demo-academy.data-engineer.posting.5.md',
+    next: 'demo-academy.posting'
   }
 ];

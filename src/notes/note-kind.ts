@@ -14,9 +14,6 @@ export const NoteBase = z.object({
   id: z.string()
 });
 
-/** Text a field must have, such as a display name. */
-export const NonBlankText = z.string().regex(/\S/, 'must not be blank');
-
 /** The folder a kind's Notes sit in, as data `placement.ts` reads. */
 export type FolderRule = (
   /** A folder of its own, one per Company: the Company Note's rule. */
@@ -25,6 +22,8 @@ export type FolderRule = (
   | { companyVia: string }
   /** One folder for every Note of the kind, of this name, whatever the Note links: the Contact's rule. */
   | { flat: string }
+  /** The Note folder itself, for a kind with exactly one Note: its id is its part alone, so a create takes no name. Fit criteria's rule. */
+  | 'single'
 );
 
 /** What a kind's own rules read: one file's fields and History, holding only what no other rule has reported. */
@@ -47,12 +46,16 @@ export interface NoteKind {
   kindId: KindId;
   /** The fields and the kind's snapshot rules. */
   schema: z.ZodType;
-  /** The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`. */
-  part: 'company' | 'opportunity' | 'contact';
+  /** The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`; a `single` kind's whole name. */
+  part: 'company' | 'opportunity' | 'posting' | 'contact' | 'fit-criteria';
   /** The folder its Notes sit in. */
   folder: FolderRule;
   /** Whether a create may add a word of the User's before the part, to tell a later Note from the first. */
   takesWord?: boolean;
+  /** Whether a create names it by its Job opportunity's prefix, `<co>[.<word>]`, rather than by one slug. */
+  namedByPrefix?: boolean;
+  /** Whether Notes of one name are numbered: the first with no number, then `.2`, as a repost's Job posting is. */
+  numbered?: boolean;
   /** The fields a new Note starts with, besides `schema` and `id`. */
   initial(options: { name: string; today: string }): Record<string, unknown>;
   /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */

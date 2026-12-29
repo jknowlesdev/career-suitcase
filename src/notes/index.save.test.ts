@@ -1,9 +1,10 @@
 /** `save`'s tests, through the notes module's interface (`index.ts`), grouped by behavior. How they are laid out: **Tests** in CODING_STANDARDS.md. */
 import { access, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { load, save, type Change } from './index.ts';
-import { refusedChanges, setEdits } from './test-utils/save-cases.ts';
-import { companyPath, contactPath, opportunityPath, problem, storeContents, test, today } from './test-utils/store.ts';
+import { numbersInUse, refusedChanges, setEdits } from './test-utils/save-cases.ts';
+import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, problem, storeContents, test, today } from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: making the existence check miss for the rollback test.
 vi.mock('node:fs/promises', { spy: true });
@@ -172,6 +173,56 @@ describe('save', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test('creates the one Fit criteria Note from no name, in the Note folder itself, that passes the check', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: fit-criteria/v1',
+        'id: fit-criteria',
+        '---',
+        '',
+        '## Role fit',
+        '',
+        '## Pay',
+        '',
+        '## Location',
+        '',
+        '## Company',
+        '',
+        '## Past decisions',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+
+      const result = await save(store.dir, [{ create: 'fit-criteria' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'fit-criteria',
+            path: fitCriteriaPath,
+            id: 'fit-criteria',
+            fields: { schema: 'fit-criteria/v1', id: 'fit-criteria' },
+            text
+          }
+        ]
+      });
+      expect(await store.read(fitCriteriaPath)).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('refuses a second Fit criteria Note, with no advice to add a word', async ({ store }) => {
+      await save(store.dir, [{ create: 'fit-criteria' }], { today });
+
+      expect(await save(store.dir, [{ create: 'fit-criteria' }], { today })).toEqual({
+        ok: false,
+        problems: [{ ...problem(fitCriteriaPath, 'id-duplicate'), message: expect.not.stringContaining('word') }]
+      });
+    });
+
     test('refuses a second Contact of the same name until given a word, which names it apart in the same folder', async ({ store }) => {
       await save(store.dir, [{ create: 'contact', name: 'dana-example' }], { today });
 
@@ -219,6 +270,85 @@ describe('save', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test('creates a Job posting that passes the check, linked to its opportunity, in its Company\'s folder', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: job-posting/v1',
+        'id: demo-academy.posting',
+        'opportunity: "[[demo-academy.opportunity]]"',
+        'captured: 2026-12-10',
+        'listing_url:',
+        'apply_url:',
+        'title: demo-academy',
+        'date_posted:',
+        'valid_through:',
+        'posting_id:',
+        'locations: []',
+        'work_mode:',
+        'employment_type:',
+        'pay_posted_min:',
+        'pay_posted_max:',
+        'pay_period:',
+        '---',
+        '',
+        '## About the company',
+        '',
+        '## About the role',
+        '',
+        '## Responsibilities',
+        '',
+        '## Requirements',
+        '',
+        '## Nice to have',
+        '',
+        '## Pay and benefits',
+        '',
+        '## How to apply',
+        '',
+        '## Other',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+      await save(store.dir, [{ create: 'company', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }], { today });
+
+      const result = await save(store.dir, [{ create: 'job-posting', name: 'demo-academy' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'job-posting',
+            path: postingPath,
+            id: 'demo-academy.posting',
+            fields: {
+              schema: 'job-posting/v1',
+              id: 'demo-academy.posting',
+              opportunity: 'demo-academy.opportunity',
+              captured: '2026-12-10',
+              listing_url: null,
+              apply_url: null,
+              title: 'demo-academy',
+              date_posted: null,
+              valid_through: null,
+              posting_id: null,
+              locations: [],
+              work_mode: null,
+              employment_type: null,
+              pay_posted_min: null,
+              pay_posted_max: null,
+              pay_period: null
+            },
+            text
+          }
+        ]
+      });
+      expect(await store.read(postingPath)).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
     test('refuses two creates of the same id in one batch, and writes neither', async ({ store }) => {
       const changes = [{ create: 'company', name: 'demo-academy' }, { create: 'company', name: 'demo-academy' }] satisfies Change[];
 
@@ -226,6 +356,75 @@ describe('save', () => {
 
       expect(result).toEqual({ ok: false, problems: [problem(companyPath, 'id-duplicate')] });
       expect(await storeContents(store.dir)).toEqual([]);
+    });
+  });
+
+  describe('numbers', () => {
+    const folder = 'job-search/companies/demo-academy';
+    const posting = { create: 'job-posting', name: 'demo-academy' } satisfies Change;
+    const opportunity = [{ create: 'company', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }] satisfies Change[];
+
+    test('names a repost .posting.2, beside the first', async ({ store }) => {
+      await save(store.dir, [...opportunity, posting], { today });
+
+      const result = await save(store.dir, [posting], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.posting.2', path: `${folder}/demo-academy.posting.2.md` }] });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('numbers two creates in one batch, the first with no number', async ({ store }) => {
+      const result = await save(store.dir, [...opportunity, posting, posting], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{}, {}, { id: 'demo-academy.posting' }, { id: 'demo-academy.posting.2' }] });
+    });
+
+    test('gives the next number after the highest in use, leaving a gap unfilled', async ({ store }) => {
+      await save(store.dir, [...opportunity, posting, posting, posting], { today });
+      await rm(join(store.dir, folder, 'demo-academy.posting.2.md'));
+
+      const result = await save(store.dir, [posting], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.posting.4' }] });
+    });
+
+    test.for(numbersInUse)('counts $why, so the next posting is $next', async ({ file, next }, { store }) => {
+      await save(store.dir, opportunity, { today });
+      await store.write(file, 'No schema line.\n');
+
+      const result = await save(store.dir, [posting], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ id: next }] });
+    });
+
+    test('numbers each opportunity\'s postings apart, the opportunity named by its prefix', async ({ store }) => {
+      await save(store.dir, [...opportunity, posting], { today });
+      await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+
+      const result = await save(store.dir, [{ create: 'job-posting', name: 'demo-academy.data-engineer' }], { today });
+
+      expect(result).toMatchObject({
+        ok: true,
+        notes: [{
+          id: 'demo-academy.data-engineer.posting',
+          path: `${folder}/demo-academy.data-engineer.posting.md`,
+          fields: { opportunity: 'demo-academy.data-engineer.opportunity' }
+        }]
+      });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('puts a posting beside its opportunity, wherever the link to its Company leads, not where the name suggests', async ({ store }) => {
+      await save(store.dir, [...opportunity, { create: 'company', name: 'b-co' }], { today });
+      // The opportunity moves to another Company, keeping its name.
+      const moved = 'job-search/companies/b-co/demo-academy.opportunity.md';
+      await store.editOpportunity('[[demo-academy.company]]', '[[b-co.company]]');
+      await store.move(opportunityPath, moved);
+
+      const result = await save(store.dir, [posting], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ path: 'job-search/companies/b-co/demo-academy.posting.md' }] });
+      expect((await load(store.dir)).problems).toEqual([]);
     });
   });
 
@@ -364,9 +563,9 @@ describe('save', () => {
       await store.copyDemoStore();
       const before = await storeContents(store.dir);
       const { notes } = await load(store.dir);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, contactPath]);
+      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, contactPath, fitCriteriaPath]);
       const changes = notes.flatMap(({ id, fields }) => {
-        // `set` writes one scalar, so a list of links, such as `recruiters`, stays out of it.
+        // `set` writes one scalar, so a list, such as the root's `recruiters` or a Job posting's `locations`, stays out of it.
         const scalars = Object.fromEntries(
           Object.entries(fields).flatMap(([key, value]) => (Array.isArray(value) ? [] : [[key, value] as const]))
         );

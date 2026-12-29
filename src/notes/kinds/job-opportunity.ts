@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { HistoryLine } from '../body.ts';
-import { NonBlankText, NoteBase, schemaOf, type Breach, type NoteKind, type RuleInput } from '../note-kind.ts';
+import { CalendarDate, NonBlankText } from '../field-schemas.ts';
+import { NoteBase, schemaOf, type Breach, type NoteKind, type RuleInput } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 import { PayFigure, PayPeriod, payRangeOrder } from '../pay.ts';
 import { noteId } from '../placement.ts';
@@ -62,9 +63,6 @@ function isCloseReason(value: unknown): value is CloseReason | null {
   return value === null || CLOSE_REASONS.some((reason) => reason === value);
 }
 
-/** A date as YYYY-MM-DD that exists, or blank. */
-const OptionalDate = z.iso.date('must be a date written YYYY-MM-DD').nullable();
-
 /** A Job opportunity's front matter: the Zod schema, and as a type the fields it parses to. */
 export const JobOpportunity = NoteBase.extend({
   schema: z.literal(schemaOf('job-opportunity')),
@@ -75,8 +73,8 @@ export const JobOpportunity = NoteBase.extend({
   stage: ruledField('stage-known', isStage, `must be one of ${Object.keys(statusOfStage).join(', ')}`),
   close_reason: ruledField('close-reason-known', isCloseReason, `must be blank or one of ${CLOSE_REASONS.join(', ')}`),
   fit: z.enum(FITS).nullable(),
-  applied: OptionalDate,
-  last_contact: OptionalDate,
+  applied: CalendarDate.nullable(),
+  last_contact: CalendarDate.nullable(),
   recruiters: z.array(NoteLink),
   hiring_manager: NoteLink.nullable(),
   pay_posted_min: PayFigure,

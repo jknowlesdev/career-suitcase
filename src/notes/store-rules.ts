@@ -30,10 +30,12 @@ const storeRules: readonly StoreRule[] = [
 function linksResolve(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {
   return linksOf(note.fields, noteKinds[note.kind])
     .filter(({ id }) => !notesById.has(id))
-    .map(({ field, id }) => {
-      const message = `${field}: [[${id}]] links no Note: no file has that id, or its file has an error Problem.`;
-      return problem(note.path, 'link-unresolved', message);
-    });
+    .map(({ field, id }) => problem(note.path, 'link-unresolved', noSuchNote(field, id)));
+}
+
+/** What `link-unresolved` says of the link to `id` in `field`. */
+export function noSuchNote(field: string, id: string): string {
+  return `${field}: [[${id}]] links no Note: no file has that id, or its file has an error Problem.`;
 }
 
 function linksMatchKind(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {

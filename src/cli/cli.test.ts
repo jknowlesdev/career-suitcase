@@ -177,6 +177,15 @@ describe('new:note', () => {
     expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
   });
 
+  test('creates a repost of a Job posting, its opportunity named by prefix, and the store still passes', async () => {
+    const path = 'job-search/companies/demo-academy/demo-academy.posting.2.md';
+
+    const result = await run('new-note', 'job-posting', 'demo-academy', '--store', storeDir);
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
   test('creates a Contact in contacts/, and a second of that name with a word, and the store still passes', async () => {
     const first = await run('new-note', 'contact', 'sam-example', '--store', storeDir);
     const second = await run('new-note', 'contact', 'sam-example', 'acme', '--store', storeDir);
@@ -184,6 +193,30 @@ describe('new:note', () => {
     expect(first).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.contact.md\n' });
     expect(second).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.acme.contact.md\n' });
     expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('creates the Fit criteria from no name, refuses a second, and the store still passes', async () => {
+    const path = 'job-search/fit-criteria.md';
+    await rm(join(storeDir, path));
+
+    const first = await run('new-note', 'fit-criteria', '--store', storeDir);
+    const second = await run('new-note', 'fit-criteria', '--store', storeDir);
+
+    expect(first).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
+    expect(second.code).toBe(1);
+    expect(second.stderr).toMatch(new RegExp(`^${path}  id-duplicate  `));
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
+  test('refuses a name for the Fit criteria, rather than ignoring it, and writes nothing', async () => {
+    const path = join(storeDir, 'job-search/fit-criteria.md');
+    await rm(path);
+
+    const result = await run('new-note', 'fit-criteria', 'demo-academy', '--store', storeDir);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/^name-invalid {2}/);
+    await expect(access(path)).rejects.toThrow();
   });
 
   test('refuses an argument after the word, so two words never pass as one, and writes nothing', async () => {
@@ -214,10 +247,27 @@ describe('new:note', () => {
     expect(result).toMatchObject({ code: 0, stderr: '' });
     expect(result.stdout).toContain('new:note <kind> <name> [word]');
     expect(result.stdout).toContain('job-opportunity');
+    expect(result.stdout).toContain('job-posting');
     expect(result.stdout).toContain('company');
+    // How a part is named: by its opportunity's prefix.
+    expect(result.stdout).toContain('demo-academy.data-engineer');
     // What <name> is differs for a Contact, so the help says both.
     expect(result.stdout).toContain('  contact\n');
     expect(result.stdout).toContain('<first>-<last>');
+    // The one kind with no <name>.
+    expect(result.stdout).toContain('new:note fit-criteria [--store <dir>]');
+    expect(result.stdout).toContain('  fit-criteria');
+  });
+
+  test('reads a relative --store from the folder pnpm was started in, so it writes there', async () => {
+    const path = 'job-search/companies/b-co/b-co.company.md';
+    vi.stubEnv('INIT_CWD', storeDir);
+
+    const result = await run('new-note', 'company', 'b-co', '--store', '.');
+    vi.unstubAllEnvs();
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
+    await expect(access(join(storeDir, path))).resolves.toBeUndefined();
   });
 
   test('a refusal with no file starts its line with the rule', async () => {

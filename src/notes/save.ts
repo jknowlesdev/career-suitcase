@@ -8,10 +8,10 @@ import { noteText, readCandidate, setFields, withBody } from './note-candidate.t
 import { schemaOf, type NoteKind } from './note-kind.ts';
 import { withNoteLinks } from './note-link.ts';
 import type { Note } from './note.ts';
-import { place } from './placement.ts';
+import { place, type StoreSoFar } from './placement.ts';
 import { problem, type Problem } from './problem.ts';
 import { checkFile, type CheckedFile } from './rules.ts';
-import { checkInStore } from './store-rules.ts';
+import { checkInStore, noSuchNote } from './store-rules.ts';
 
 /** What `save` did: the Notes it wrote, or every Problem that stopped it. */
 export type SaveResult = (
@@ -22,13 +22,18 @@ export type SaveResult = (
 /** A valid name or word: one kebab-case slug. With no dot or slash, it stays one part of a Note id and can never leave the store. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** A valid Job opportunity prefix: the Company's slug, then the opportunity's word after a dot when it has one. No slash, so it can never leave the store. */
+const PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+
 /**
  * Make `changes` in the store: the only write path.
  *
  * Every change is checked before any is written; one with a Problem that is an error stops them all.
  *
  * A Note link is checked against the store as the whole batch would leave it, so one
- * batch can create a Company and its Job opportunity, in either order.
+ * batch can create a Company and its Job opportunity, in either order. A Job opportunity's
+ * part takes its folder from that link, so its opportunity comes first: in the store, or
+ * earlier in the batch.
  *
  * A create never overwrites a file. An edit changes only the bytes it names (ADR 0007),
  * and does not notice a change another program makes to that Note before the write.
@@ -42,9 +47,15 @@ export async function save(storeDir: string, changes: Change[], options: { today
   /** Each Note to write, with its text from before this call; a create has none. */
   const planned: { note: Note; original?: string }[] = [];
   const problems: Problem[] = [];
-  /** The store's Notes, read only when a change needs them. */
+  /** The store's Notes, and the path of each of its files, Note or not; read only when a change needs them. */
   let storeNotes: Note[] = [];
-  if (changes.some(needsStore)) storeNotes = (await load(storeDir)).notes;
+  let storePaths: string[] = [];
+  if (changes.some(needsStore)) {
+    const store = await load(storeDir);
+    storeNotes = store.notes;
+    // A file that isn't a Note has a Problem, so the two together list every file.
+    storePaths = [...store.notes, ...store.problems].map(({ path }) => path);
+  }
 
   for (const change of changes) {
     if ('edit' in change) {
@@ -64,7 +75,13 @@ export async function save(storeDir: string, changes: Change[], options: { today
       continue;
     }
 
-    const { note, problems: refused } = await planCreate(storeDir, change, options.today);
+    const plannedNotes = planned.map(({ note }) => note);
+    // The later of two versions of a Note wins, so a create sees what the batch has made of the store.
+    const soFar = {
+      notesById: new Map([...storeNotes, ...plannedNotes].map((note) => [note.id, note])),
+      paths: [...storePaths, ...plannedNotes.map(({ path }) => path)]
+    };
+    const { note, problems: refused } = await planCreate(storeDir, change, options.today, soFar);
     problems.push(...refused);
     if (!note) continue;
     if (planned.some((plan) => plan.note.path === note.path)) problems.push(duplicate(note));
@@ -153,28 +170,48 @@ function planEdit(change: EditChange, note: Note, today: string): CheckedFile {
 }
 
 /** The Note a create change would write, or the Problems that refuse it. */
-async function planCreate(storeDir: string, change: CreateChange, today: string): Promise<CheckedFile> {
-  const { create: kindId, name, word } = change;
+async function planCreate(storeDir: string, change: CreateChange, today: string, soFar: StoreSoFar): Promise<CheckedFile> {
+  // No name is an empty one, which every kind that takes a name refuses.
+  const { create: kindId, name = '', word } = change;
   if (!isKindId(kindId)) {
     const message = `${kindId} is not a Note kind. Known kinds: ${kindIds.join(', ')}.`;
     return { problems: [problem('', 'kind-unknown', message)] };
   }
 
   const noteKind: NoteKind = noteKinds[kindId];
-  const invalid = [name, word].find((piece) => piece !== undefined && !SLUG.test(piece));
-  if (invalid !== undefined) {
-    const message = `"${invalid}" is not a valid name or word: use one kebab-case slug with no dots, like demo-academy.`;
+  const single = noteKind.folder === 'single';
+  const given = change.name ?? word;
+  if (single && given !== undefined) {
+    const message = `A ${kindId} Note takes no name or word, since the store has only one: leave out "${given}".`;
+    return { problems: [problem('', 'name-invalid', message)] };
+  }
+
+  const named = noteKind.namedByPrefix
+    ? { pattern: PREFIX, message: `"${name}" is not a valid name: use a Job opportunity's prefix, such as demo-academy or demo-academy.data-engineer.` }
+    : { pattern: SLUG, message: `"${name}" is not a valid name: use one kebab-case slug with no dots, like demo-academy.` };
+  // A single Note's id takes no name, so there is none to check.
+  if (!single && !named.pattern.test(name)) return { problems: [problem('', 'name-invalid', named.message)] };
+  if (word !== undefined && !SLUG.test(word)) {
+    const message = `"${word}" is not a valid word: use one kebab-case slug with no dots, like data-engineer.`;
     return { problems: [problem('', 'name-invalid', message)] };
   }
   if (word !== undefined && !noteKind.takesWord) {
-    const message = `A ${kindId} Note takes no word: its name is one slug, so "${word}" has no place in it.`;
+    const way = noteKind.namedByPrefix ? ` Name its Job opportunity by its prefix, such as ${name}.${word}.` : '';
+    const message = `A ${kindId} Note takes no word, so "${word}" has no place in its name.${way}`;
     return { problems: [problem('', 'name-invalid', message)] };
   }
 
-  const { folder, id } = place(noteKind, name, word);
+  const initial = noteKind.initial({ name, today });
+  const placed = place(noteKind, { name, word, fields: initial }, soFar, noteKinds);
+  if ('missing' in placed) {
+    const { field, id, kind } = placed.missing;
+    const message = `${noSuchNote(field, id)} Create the ${kind} before its ${kindId}.`;
+    return { problems: [problem('', 'link-unresolved', message)] };
+  }
+  const { folder, id } = placed;
   const path = `${folder}/${id}.md`;
 
-  const fields = { schema: schemaOf(kindId), id, ...noteKind.initial({ name, today }) };
+  const fields = { schema: schemaOf(kindId), id, ...initial };
   const tag = noteKind.initialHistoryTag ? `${noteKind.initialHistoryTag}: ` : '';
   const body = noteKind.sections
     .map((section) => {
