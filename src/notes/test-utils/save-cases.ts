@@ -2,7 +2,7 @@
  * The tables of cases that `index.save.test.ts` runs against `save`.
  */
 import type { Change, RuleId } from '../index.ts';
-import { opportunityPath } from './store.ts';
+import { answerPath, opportunityPath } from './store.ts';
 
 /** Each row asks `save` for one change to the demo store that it must refuse. */
 export const refusedChanges: { rule: RuleId; why: string; change: Change; path: string }[] = [
@@ -85,6 +85,42 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     why: 'a round named with a slash in its opportunity\'s prefix',
     change: { create: 'interview-round', name: 'demo-academy./x', word: 'screening' },
     path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of a tailored Career answer with no question',
+    change: { create: 'career-answer', name: 'demo-academy' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a create of a tailored Career answer whose question holds a dot',
+    change: { create: 'career-answer', name: 'demo-academy', word: 'why.us' },
+    path: ''
+  },
+  {
+    rule: 'link-unresolved',
+    why: 'a tailored Career answer for a missing opportunity',
+    change: { create: 'career-answer', name: 'b-co', word: 'cover-letter' },
+    path: ''
+  },
+  {
+    rule: 'id-duplicate',
+    why: 'a second answer to the same question',
+    change: { create: 'career-answer', name: 'demo-academy', word: 'cover-letter' },
+    path: answerPath
+  },
+  {
+    rule: 'link-form',
+    why: 'an edit that sets question to a Note link, not a Note id, which save would bracket twice',
+    change: { edit: 'demo-academy.answer.cover-letter', set: { question: '[[why-us.question]]' } },
+    path: answerPath
+  },
+  {
+    rule: 'answer-within-limit',
+    why: 'an edit that makes an answer ready and sets a limit_words it is over',
+    change: { edit: 'demo-academy.answer.cover-letter', set: { status: 'ready', limit_words: 50 } },
+    path: answerPath
   },
   {
     rule: 'id-duplicate',

@@ -1,4 +1,5 @@
 import { schemaOf, type NoteKind } from '../note-kind.ts';
+import { careerAnswer } from './career-answer.ts';
 import { company } from './company.ts';
 import { contact } from './contact.ts';
 import { fitCriteria } from './fit-criteria.ts';
@@ -7,7 +8,7 @@ import { jobPosting } from './job-posting.ts';
 import { jobOpportunity } from './job-opportunity.ts';
 
 /** Every kind id: the closed list. Adding a kind adds its id here and its entry in `noteKinds`. */
-export const kindIds = ['job-opportunity', 'job-posting', 'interview-round', 'company', 'contact', 'fit-criteria'] as const;
+export const kindIds = ['job-opportunity', 'job-posting', 'interview-round', 'career-answer', 'company', 'contact', 'fit-criteria'] as const;
 
 export type KindId = (typeof kindIds)[number];
 
@@ -25,6 +26,7 @@ export const noteKinds = {
   'job-opportunity': jobOpportunity,
   'job-posting': jobPosting,
   'interview-round': interviewRound,
+  'career-answer': careerAnswer,
   company,
   contact,
   'fit-criteria': fitCriteria

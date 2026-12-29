@@ -4,7 +4,20 @@ import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { load, save, type Change } from './index.ts';
 import { numbersInUse, refusedChanges, setEdits } from './test-utils/save-cases.ts';
-import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, problem, roundPath, storeContents, test, today } from './test-utils/store.ts';
+import {
+  answerPath,
+  blankRoleAndSource,
+  companyPath,
+  contactPath,
+  fitCriteriaPath,
+  opportunityPath,
+  postingPath,
+  problem,
+  roundPath,
+  storeContents,
+  test,
+  today
+} from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: making the existence check miss for the rollback test.
 vi.mock('node:fs/promises', { spy: true });
@@ -120,7 +133,7 @@ describe('save', () => {
         ]
       });
       expect(await store.read()).toBe(text);
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(opportunityPath));
     });
 
     test('creates a Contact in the flat contacts folder, every key present and blank but its name, that passes the check', async ({ store }) => {
@@ -267,7 +280,8 @@ describe('save', () => {
           fields: { company: 'demo-academy.company' }
         }]
       });
-      expect((await load(store.dir)).problems).toEqual([]);
+      const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(path));
     });
 
     test('creates a Job posting that passes the check, linked to its opportunity, in its Company\'s folder', async ({ store }) => {
@@ -346,7 +360,57 @@ describe('save', () => {
         ]
       });
       expect(await store.read(postingPath)).toBe(text);
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(opportunityPath));
+    });
+
+    test('creates a tailored Career answer named for its question, linked to its opportunity, that passes the check', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: career-answer/v1',
+        'id: demo-academy.answer.cover-letter',
+        'opportunity: "[[demo-academy.opportunity]]"',
+        'question: "[[cover-letter.question]]"',
+        'status: draft',
+        'limit_words:',
+        'limit_chars:',
+        '---',
+        '',
+        '## Asked',
+        '',
+        '## Answer',
+        '',
+        '## Citations',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+      await save(store.dir, [{ create: 'company', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }], { today });
+
+      const result = await save(store.dir, [{ create: 'career-answer', name: 'demo-academy', word: 'cover-letter' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'career-answer',
+            path: answerPath,
+            id: 'demo-academy.answer.cover-letter',
+            fields: {
+              schema: 'career-answer/v1',
+              id: 'demo-academy.answer.cover-letter',
+              opportunity: 'demo-academy.opportunity',
+              question: 'cover-letter.question',
+              status: 'draft',
+              limit_words: null,
+              limit_chars: null
+            },
+            text
+          }
+        ]
+      });
+      expect(await store.read(answerPath)).toBe(text);
     });
 
     test('creates an Interview round that passes the check, named by its number and category, linked to its opportunity', async ({ store }) => {
@@ -397,7 +461,7 @@ describe('save', () => {
         ]
       });
       expect(await store.read(roundPath)).toBe(text);
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(opportunityPath));
     });
 
     test('refuses two creates of the same id in one batch, and writes neither', async ({ store }) => {
@@ -421,7 +485,7 @@ describe('save', () => {
       const result = await save(store.dir, [posting], { today });
 
       expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.posting.2', path: `${folder}/demo-academy.posting.2.md` }] });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(opportunityPath));
     });
 
     test('numbers two creates in one batch, the first with no number', async ({ store }) => {
@@ -462,7 +526,10 @@ describe('save', () => {
           fields: { opportunity: 'demo-academy.data-engineer.opportunity' }
         }]
       });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual([
+        ...blankRoleAndSource(`${folder}/demo-academy.data-engineer.opportunity.md`),
+        ...blankRoleAndSource(opportunityPath)
+      ]);
     });
 
     test('puts a posting beside its opportunity, wherever the link to its Company leads, not where the name suggests', async ({ store }) => {
@@ -475,7 +542,7 @@ describe('save', () => {
       const result = await save(store.dir, [posting], { today });
 
       expect(result).toMatchObject({ ok: true, notes: [{ path: 'job-search/companies/b-co/demo-academy.posting.md' }] });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(moved));
     });
   });
 
@@ -496,7 +563,7 @@ describe('save', () => {
           { id: 'demo-academy.round.3.screening' }
         ]
       });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(opportunityPath));
     });
 
     test('gives the next number after the highest in use, leaving a gap unfilled', async ({ store }) => {
@@ -531,7 +598,10 @@ describe('save', () => {
           fields: { opportunity: 'demo-academy.data-engineer.opportunity' }
         }]
       });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual([
+        ...blankRoleAndSource(`${folder}/demo-academy.data-engineer.opportunity.md`),
+        ...blankRoleAndSource(opportunityPath)
+      ]);
     });
   });
 
@@ -838,7 +908,8 @@ describe('save', () => {
       await store.copyDemoStore();
       const before = await storeContents(store.dir);
       const { notes } = await load(store.dir);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
+      const paths = [answerPath, companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      expect(notes.map(({ path }) => path)).toEqual(paths);
       const changes = notes.flatMap(({ id, fields }) => {
         // `set` writes one scalar, so a list, such as the root's `recruiters` or a Job posting's `locations`, stays out of it.
         const scalars = Object.fromEntries(
@@ -851,6 +922,60 @@ describe('save', () => {
 
       expect(result).toMatchObject({ ok: true, notes: notes.map(({ text }) => ({ text })) });
       expect(await storeContents(store.dir)).toEqual(before);
+    });
+  });
+
+  describe('a tailored Career answer over its limit', () => {
+    const edit = 'demo-academy.answer.cover-letter';
+
+    test('takes edits while it is a draft', async ({ store }) => {
+      await store.copyDemoStore();
+
+      expect(await save(store.dir, [{ edit, set: { limit_words: 50 } }], { today })).toMatchObject({ ok: true });
+
+      expect(await save(store.dir, [{ edit, log: 'cut the opening' }], { today })).toMatchObject({ ok: true });
+      expect(await store.read(answerPath)).toContain('- 2026-12-10: cut the opening\n');
+    });
+
+    test('refuses the edit that makes it ready, and leaves the store unchanged', async ({ store }) => {
+      await store.copyDemoStore();
+      await store.write(answerPath, (await store.read(answerPath)).replace('limit_words: 200', 'limit_words: 50'));
+      const before = await storeContents(store.dir);
+
+      const result = await save(store.dir, [{ edit, set: { status: 'ready' } }], { today });
+
+      expect(result).toEqual({ ok: false, problems: [problem(answerPath, 'answer-within-limit')] });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+  });
+
+  describe('a tailored Career answer\'s citations', () => {
+    const edit = 'demo-academy.answer.cover-letter';
+
+    test.for([
+      { why: 'a passage that is not in Answer', from: '| I also mentor newer teammates', to: '| I also manage newer teammates' },
+      // Read against the store's Job postings, not the answer alone.
+      { why: 'a posting quote no Job posting holds', from: '| Time spent teaching or mentoring. |', to: '| Time spent leading a team. |' }
+    ])('refuses the edit that makes an answer ready while it has $why, and writes nothing', async ({ from, to }, { store }) => {
+      await store.copyDemoStore();
+      const text = await store.read(answerPath);
+      expect(text).toContain(from);
+      await store.write(answerPath, text.replace(from, to));
+      const before = await storeContents(store.dir);
+
+      const result = await save(store.dir, [{ edit, set: { status: 'ready' } }], { today });
+
+      expect(result).toEqual({ ok: false, problems: [problem(answerPath, 'citation-broken')] });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
+
+    test('makes an answer ready though a sentence has no citation, since a warning never refuses a change', async ({ store }) => {
+      await store.copyDemoStore();
+      await store.write(answerPath, (await store.read(answerPath)).replace(/## Citations[^]*(?=## History)/, ''));
+
+      const result = await save(store.dir, [{ edit, set: { status: 'ready' } }], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ fields: { status: 'ready' } }] });
     });
   });
 
@@ -945,7 +1070,10 @@ describe('save', () => {
         ok: true,
         notes: [{ id: 'a-co.opportunity' }, { id: 'a-co.company' }, { id: 'b-co.company' }, { id: 'b-co.opportunity' }]
       });
-      expect((await load(store.dir)).problems).toEqual([]);
+      expect((await load(store.dir)).problems).toEqual([
+        ...blankRoleAndSource('job-search/companies/a-co/a-co.opportunity.md'),
+        ...blankRoleAndSource('job-search/companies/b-co/b-co.opportunity.md')
+      ]);
     });
 
     test('when a write fails partway, rolls back what it wrote and reports id-duplicate', async ({ store }) => {

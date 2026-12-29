@@ -2,7 +2,7 @@
 import { noteKinds } from './kinds/note-kinds-roster.ts';
 import type { NoteKind } from './note-kind.ts';
 import { linksOf } from './note-link.ts';
-import type { Note } from './note.ts';
+import { sectionsOf, type Note } from './note.ts';
 import { misplacement } from './placement.ts';
 import { problem, type Problem } from './problem.ts';
 
@@ -57,6 +57,6 @@ function inItsFolder(note: Note, notesById: ReadonlyMap<string, Note>): Problem[
 /** The kind's own `storeRules`, which a kind such as the Interview round declares. */
 function kindStoreRules(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {
   const noteKind: NoteKind = noteKinds[note.kind];
-  const breaches = noteKind.storeRules?.(note.fields, notesById) ?? [];
+  const breaches = noteKind.storeRules?.(note.fields, notesById, sectionsOf(note)) ?? [];
   return breaches.map(({ rule, message, severity }) => problem(note.path, rule, message, severity));
 }

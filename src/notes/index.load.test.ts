@@ -5,9 +5,13 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { describe, expect, vi } from 'vitest';
 import { load, save } from './index.ts';
 import {
+  acceptedAnswers,
+  acceptedCitations,
   acceptedContacts,
   acceptedEdits,
   acceptedPeopleLinks,
+  brokenAnswers,
+  brokenCitations,
   brokenCompanies,
   brokenContacts,
   brokenFitCriteria,
@@ -15,12 +19,27 @@ import {
   brokenPostings,
   acceptedRounds,
   brokenRounds,
+  countedAnswers,
+  coveredSentences,
   movedNotes,
   unknownPaths,
   validStates,
   type State
 } from './test-utils/load-cases.ts';
-import { companyPath, contactPath, demoStoreDir, fitCriteriaPath, opportunityPath, postingPath, problem, roundPath, test, today } from './test-utils/store.ts';
+import {
+  answerPath,
+  blankRoleAndSource,
+  companyPath,
+  contactPath,
+  demoStoreDir,
+  fitCriteriaPath,
+  opportunityPath,
+  postingPath,
+  problem,
+  roundPath,
+  test,
+  today
+} from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: counting Markdown parses for "parses each file once".
 vi.mock('mdast-util-from-markdown', { spy: true });
@@ -30,10 +49,24 @@ async function enter(store: { editOpportunity(from: string, to: string): Promise
   for (const [from, to] of state) expect(await store.editOpportunity(from, to)).toContain(from);
 }
 
+/** As `enter`, for any file of a copied store. */
+async function enterFile(
+  store: { read(path: string): Promise<string>; write(path: string, text: string): Promise<void> },
+  path: string,
+  state: State
+) {
+  for (const [from, to] of state) {
+    const text = await store.read(path);
+    expect(text).toContain(from);
+    await store.write(path, text.replace(from, to));
+  }
+}
+
 describe('load', () => {
   describe('Notes', () => {
     test('returns every demo store file as a Note, a Note link read as its Note id, with no Problems', async () => {
       const postingText = await readFile(join(demoStoreDir, postingPath), 'utf8');
+      const answerText = await readFile(join(demoStoreDir, answerPath), 'utf8');
       const contactText = await readFile(join(demoStoreDir, contactPath), 'utf8');
       const companyText = await readFile(join(demoStoreDir, companyPath), 'utf8');
       const opportunityText = await readFile(join(demoStoreDir, opportunityPath), 'utf8');
@@ -42,6 +75,21 @@ describe('load', () => {
 
       expect(await load(demoStoreDir)).toEqual({
         notes: [
+          {
+            kind: 'career-answer',
+            path: answerPath,
+            id: 'demo-academy.answer.cover-letter',
+            fields: {
+              schema: 'career-answer/v1',
+              id: 'demo-academy.answer.cover-letter',
+              opportunity: 'demo-academy.opportunity',
+              question: 'cover-letter.question',
+              status: 'draft',
+              limit_words: 200,
+              limit_chars: null
+            },
+            text: answerText
+          },
           {
             kind: 'company',
             path: companyPath,
@@ -160,21 +208,22 @@ describe('load', () => {
 
       const { notes } = await load(store.dir);
 
-      expect(notes).toHaveLength(7);
-      expect(fromMarkdown).toHaveBeenCalledTimes(7);
+      expect(notes).toHaveLength(8);
+      expect(fromMarkdown).toHaveBeenCalledTimes(8);
     });
 
     test('a store with no job-search folder has no Notes and no Problems', async ({ store }) => {
       expect(await load(store.dir)).toEqual({ notes: [], problems: [] });
     });
 
-    test('a Note that save creates with a dotted id loads with no Problems', async ({ store }) => {
+    test('a Note that save creates with a dotted id loads with no errors', async ({ store }) => {
       await store.copyDemoStore();
 
       const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
 
       expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.data-engineer.opportunity' }] });
-      expect((await load(store.dir)).problems).toEqual([]);
+      const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+      expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(path));
     });
 
     test.for(validStates)('accepts an opportunity $why', async ({ state }, { store }) => {
@@ -212,9 +261,8 @@ describe('load', () => {
       'reports $rule for $why, and loads the file as a Note only if no Problem is an error',
       async ({ rule, state = [], from, to, severity = 'error' as const }, { store }) => {
         await store.copyDemoStore();
-        // The demo Job posting and Interview round link the opportunity, so each would report a second Problem for the one broken thing.
-        await rm(join(store.dir, postingPath));
-        await rm(join(store.dir, roundPath));
+        // The opportunity's parts link it, so each would report a second Problem for the one broken thing.
+        await store.removeParts();
         await enter(store, state);
         const text = await store.editOpportunity(from, to);
         expect(text).toContain(from);
@@ -235,7 +283,7 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([problem(to, rule)]);
-      const all = [companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      const all = [answerPath, companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
       expect(notes.map(({ path }) => path)).toEqual(all.filter((path) => path !== from));
     });
 
@@ -253,6 +301,7 @@ describe('load', () => {
       await store.move(companyPath, movedCompany);
       await store.move(opportunityPath, 'job-search/companies/other-co/demo-academy.opportunity.md');
       await store.move(postingPath, 'job-search/companies/other-co/demo-academy.posting.md');
+      await store.move(answerPath, 'job-search/companies/other-co/demo-academy.answer.cover-letter.md');
 
       expect((await load(store.dir)).problems).toEqual([problem(movedCompany, 'note-misplaced')]);
     });
@@ -277,6 +326,8 @@ describe('load', () => {
 
     test.for(brokenPostings)('reports $rule for a Job posting with $why', async ({ rule, from, to }, { store }) => {
       await store.copyDemoStore();
+      // The posting alone: the answer quotes it, so it would report its own Problems.
+      await rm(join(store.dir, answerPath));
       const text = await store.read(postingPath);
       expect(text).toContain(from);
       await store.write(postingPath, text.replace(from, to));
@@ -286,6 +337,8 @@ describe('load', () => {
 
     test('accepts a Job posting with its optional sections deleted', async ({ store }) => {
       await store.copyDemoStore();
+      // The posting alone: the answer quotes the sections deleted here.
+      await rm(join(store.dir, answerPath));
       const text = await store.read(postingPath);
       await store.write(postingPath, text.replace(/## About the company[\s\S]*(?=## History)/, ''));
 
@@ -357,10 +410,9 @@ describe('load', () => {
     test.for(brokenContacts)('reports one error for a Contact with $why', async ({ from, to, rule = 'field-invalid' as const }, { store }) => {
       await store.copyDemoStore();
       // The Contact alone among the Contacts and opportunities: a Note linking to it would report its own Problem,
-      // and so would the Job posting and Interview round, without the opportunity they link.
+      // and so would each part, without the opportunity it links.
       await rm(join(store.dir, opportunityPath));
-      await rm(join(store.dir, postingPath));
-      await rm(join(store.dir, roundPath));
+      await store.removeParts();
       const text = await store.read(contactPath);
       expect(text).toContain(from);
       await store.write(contactPath, text.replace(from, to));
@@ -380,6 +432,212 @@ describe('load', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test.for(brokenAnswers)(
+      'reports $rule for a tailored Career answer with $why, and loads it as a Note only if the Problem is a warning',
+      async ({ rule, from, to, severity = 'error' as const }, { store }) => {
+        await store.copyDemoStore();
+        const text = await store.read(answerPath);
+        expect(text).toContain(from);
+        await store.write(answerPath, text.replace(from, to));
+
+        const { notes, problems } = await load(store.dir);
+
+        expect(problems).toEqual([problem(answerPath, rule, severity)]);
+        expect(notes.some(({ path }) => path === answerPath)).toBe(severity === 'warning');
+      }
+    );
+
+    test.for(acceptedAnswers)('accepts a tailored Career answer with $why', async ({ from, to }, { store }) => {
+      await store.copyDemoStore();
+      const text = await store.read(answerPath);
+      expect(text).toContain(from);
+      await store.write(answerPath, text.replace(from, to));
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test.for(countedAnswers)('counts $count $unit in an answer with $why', async ({ answer, unit, count }, { store }) => {
+      await store.copyDemoStore();
+      const field = unit === 'words' ? 'limit_words' : 'limit_chars';
+      // At `ready`, one over the limit is an error.
+      const demo = (await store.read(answerPath)).replace('status: draft\nlimit_words: 200', 'status: ready\nlimit_words:');
+      // A section after Answer shows that the count stops at the next heading.
+      const counted = demo.replace(/(?<=## Answer)[^]*(?=## History)/, () => `${answer}## Citations\n\nNone of this is counted.\n\n`);
+      const limitedTo = (limit: number) => counted.replace(`${field}:`, `${field}: ${limit}`);
+      // No row cites these answers, so each sentence warns too; only the other Problems are the count's.
+      const countProblems = async () => (await load(store.dir)).problems.filter(({ rule }) => rule !== 'sentence-uncovered');
+
+      await store.write(answerPath, limitedTo(count));
+      expect(await countProblems()).toEqual([]);
+
+      await store.write(answerPath, limitedTo(count - 1));
+      expect(await countProblems()).toEqual([problem(answerPath, 'answer-within-limit')]);
+    });
+
+    test('reports answer-within-limit once for each limit an answer is over', async ({ store }) => {
+      await store.copyDemoStore();
+      const text = await store.read(answerPath);
+      await store.write(answerPath, text.replace('limit_words: 200', 'limit_words: 1').replace('limit_chars:', 'limit_chars: 1'));
+
+      const over = problem(answerPath, 'answer-within-limit', 'warning');
+      expect((await load(store.dir)).problems).toEqual([over, over]);
+    });
+
+    test('reports answer-within-limit as an error when the answer\'s status is refused, since it may not be a draft', async ({ store }) => {
+      await store.copyDemoStore();
+      const text = await store.read(answerPath);
+      await store.write(answerPath, text.replace('status: draft\nlimit_words: 200', 'status: final\nlimit_words: 50'));
+
+      expect((await load(store.dir)).problems).toEqual([
+        problem(answerPath, 'field-invalid'),
+        problem(answerPath, 'answer-within-limit')
+      ]);
+    });
+
+    test.for(brokenCitations.flatMap((broken) => [
+      { ...broken, status: 'draft', severity: 'warning' as const },
+      { ...broken, status: 'ready', severity: 'error' as const },
+      { ...broken, status: 'sent', severity: 'error' as const }
+    ]))(
+      'reports citation-broken for a $status tailored Career answer with $why',
+      async ({ answer, status, severity }, { store }) => {
+        await store.copyDemoStore();
+        await enterFile(store, answerPath, [...answer, ['status: draft', `status: ${status}`]]);
+
+        const { notes, problems } = await load(store.dir);
+
+        expect(problems).toEqual([problem(answerPath, 'citation-broken', severity)]);
+        expect(notes.some(({ path }) => path === answerPath)).toBe(severity === 'warning');
+      }
+    );
+
+    test.for(acceptedCitations)('accepts Citations with $why', async ({ answer, posting = [] }, { store }) => {
+      await store.copyDemoStore();
+      // At `ready`, anything read wrong is an error.
+      await enterFile(store, answerPath, [...answer, ['status: draft', 'status: ready']]);
+      await enterFile(store, postingPath, posting);
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('reports citation-broken as an error when the answer\'s status is refused, since it may not be a draft', async ({ store }) => {
+      await store.copyDemoStore();
+      await enterFile(store, answerPath, [['status: draft', 'status: final'], ['| FACT-0007 |', '| |']]);
+
+      expect((await load(store.dir)).problems).toEqual([
+        problem(answerPath, 'field-invalid'),
+        problem(answerPath, 'citation-broken')
+      ]);
+    });
+
+    test('reads the Citations columns by their names, whatever order the header gives them', async ({ store }) => {
+      await store.copyDemoStore();
+      const text = await store.read(answerPath);
+      // Every table line, its four cells reversed.
+      const reversed = text.replace(/^(\|[^|\n]*)(\|[^|\n]*)(\|[^|\n]*)(\|[^|\n]*)\|$/gm, '$4$3$2$1|');
+      expect(reversed).toContain('| Story | Facts | Posting | Passage |');
+      await store.write(answerPath, reversed.replace('status: draft', 'status: ready'));
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('reads a CRLF answer and posting as it reads LF ones', async ({ store }) => {
+      await store.copyDemoStore();
+      for (const path of [answerPath, postingPath]) {
+        const text = (await store.read(path)).replace('status: draft', 'status: ready').replaceAll('\n', '\r\n');
+        // A quote that spans a line wrap, too.
+        await store.write(path, text.replace('newer teammates through', 'newer\r\nteammates through'));
+      }
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('accepts a posting quote from any of the opportunity\'s Job postings', async ({ store }) => {
+      await store.copyDemoStore();
+      const repost = (await store.read(postingPath))
+        .replace('id: demo-academy.posting', 'id: demo-academy.posting.2')
+        .replace('- Time spent teaching or mentoring.', '- Time spent coaching.');
+      await store.write('job-search/companies/demo-academy/demo-academy.posting.2.md', repost);
+      await enterFile(store, answerPath, [['status: draft', 'status: ready'], ['| Time spent teaching or mentoring. |', '| Time spent coaching. |']]);
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('reports citation-broken for a posting quote from another opportunity\'s Job posting', async ({ store }) => {
+      await store.copyDemoStore();
+      const word = 'data-engineer';
+      await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word }], { today });
+      const other = (await store.read(postingPath))
+        .replace('id: demo-academy.posting', `id: demo-academy.${word}.posting`)
+        .replace('[[demo-academy.opportunity]]', `[[demo-academy.${word}.opportunity]]`)
+        .replace('- Time spent teaching or mentoring.', '- Time spent coaching.');
+      await store.write(`job-search/companies/demo-academy/demo-academy.${word}.posting.md`, other);
+      await enterFile(store, answerPath, [['| Time spent teaching or mentoring. |', '| Time spent coaching. |']]);
+
+      const problems = (await load(store.dir)).problems.filter(({ path }) => path === answerPath);
+
+      expect(problems).toEqual([problem(answerPath, 'citation-broken', 'warning')]);
+    });
+
+    test('reports each posting quote as citation-broken for an opportunity with no Job posting, and accepts blank ones', async ({ store }) => {
+      await store.copyDemoStore();
+      await rm(join(store.dir, postingPath));
+      // The demo table quotes the posting in six rows; the first row's Posting cell is blank.
+      const broken = problem(answerPath, 'citation-broken', 'warning');
+      expect((await load(store.dir)).problems).toEqual(Array(6).fill(broken));
+
+      const text = await store.read(answerPath);
+      await store.write(answerPath, text.replace(/^(\| (?!Passage|---)[^|]+\|)[^|]*\|/gm, '$1 |'));
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test.for(['draft', 'ready', 'sent'])(
+      'warns sentence-uncovered for every Answer sentence of a %s answer with no Citations section, naming it',
+      async (status, { store }) => {
+        await store.copyDemoStore();
+        const text = (await store.read(answerPath)).replace(/## Citations[^]*(?=## History)/, '');
+        expect(text).not.toContain('## Citations');
+        await store.write(answerPath, text.replace('status: draft', `status: ${status}`));
+
+        const { notes, problems } = await load(store.dir);
+
+        const sentences = [
+          'I would like to join you as a Senior Software Engineer.',
+          'I have spent six years building web applications in TypeScript and SQL, the last three on a library\'s booking service that people rely on every day.',
+          'The part of that work I am proudest of is making the booking page load quickly on old phones.',
+          'I measured where the time went, removed what the page did not need and wrote down each decision for the next person.',
+          'I also mentor newer teammates through code review.',
+          'A course player that stays quick on an old laptop is a problem I would enjoy, because the learner who needs it most often has the slowest one.'
+        ];
+        expect(problems).toEqual(sentences.map((sentence) => (
+          { ...problem(answerPath, 'sentence-uncovered', 'warning'), message: expect.stringContaining(`"${sentence}"`) }
+        )));
+        expect(notes.some(({ path }) => path === answerPath)).toBe(true);
+      }
+    );
+
+    test.for(coveredSentences)('warns sentence-uncovered by sentence for $why', async ({ answer, passages, uncovered }, { store }) => {
+      await store.copyDemoStore();
+      const rows = passages.map((passage) => `| ${passage} | | FACT-0001 | |\n`).join('');
+      const citations = `## Citations\n\n| Passage | Posting | Facts | Story |\n| --- | --- | --- | --- |\n${rows}\n`;
+      const text = await store.read(answerPath);
+      await store.write(answerPath, text.replace(/## Answer[^]*(?=## History)/, () => `## Answer\n\n${answer}\n\n${citations}`));
+
+      const { problems } = await load(store.dir);
+
+      expect(problems).toEqual(uncovered.map((sentence) => (
+        { ...problem(answerPath, 'sentence-uncovered', 'warning'), message: expect.stringContaining(`"${sentence}"`) }
+      )));
+    });
+
+    test('reports only the doubled section for Citations written twice, which is neither table', async ({ store }) => {
+      await store.copyDemoStore();
+      await enterFile(store, answerPath, [['## History', '## Citations\n\n## History']]);
+
+      expect((await load(store.dir)).problems).toEqual([problem(answerPath, 'section-unknown')]);
+    });
+
     test('reports link-unresolved for a Note link to a file that fails its own check, since that file is not a Note', async ({ store }) => {
       await store.copyDemoStore();
       await store.write(companyPath, (await store.read(companyPath)).replace('name: Demo Academy, LLC', 'name:'));
@@ -391,9 +649,9 @@ describe('load', () => {
         problem(opportunityPath, 'link-unresolved'),
         problem(contactPath, 'link-unresolved')
       ]);
-      // The Job posting and Interview round stay Notes: what they link passes its own check, so one broken link is reported
-      // once, where it is. The Fit criteria links nothing, so it stays one too.
-      expect(notes.map(({ path }) => path)).toEqual([postingPath, roundPath, fitCriteriaPath]);
+      // The opportunity's parts stay Notes: it passes its own check, so one broken link is reported once, where it is.
+      // The Fit criteria links nothing, so it stays one too.
+      expect(notes.map(({ path }) => path)).toEqual([answerPath, postingPath, roundPath, fitCriteriaPath]);
     });
 
     test('reports Problems in path order, whichever rule found them', async ({ store }) => {
@@ -428,7 +686,8 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([]);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
+      const paths = [answerPath, companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      expect(notes.map(({ path }) => path)).toEqual(paths);
     });
 
     test('ignores an Original beside its Note', async ({ store }) => {
@@ -438,7 +697,8 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([]);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
+      const paths = [answerPath, companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      expect(notes.map(({ path }) => path)).toEqual(paths);
     });
 
     test('checks a company folder named views; only job-search/views is skipped', async ({ store }) => {
@@ -473,7 +733,7 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir, { paths: [opportunityPath] });
 
       expect(problems).toEqual([problem(opportunityPath, 'section-order', 'warning')]);
-      const paths = [companyPath, otherNotePath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      const paths = [answerPath, companyPath, otherNotePath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
       expect(notes.map(({ path }) => path)).toEqual(paths);
     });
 

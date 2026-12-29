@@ -21,6 +21,10 @@ async function run(script: 'new-note' | 'check-note', ...args: string[]) {
   }
 }
 
+/** The two lines `check:note` prints for an opportunity `new:note` has just made, its `role` and `source` still blank. */
+const blankRoleAndSource = (path: string) =>
+  new RegExp(`^${path}  field-invalid  warning  role: .*\\n${path}  field-invalid  warning  source: .*\\n$`);
+
 let storeDir: string;
 
 beforeEach(async () => {
@@ -164,7 +168,9 @@ describe('new:note', () => {
     expect(company.stdout).toContain(`${folder}/demo-academy-2.company.md`);
     expect(opportunity).toMatchObject({ code: 0, stderr: '' });
     expect(opportunity.stdout).toContain(`${folder}/demo-academy-2.opportunity.md`);
-    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+    const checked = await run('check-note', '--store', storeDir);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).toMatch(blankRoleAndSource(`${folder}/demo-academy-2.opportunity.md`));
   });
 
   test('takes a word for a later opportunity, naming and linking it in its Company\'s folder', async () => {
@@ -174,6 +180,17 @@ describe('new:note', () => {
 
     expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
     expect(await readFile(join(storeDir, path), 'utf8')).toContain('company: "[[demo-academy.company]]"');
+    const checked = await run('check-note', '--store', storeDir);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).toMatch(blankRoleAndSource(path));
+  });
+
+  test('creates a tailored Career answer named for the question given after the opportunity\'s prefix, and the store still passes', async () => {
+    const path = 'job-search/companies/demo-academy/demo-academy.answer.why-us.md';
+
+    const result = await run('new-note', 'career-answer', 'demo-academy', 'why-us', '--store', storeDir);
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
     expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
   });
 
@@ -258,6 +275,9 @@ describe('new:note', () => {
     expect(result.stdout).toContain('job-opportunity');
     expect(result.stdout).toContain('job-posting');
     expect(result.stdout).toContain('company');
+    expect(result.stdout).toContain('  career-answer\n');
+    // A tailored Career answer's third argument is the question it answers.
+    expect(result.stdout).toContain('new:note career-answer <prefix> <question> [--store <dir>]');
     // How a part is named: by its opportunity's prefix.
     expect(result.stdout).toContain('demo-academy.data-engineer');
     // What <name> is differs for a Contact, so the help says both.

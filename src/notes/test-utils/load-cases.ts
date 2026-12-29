@@ -2,7 +2,7 @@
  * The tables of cases that `index.load.test.ts` runs against `load`.
  */
 import type { RuleId } from '../index.ts';
-import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, roundPath } from './store.ts';
+import { answerPath, companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, roundPath } from './store.ts';
 
 /** Every line between the demo opportunity's `---` fences. */
 const demoFields = [
@@ -275,6 +275,8 @@ export const brokenNotes: { rule: RuleId; why: string; state?: State; from: stri
   { rule: 'field-invalid', why: 'a key left out, not blank', from: 'fit:\n', to: '' },
   { rule: 'field-invalid', why: 'an empty string where a blank belongs', from: 'role: Senior Software Engineer', to: 'role: \'\'' },
   { rule: 'field-invalid', why: 'a source that is not on the list', from: 'source: company_site', to: 'source: billboard' },
+  { rule: 'field-invalid', why: 'a blank role', from: 'role: Senior Software Engineer', to: 'role:', severity: 'warning' },
+  { rule: 'field-invalid', why: 'a blank source', from: 'source: company_site', to: 'source:', severity: 'warning' },
   { rule: 'field-invalid', why: 'a fit that is not a grade', from: 'fit:', to: 'fit: pursue' },
   { rule: 'field-invalid', why: 'a date that does not exist', from: 'applied:', to: 'applied: 2026-02-30' },
   { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min:', to: 'pay_posted_min: 150k' },
@@ -429,6 +431,12 @@ export const movedNotes: { rule: RuleId; why: string; from: string; to: string }
   },
   {
     rule: 'note-misplaced',
+    why: 'a tailored Career answer outside its opportunity\'s Company\'s folder',
+    from: answerPath,
+    to: 'job-search/companies/other-co/demo-academy.answer.cover-letter.md'
+  },
+  {
+    rule: 'note-misplaced',
     why: 'a Company Note in another folder than its own, reported once, not on the Notes that link it too',
     from: companyPath,
     to: 'job-search/companies/other-co/demo-academy.company.md'
@@ -520,6 +528,248 @@ export const brokenPostings: { rule: RuleId; why: string; from: string; to: stri
   { rule: 'link-wrong-kind', why: 'a Company as its opportunity', from: '[[demo-academy.opportunity]]', to: '[[demo-academy.company]]' },
   { rule: 'section-unknown', why: 'a heading outside its eight', from: '## How to apply', to: '## Benefits' },
   { rule: 'section-missing', why: 'no History section', from: '## History\n\n- 2026-12-10: created\n', to: '' }
+];
+
+/**
+ * Each row breaks the demo tailored Career answer, which is a `draft`, in one way, replacing `from` with `to`.
+ * A row with no severity expects an error.
+ */
+export const brokenAnswers: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
+  { rule: 'link-form', why: 'a Note id with no brackets as its question', from: '"[[cover-letter.question]]"', to: 'cover-letter.question' },
+  { rule: 'field-invalid', why: 'a blank question', from: 'question: "[[cover-letter.question]]"', to: 'question:' },
+  { rule: 'link-unresolved', why: 'an opportunity no file has', from: '[[demo-academy.opportunity]]', to: '[[nope.opportunity]]' },
+  { rule: 'link-wrong-kind', why: 'a Company as its opportunity', from: '[[demo-academy.opportunity]]', to: '[[demo-academy.company]]' },
+  { rule: 'field-invalid', why: 'a status it does not take', from: 'status: draft', to: 'status: final' },
+  { rule: 'field-invalid', why: 'a blank status', from: 'status: draft', to: 'status:' },
+  { rule: 'field-invalid', why: 'a limit of zero', from: 'limit_words: 200', to: 'limit_words: 0' },
+  { rule: 'field-invalid', why: 'a limit that is not a whole number', from: 'limit_words: 200', to: 'limit_words: 200.5' },
+  { rule: 'field-invalid', why: 'a limit written as text', from: 'limit_chars:', to: 'limit_chars: 2,000' },
+  { rule: 'field-invalid', why: 'a key left out, not blank', from: 'limit_chars:\n', to: '' },
+  { rule: 'field-invalid', why: 'a sent date, which the kind does not have', from: 'status: draft', to: 'status: sent\nsent: 2026-12-10' },
+  { rule: 'answer-within-limit', why: 'more words than limit_words at draft', from: 'limit_words: 200', to: 'limit_words: 50', severity: 'warning' },
+  { rule: 'answer-within-limit', why: 'more characters than limit_chars at draft', from: 'limit_chars:', to: 'limit_chars: 300', severity: 'warning' },
+  ...['ready', 'sent'].flatMap((status) => [
+    {
+      rule: 'answer-within-limit' as const,
+      why: `more words than limit_words at ${status}`,
+      from: 'status: draft\nlimit_words: 200',
+      to: `status: ${status}\nlimit_words: 50`
+    },
+    {
+      rule: 'answer-within-limit' as const,
+      why: `more characters than limit_chars at ${status}`,
+      from: 'status: draft\nlimit_words: 200\nlimit_chars:',
+      to: `status: ${status}\nlimit_words: 200\nlimit_chars: 300`
+    }
+  ]),
+  { rule: 'section-missing', why: 'no Answer section', from: '## Answer', to: '### Answer' },
+  { rule: 'section-unknown', why: 'a Draft section, which git history holds instead', from: '## Asked', to: '## Draft' },
+  { rule: 'citation-broken', why: 'a citation with no fact at draft', from: '| FACT-0007 |', to: '| |', severity: 'warning' },
+  {
+    rule: 'sentence-uncovered',
+    why: 'a sentence no citation covers',
+    from: '| I also mentor newer teammates through code review. | Time spent teaching or mentoring. | FACT-0007 | |\n',
+    to: '',
+    severity: 'warning'
+  }
+];
+
+/** Each row replaces `from` with `to` in the demo tailored Career answer, which `load` must accept with no Problems. */
+export const acceptedAnswers: { why: string; from: string; to: string }[] = [
+  // Until phase "Banks" (#116) builds the Career question kind, only the link's form is checked.
+  { why: 'a question link to no Note', from: '[[cover-letter.question]]', to: '[[nope.question]]' },
+  { why: 'a question link to a Note of another kind', from: '[[cover-letter.question]]', to: '[[demo-academy.company]]' },
+  { why: 'a sent status', from: 'status: draft', to: 'status: sent' },
+  { why: 'no limit of its own', from: 'limit_words: 200', to: 'limit_words:' },
+  { why: 'no Asked section, which is optional', from: '## Asked\n\nCover letter, 200 words at most.\n\n', to: '' }
+];
+
+/** The demo answer's Citations row for its "mentor newer teammates" sentence, the only row on that sentence. */
+const mentorRow = '| I also mentor newer teammates through code review. | Time spent teaching or mentoring. | FACT-0007 | |';
+
+const citationsHeader = '| Passage | Posting | Facts | Story |';
+
+/** `row` added to the demo answer's Citations table. It covers no sentence that the table's own rows don't. */
+const addedRow = (row: string): State => [[mentorRow, `${mentorRow}\n${row}`]];
+
+/** The demo posting's line that the "mentor" row quotes. */
+const mentoring = '- Time spent teaching or mentoring.';
+
+/** The demo answer's "mentor" row, quoting `quote` from the posting instead. */
+const quoting = (quote: string): State => [['| Time spent teaching or mentoring. |', `| ${quote} |`]];
+
+/**
+ * Each row breaks one citation of the demo tailored Career answer, editing its file, and expects one `citation-broken`.
+ * None leaves an `Answer` sentence uncovered.
+ */
+export const brokenCitations: { why: string; answer: State }[] = [
+  { why: 'a passage that is not in Answer', answer: addedRow('| I have led a team of ten. | | FACT-0008 | |') },
+  { why: 'a passage that differs from Answer in a capital', answer: addedRow('| i also mentor | | FACT-0007 | |') },
+  { why: 'a passage cut from inside a word', answer: addedRow('| so mentor newer teammates | | FACT-0007 | |') },
+  // Two rows cover this sentence, so breaking one leaves it covered.
+  { why: 'a passage that leaves out Answer\'s Markdown marks', answer: [['building web applications', 'building **web** applications']] },
+  {
+    why: 'a passage that runs from one paragraph into the next',
+    answer: addedRow('| people rely on every day. The part of that work | | FACT-0004 | |')
+  },
+  { why: 'a row with no passage', answer: addedRow('| | | FACT-0007 | |') },
+  { why: 'a row with no fact', answer: [['| FACT-0007 |', '| |']] },
+  { why: 'a row that stops before its Facts cell', answer: addedRow('| I also mentor | |') },
+  { why: 'a row set apart from the table by a blank line', answer: addedRow('\n| I have led a team of ten. | | FACT-0008 | |') },
+  { why: 'a | in a cell with no \\ before it, so the row has a cell too many', answer: quoting('Time spent | teaching') },
+  { why: 'a column renamed', answer: [[citationsHeader, '| Passage | Posting | Fact | Story |']] },
+  { why: 'a column missing', answer: [[citationsHeader, '| Passage | Posting | Facts |']] },
+  { why: 'a column too many', answer: [[citationsHeader, '| Passage | Posting | Facts | Story | Notes |']] },
+  { why: 'a column named twice', answer: [[citationsHeader, '| Passage | Posting | Facts | Facts |']] },
+  { why: 'no line of dashes under the header', answer: [['| --- | --- | --- | --- |\n', '']] },
+  { why: 'a posting quote in none of the opportunity\'s Job postings', answer: quoting('Time spent leading a team.') },
+  { why: 'a posting quote that is only in the posting\'s History', answer: quoting('created') },
+  { why: 'a posting quote that is only in the posting\'s front matter', answer: quoting('DA-104') },
+  { why: 'a posting quote cut from inside a word', answer: quoting('Time spent teach') },
+  { why: 'a posting quote cut from inside a number', answer: quoting('40,000 to $165,000') },
+  { why: 'a posting quote that runs from one list item into the next', answer: quoting('video delivery. Time spent teaching') }
+];
+
+/** Each row edits the demo tailored Career answer, and perhaps the demo Job posting, in a way `load` must accept with no Problems. */
+export const acceptedCitations: { why: string; answer: State; posting?: State }[] = [
+  {
+    why: 'an escaped | in a cell, read as a |',
+    answer: quoting('Python \\| SQL'),
+    posting: [[mentoring, `${mentoring}\n- Python | SQL`]]
+  },
+  { why: 'columns padded unevenly', answer: [[mentorRow, mentorRow.replaceAll(' | ', '    |  ')]] },
+  { why: 'no outer |s on a row', answer: [[mentorRow, mentorRow.slice(2, -2)]] },
+  { why: 'an empty row', answer: addedRow('| | | | |') },
+  {
+    why: 'a quote that spans a line wrapped in Answer',
+    answer: [['newer teammates through', 'newer\nteammates through']]
+  },
+  {
+    why: 'a posting quote that spans a line wrapped in the posting',
+    answer: [],
+    posting: [[mentoring, '- Time spent teaching\n  or mentoring.']]
+  },
+  {
+    why: 'a quote with the Markdown marks its text has',
+    answer: quoting('Time spent **teaching**'),
+    posting: [[mentoring, '- Time spent **teaching** or mentoring.']]
+  },
+  {
+    why: 'a posting quote of a list item\'s text, its marker left out',
+    answer: quoting('Ship weekly'),
+    posting: [[mentoring, `${mentoring}\n2) Ship weekly`]]
+  },
+  {
+    why: 'a posting quote from a ### heading inside a section',
+    answer: quoting('How we teach'),
+    posting: [[mentoring, `${mentoring}\n\n### How we teach`]]
+  },
+  { why: 'a Story link with an escaped alias', answer: [['| FACT-0007 | |', '| FACT-0007 | [[mentoring.story\\|mentoring]] |']] },
+  { why: 'a line with no | under the table, which is no row', answer: addedRow('\nCheck the mentoring dates before sending.') }
+];
+
+/**
+ * Each row is an `Answer` section's text, the passages its `Citations` rows quote, and the sentences no row covers,
+ * which `load` must warn about, in order.
+ */
+export const coveredSentences: { why: string; answer: string; passages: string[]; uncovered: string[] }[] = [
+  { why: 'an empty table', answer: 'I build pages. I test them.', passages: [], uncovered: ['I build pages.', 'I test them.'] },
+  { why: 'a passage of a few words, which covers its sentence', answer: 'I build pages that load fast.', passages: ['load fast'], uncovered: [] },
+  { why: 'a passage across two sentences', answer: 'I build pages. I test them.', passages: ['pages. I test'], uncovered: [] },
+  {
+    why: 'a passage that reaches only the mark before a sentence',
+    answer: 'I build pages. I test them.',
+    passages: ['. I test'],
+    uncovered: ['I build pages.']
+  },
+  { why: 'a passage that two sentences hold', answer: 'I know SQL. I teach SQL.', passages: ['SQL'], uncovered: [] },
+  {
+    why: 'question and exclamation marks and an ellipsis',
+    answer: 'Why teaching? It matters! I started young… It stuck.',
+    passages: ['It matters'],
+    uncovered: ['Why teaching?', 'I started young…', 'It stuck.']
+  },
+  {
+    why: 'a sentence that ends inside quotes, brackets or bold',
+    answer: 'They said "ship it." I did (twice.) Then **rest.** Done.',
+    passages: ['Done.'],
+    uncovered: ['They said "ship it."', 'I did (twice.)', 'Then **rest.**']
+  },
+  {
+    why: 'numbers and names with a . inside them',
+    answer: 'I cut 2.5 seconds from a Node.js page in v1.2 for $1.50 a day.',
+    passages: ['I cut'],
+    uncovered: []
+  },
+  {
+    why: 'abbreviations before a lowercase word',
+    answer: 'I use tools, e.g. linters, i.e. checks, vs. guesses, etc. daily.',
+    passages: ['I use tools'],
+    uncovered: []
+  },
+  {
+    why: 'an abbreviation before a capital, which splits its sentence',
+    answer: 'I use tools, e.g. Vitest.',
+    passages: ['I use tools'],
+    uncovered: ['Vitest.']
+  },
+  {
+    why: 'a greeting and a sign-off',
+    answer: 'Dear team,\n\nI build pages.\n\nThanks,\nSam',
+    passages: ['I build pages.'],
+    uncovered: ['Dear team,', 'Thanks, Sam']
+  },
+  { why: 'a sentence wrapped over two lines', answer: 'I build pages\nthat load fast.', passages: [], uncovered: ['I build pages that load fast.'] },
+  {
+    why: 'list items with no full stop, each its own sentence',
+    answer: 'I did this:\n- built pages\n- tested them\n* shipped them\n+ fixed them',
+    passages: ['built pages'],
+    uncovered: ['I did this:', 'tested them', 'shipped them', 'fixed them']
+  },
+  {
+    why: 'a numbered list, and a list item wrapped over two lines',
+    answer: '1. Built\n   pages\n2. Tested them\n3) Shipped them',
+    passages: ['Built pages'],
+    uncovered: ['Tested them', 'Shipped them']
+  },
+  {
+    why: 'a number that only wraps onto a new line',
+    answer: 'I started in\n2019. It stuck.',
+    passages: ['It stuck.'],
+    uncovered: ['I started in 2019.']
+  },
+  {
+    why: 'a heading and the line under it',
+    answer: '### Why teaching\nIt matters.',
+    passages: ['It matters.'],
+    uncovered: ['Why teaching']
+  },
+  { why: 'quoted lines', answer: '> I build\n> pages.\n>\n> I test them.', passages: ['I build pages.'], uncovered: ['I test them.'] },
+  { why: 'a rule between paragraphs', answer: 'I build pages.\n\n---\n\nI test them.', passages: ['pages', 'test'], uncovered: [] }
+];
+
+/**
+ * Each row is an `Answer` section's text, as the file holds it between its heading and the next, and its
+ * length as counted by hand. `load` must accept it at a limit of `count`, and refuse it at one less.
+ */
+export const countedAnswers: { why: string; answer: string; unit: 'words' | 'characters'; count: number }[] = [
+  { why: 'one line', answer: '\n\nOne two three.\n\n', unit: 'words', count: 3 },
+  { why: 'one line', answer: '\n\nOne two three.\n\n', unit: 'characters', count: 14 },
+  { why: 'no blank line round it', answer: '\nOne two three.\n', unit: 'characters', count: 14 },
+  { why: 'extra blank lines and spaces at its ends', answer: '\n\n\n  \nOne two three.  \n\n  \n\n', unit: 'characters', count: 14 },
+  { why: 'two paragraphs, the blank line between them two line breaks', answer: '\n\nOne two.\n\nThree.\n\n', unit: 'characters', count: 16 },
+  { why: 'two paragraphs', answer: '\n\nOne two.\n\nThree.\n\n', unit: 'words', count: 3 },
+  { why: 'CRLF line breaks, each counted once', answer: '\r\n\r\nOne two.\r\n\r\nThree.\r\n\r\n', unit: 'characters', count: 16 },
+  { why: 'runs of spaces and a tab between words', answer: '\n\nOne   two\tthree\n\n', unit: 'words', count: 3 },
+  { why: 'runs of spaces and a tab between words', answer: '\n\nOne   two\tthree\n\n', unit: 'characters', count: 15 },
+  { why: 'a hyphen and a dash that join words', answer: '\n\nA well-tested fix—done.\n\n', unit: 'words', count: 3 },
+  { why: 'a list and bold, whose marks are pasted too', answer: '\n\n- Built **fast** pages\n\n', unit: 'characters', count: 22 },
+  { why: 'a list and bold, its - a word of its own', answer: '\n\n- Built **fast** pages\n\n', unit: 'words', count: 4 },
+  { why: 'a ### heading inside it', answer: '\n\n### Why\n\nTeaching.\n\n', unit: 'characters', count: 18 },
+  // The rocket is one character outside the basic plane: two UTF-16 code units.
+  { why: 'an emoji', answer: '\n\nShip it 🚀\n\n', unit: 'characters', count: 10 },
+  { why: 'an emoji', answer: '\n\nShip it 🚀\n\n', unit: 'words', count: 3 },
+  { why: 'accented letters and curly quotes, each one character', answer: '\n\n“Café”\n\n', unit: 'characters', count: 6 }
 ];
 
 /** The demo Interview round's `interviewers` field, as its file holds it. */

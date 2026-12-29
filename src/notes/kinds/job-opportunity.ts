@@ -101,6 +101,16 @@ function closeReasonKnown({ fields: { stage, close_reason } }: RuleInput<JobOppo
   return [{ rule: 'close-reason-known', message }];
 }
 
+/**
+ * `role` and `source` are never meant to be blank, but a new Note has neither yet, since a create asks for no field,
+ * so a blank one is a warning: the schema, whose Problems are errors, takes it.
+ */
+function roleAndSourceFilled({ fields }: RuleInput<JobOpportunity>): Breach[] {
+  return (['role', 'source'] as const)
+    .filter((field) => fields[field] === null)
+    .map((field) => ({ rule: 'field-invalid', severity: 'warning', message: `${field}: is blank; fill it in.` }));
+}
+
 /** The History line of the latest move: the last one tagged with a stage. */
 function latestMove(history: readonly HistoryLine[]): HistoryLine | undefined {
   return history.findLast(({ tag }) => isStage(tag));
@@ -193,6 +203,7 @@ function settle({ fields, history, edit: { set = {}, log }, today }: SettleInput
 
 /** The kind's own rules, in the order their Problems are reported. */
 const ownRules = [
+  roleAndSourceFilled,
   statusMatchesStage,
   closeReasonKnown,
   stageInHistory,

@@ -32,7 +32,10 @@ export const ruleIds = [
   'last-contact-matches-history',
   'pay-range-order',
   'round-date-status',
-  'stage-behind-rounds'
+  'stage-behind-rounds',
+  'answer-within-limit',
+  'citation-broken',
+  'sentence-uncovered'
 ] as const;
 
 export type RuleId = (typeof ruleIds)[number];

@@ -15,6 +15,7 @@ if (values.help) {
     [
       'Usage: pnpm new:note <kind> <name> [word] [--store <dir>]',
       '       pnpm new:note interview-round <name> <category> [--store <dir>]',
+      '       pnpm new:note career-answer <prefix> <question> [--store <dir>]',
       '       pnpm new:note fit-criteria [--store <dir>]',
       '',
       'Creates a new Note. --store defaults to the demo store.',
@@ -27,6 +28,8 @@ if (values.help) {
       '(data-engineer), or a contact who shares a name (acme).',
       `<category> is what sort of round it is: ${RoundCategory.options.join(', ')}. Rounds are numbered`,
       'from 1 across the opportunity: demo-academy.round.1.screening, then demo-academy.round.2.interview.',
+      'A career-answer takes its Job opportunity\'s <prefix> and the <question> it answers, as one',
+      'slug: demo-academy cover-letter makes demo-academy.answer.cover-letter.',
       'fit-criteria takes neither: the store has one, job-search/fit-criteria.md.',
       '',
       'Kinds:',

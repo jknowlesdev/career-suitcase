@@ -5,12 +5,13 @@
 import { describe, expect, test } from 'vitest';
 // The rule-id coverage test needs the full list, which callers of the module don't.
 import { ruleIds } from './problem.ts';
-import { brokenNotes, brokenRounds, movedNotes, unknownPaths } from './test-utils/load-cases.ts';
+import { brokenAnswers, brokenNotes, brokenRounds, movedNotes, unknownPaths } from './test-utils/load-cases.ts';
 import { refusedChanges } from './test-utils/save-cases.ts';
 
 describe('rule ids', () => {
   test('every rule id has a failing case', () => {
-    const covered = new Set([...refusedChanges, ...brokenNotes, ...brokenRounds, ...movedNotes, ...unknownPaths].map((c) => c.rule));
+    const cases = [...refusedChanges, ...brokenNotes, ...brokenRounds, ...brokenAnswers, ...movedNotes, ...unknownPaths];
+    const covered = new Set(cases.map((c) => c.rule));
 
     expect(ruleIds.filter((id) => !covered.has(id))).toEqual([]);
   });

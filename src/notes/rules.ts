@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { sectionTexts } from './body.ts';
 import { kindOfSchema } from './kinds/note-kinds-roster.ts';
 import { readCandidate, type NoteCandidate } from './note-candidate.ts';
 import type { NoteKind } from './note-kind.ts';
@@ -159,11 +160,12 @@ function historyInOrder(candidate: NoteCandidate): Problem[] {
   return problems;
 }
 
-/** The kind's own `rules`, given only the fields and History that no rule above reports, so one broken thing is one Problem. */
+/** The kind's own `rules`, given only the fields, sections and History that no rule above reports, so one broken thing is one Problem. */
 function kindOwnRules(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
   const refused = new Set<PropertyKey | undefined>(schemaIssues(candidate, noteKind).map(({ path }) => path[0]));
   const fields = Object.fromEntries(Object.entries(candidate.fields).filter(([key]) => !refused.has(key)));
-  const breaches = noteKind.rules?.({ fields, history: wholeHistory(candidate) }) ?? [];
+  const sections = sectionTexts(candidate.body, candidate.headings);
+  const breaches = noteKind.rules?.({ fields, sections, headings: sectionNames(candidate), history: wholeHistory(candidate) }) ?? [];
   return breaches.map(({ rule, message, severity }) => problem(candidate.path, rule, message, severity));
 }
 

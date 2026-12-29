@@ -11,6 +11,7 @@ import type { RuleId } from '../index.ts';
 
 export const today = '2026-12-10';
 export const demoStoreDir = fileURLToPath(new URL('../../../demo-store', import.meta.url));
+export const answerPath = 'job-search/companies/demo-academy/demo-academy.answer.cover-letter.md';
 export const companyPath = 'job-search/companies/demo-academy/demo-academy.company.md';
 export const contactPath = 'job-search/contacts/dana-example.contact.md';
 export const fitCriteriaPath = 'job-search/fit-criteria.md';
@@ -21,6 +22,10 @@ export const roundPath = 'job-search/companies/demo-academy/demo-academy.round.1
 /** A Problem as `save` and `load` report it; its message wording isn't tested. */
 export const problem = (path: string, rule: RuleId, severity: 'error' | 'warning' = 'error') =>
   ({ path, rule, severity, message: expect.any(String) });
+
+/** What `load` reports for an opportunity `save` has just created: a warning each for its blank `role` and `source`. */
+export const blankRoleAndSource = (path: string) =>
+  [problem(path, 'field-invalid', 'warning'), problem(path, 'field-invalid', 'warning')];
 
 /** Every path in a folder, with each file's text, to show a call wrote nothing. */
 export async function storeContents(dir: string) {
@@ -42,6 +47,10 @@ export const test = baseTest.extend('store', async ({}, { onCleanup }) => {
     copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
     /** The text of a file in the store; the demo opportunity when no path is given. */
     read: (path = opportunityPath) => readFile(join(dir, path), 'utf8'),
+    /** Removes the demo store's parts of its opportunity, each of which would report its own `link-unresolved` once the opportunity fails. */
+    async removeParts() {
+      for (const path of [postingPath, roundPath, answerPath]) await rm(join(dir, path));
+    },
     /** Writes a file in the store, making its folder first. */
     async write(path: string, text: string) {
       await mkdir(join(dir, dirname(path)), { recursive: true });

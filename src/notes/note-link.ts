@@ -33,13 +33,16 @@ export const NoteLink = z.unknown().transform((value, context): string => {
 });
 
 /**
- * Each link in a Note's `fields`: the field, the Note id it links, and the kind that Note must be.
+ * Each link in a Note's `fields` that the store is checked for: the field, the Note id it links, and the kind that Note must be.
  *
  * A list of links gives one entry for each; a blank field or an empty list links nothing.
+ *
+ * A link checked for its form alone is left out.
  */
 export function linksOf(fields: object, noteKind: NoteKind): { field: string; id: string; kind: KindId }[] {
   const values = new Map<string, unknown>(Object.entries(fields));
   return Object.entries(noteKind.links ?? {}).flatMap(([field, kind]) => {
+    if (kind === null) return [];
     const value = values.get(field);
     const ids: unknown[] = Array.isArray(value) ? value : [value];
     return ids.filter((id) => typeof id === 'string').map((id) => ({ field, id, kind }));

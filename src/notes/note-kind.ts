@@ -28,13 +28,17 @@ export type FolderRule = (
   | 'single'
 );
 
-/** What a kind's own rules read: one file's fields and History, holding only what no other rule has reported. */
+/** What a kind's own rules read: one file's fields, sections and History, holding only what no other rule has reported. */
 export interface RuleInput<Fields = Record<string, unknown>> {
   /**
    * The fields the schema accepted, as the file writes them: a link field still holds its Note link.
    * One the schema refused, or one left out, is absent, so a rule never judges it a second time.
    */
   fields: Partial<Fields>;
+  /** The text under each `##` heading, by its name, as the file has it; a section missing or written twice is absent. */
+  sections: ReadonlyMap<string, string>;
+  /** The name of each `##` heading, as written, so a rule can tell a section written twice from a missing one. */
+  headings: readonly string[];
   /** History's lines, oldest first; undefined when History is missing, written twice, has a malformed line or is out of order. */
   history: readonly HistoryLine[] | undefined;
 }
@@ -65,7 +69,7 @@ export interface NoteKind {
    * The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`, before any number or `endingWord`;
    * a `single` kind's whole name.
    */
-  part: 'company' | 'opportunity' | 'posting' | 'round' | 'contact' | 'fit-criteria';
+  part: 'company' | 'opportunity' | 'posting' | 'round' | 'answer' | 'contact' | 'fit-criteria';
   /** The folder its Notes sit in. */
   folder: FolderRule;
   /** Whether a create may add a word of the User's before the part, to tell a later Note from the first. */
@@ -86,14 +90,15 @@ export interface NoteKind {
   initial(options: { name: string; word?: string | undefined; today: string }): Record<string, unknown>;
   /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */
   initialHistoryTag?: string;
-  /** The errors its schema can't see: one field read against another, or against History. */
+  /** What its schema can't report: a field read against another, a section or History, and any warning. */
   rules?(note: RuleInput): Breach[];
   /**
    * The rules that read this kind's Note against the rest of the store, such as `stage-behind-rounds`.
    *
    * `fields` are the Note's own, which passed its kind's rules; a link field holds the Note id it links.
+   * `sections` are its own too, the text under each `##` heading.
    */
-  storeRules?(fields: Record<string, unknown>, notesById: ReadonlyMap<string, Note>): Breach[];
+  storeRules?(fields: Record<string, unknown>, notesById: ReadonlyMap<string, Note>, sections: ReadonlyMap<string, string>): Breach[];
   /**
    * The edit `save` writes: the one asked for, plus what follows from it, such as the `status` a new `stage` takes.
    *
@@ -102,8 +107,12 @@ export interface NoteKind {
   settle?(input: SettleInput): EditWrites;
   /** Keys worked out each time they are read, such as `quiet`, so no Note stores one. */
   derived?: readonly string[];
-  /** Each link field, by name, with the kind of Note it links; its schema is `NoteLink`. */
-  links?: Readonly<Record<string, KindId>>;
+  /**
+   * Each link field, by name, with the kind of Note it links; its schema is `NoteLink`.
+   *
+   * `null` is a link checked for its form alone, never against the store, such as `question` until its kind exists (#116).
+   */
+  links?: Readonly<Record<string, KindId | null>>;
   /** The body's `##` sections, in order. Always ends with `History`, required. */
   sections: readonly Section[];
 }

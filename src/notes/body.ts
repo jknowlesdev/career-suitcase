@@ -30,13 +30,56 @@ export function bodyHeadings(nodes: ReturnType<typeof fromMarkdown>['children'],
   });
 }
 
-/** Where the `## History` section's lines sit in the body: from its heading's end to the next heading, or the body's end. */
+/** Where the text under `heading` sits in the body: from its end to the next heading, `next`, or the body's end. */
+function sectionSpan(body: string, heading: Heading, next: Heading | undefined): { start: number; end: number } {
+  return { start: heading.end, end: next?.start ?? body.length };
+}
+
+/** Where the `## History` section's lines sit in the body. */
 function historySection(body: string, headings: readonly Heading[]): { start: number; end: number } | undefined {
   // The index finds the heading after History, which ends the section.
   const index = headings.findIndex((heading) => heading.name === 'History');
   const history = headings[index];
   if (!history) return undefined;
-  return { start: history.end, end: headings[index + 1]?.start ?? body.length };
+  return sectionSpan(body, history, headings[index + 1]);
+}
+
+/**
+ * The text under each `##` heading, by the heading's name, as the file has it, blank lines and all.
+ *
+ * A heading written twice is left out: neither one is the section.
+ */
+export function sectionTexts(body: string, headings: readonly Heading[]): Map<string, string> {
+  const names = headings.map(({ name }) => name);
+  const once = headings.flatMap((heading, index) => {
+    if (names.indexOf(heading.name) !== names.lastIndexOf(heading.name)) return [];
+    const { start, end } = sectionSpan(body, heading, headings[index + 1]);
+    return [[heading.name, body.slice(start, end)] as const];
+  });
+  return new Map(once);
+}
+
+/** A `|` that divides two cells of a table row: one with no `\` before it. */
+const CELL_DIVIDER = /(?<!\\)\|/;
+
+/**
+ * Each line of `text` that holds a `|`, as a pipe table's cells: trimmed, `\|` read as `|`, the outer `|`s optional.
+ *
+ * Every such line counts, one cut off from its table by a blank line too, so no row is ever passed over.
+ * A line with no `|` is not a row.
+ */
+export function pipeRows(text: string): string[][] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => CELL_DIVIDER.test(line))
+    .map((line) => {
+      const cells = line.split(CELL_DIVIDER);
+      // Nothing lies outside an outer `|`.
+      if (cells[0] === '') cells.shift();
+      if (cells.at(-1) === '') cells.pop();
+      return cells.map((cell) => cell.trim().replaceAll('\\|', '|'));
+    });
 }
 
 /**
