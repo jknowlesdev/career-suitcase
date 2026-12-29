@@ -2,16 +2,20 @@
 # PreToolUse hook for Bash. Interim, until the guard checker is built
 # (ticket: What guards protect the public repo?).
 #   block (exit 2): destructive git commands
-#   ask (dialog):   every git commit and git push, hard-to-undo gh writes,
-#                   and in-place shell edits (sed -i, perl -pi)
+#   ask (dialog):   every git push, hard-to-undo gh writes, in-place shell
+#                   edits (sed -i, perl -pi), and every git commit except a
+#                   plain one off main by a subagent, or in a session the User
+#                   switched the dialog off for (docs/agents/commits.md)
 #   no output:      everything else, left to settings.json
 # Each part of a chained command (&&, ||, ;, |, newline) is checked on its own,
 # and options before the subcommand (git -C <path>, gh -R <repo>) are skipped.
 # Tests: .claude/hooks/guard-commands.test.sh (run it after any change here).
 
-COMMAND=$(jq -r '.tool_input.command // empty')
+INPUT=$(cat)
+COMMAND=$(jq -r '.tool_input.command // empty' <<< "$INPUT")
 
 ASK_REASON=""
+COMMITS=0
 
 block() {
   echo "BLOCKED: '$1' is destructive. The User has prevented agents from running it." >&2
@@ -21,6 +25,17 @@ block() {
 ask() {
   # each distinct reason once, joined with "; "
   [[ "; $ASK_REASON; " == *"; $1; "* ]] || ASK_REASON="${ASK_REASON:+$ASK_REASON; }$1"
+}
+
+# No dialog for a plain "git commit" off main, by a subagent or in a session the User switched it off for.
+commit_without_dialog() {
+  local cwd branch agent session
+  [[ "$COMMAND" == "git commit "* && "$COMMAND" != *"git switch"* && "$COMMAND" != *"git checkout"* ]] || return 1
+  cwd=$(jq -r '.cwd // empty' <<< "$INPUT")
+  branch=$(git -C "${cwd:-.}" symbolic-ref --short -q HEAD) && [ "$branch" != main ] || return 1
+  agent=$(jq -r '.agent_id // empty' <<< "$INPUT")
+  session=$(jq -r '.session_id // empty' <<< "$INPUT")
+  [ -n "$agent" ] || [[ -n "$session" && -f "$CLAUDE_PROJECT_DIR/.scratch/commits-ok-$session" ]]
 }
 
 check_git() {
@@ -40,7 +55,9 @@ check_git() {
         *" --force"*|*" -f "*|*" --mirror "*) block "git push $*" ;;
       esac
       ask "git push: the User approves every push" ;;
-    commit)  ask "git commit: the User reviews each commit message" ;;
+    commit)
+      COMMITS=$((COMMITS + 1))
+      { [ "$COMMITS" -eq 1 ] && commit_without_dialog; } || ask "git commit: the User reviews each commit message" ;;
     reset)   [[ "$args" == *" --hard"* ]] && block "git reset $*" ;;
     clean)   [[ "$args" =~ \ (-[a-zA-Z]*f[a-zA-Z]*|--force)\  ]] && block "git clean $*" ;;
     branch)  [[ "$args" =~ \ (-D|-[a-zA-Z]*D[a-zA-Z]*)\  ]] && block "git branch $*" ;;

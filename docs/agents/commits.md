@@ -4,6 +4,8 @@
 
 Group related small changes into one commit; split what the User might keep apart. Before every commit, a squash merge's included, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
 
+**Session switch.** The guard hook shows a dialog for each of the main session's commits. When the User says "commits OK this session", and only then, run `touch .scratch/commits-ok-$CLAUDE_CODE_SESSION_ID` in the main checkout: the dialog stays off for commits off `main` until the session ends or `/clear` gives it a new id. The message still goes in the conversation first. A subagent's commits off `main` never show the dialog.
+
 ## Branch or `main`
 
 Ticket work goes on its branch, docs and code alike. Any change can go straight to `main` when the User agrees, as a fast-forward: rebase its branch onto `main`, then `git merge --ff-only`. The push ask names both routes and recommends one, by size and risk. `main` suits a one-line rule or a doc fix; a branch and PR suit work that will move around, or a change to how agents run (`settings*.json`, `.claude/hooks/`, `.github/workflows/`). A series of closely related doc tickets, such as a wayfinder map's, shares one branch named for their parent issue, a commit per ticket, and reaches `main` as one squashed PR once the last of them settles; every session on the series works on that branch.
