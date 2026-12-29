@@ -132,8 +132,8 @@ describe('load', () => {
               last_contact: null,
               recruiters: ['dana-example.contact'],
               hiring_manager: null,
-              pay_posted_min: 140000,
-              pay_posted_max: 165000,
+              pay_posted_min: 175000,
+              pay_posted_max: 210000,
               pay_ask_min: null,
               pay_ask_max: null,
               pay_period: 'year'
@@ -158,8 +158,8 @@ describe('load', () => {
               locations: ['United States'],
               work_mode: 'remote',
               employment_type: 'full_time',
-              pay_posted_min: 140000,
-              pay_posted_max: 165000,
+              pay_posted_min: 175000,
+              pay_posted_max: 210000,
               pay_period: 'year'
             },
             text: postingText
@@ -223,10 +223,10 @@ describe('load', () => {
 
       expect(shown).toEqual([
         { id: 'demo-academy.data-engineer.opportunity', stage: 'drafting', close_reason: null, postedPay: [null], rounds: 0, answers: 0 },
-        { id: 'demo-academy.opportunity', stage: 'drafting', close_reason: null, postedPay: [140000], rounds: 1, answers: 1 },
+        { id: 'demo-academy.opportunity', stage: 'drafting', close_reason: null, postedPay: [175000], rounds: 1, answers: 1 },
         { id: 'example-freight.opportunity', stage: 'skipped', close_reason: 'role_fit', postedPay: [], rounds: 0, answers: 0 },
-        { id: 'placeholder-press.opportunity', stage: 'applied', close_reason: null, postedPay: [125000, 125000], rounds: 0, answers: 0 },
-        { id: 'sample-clinic.opportunity', stage: 'interviewing', close_reason: null, postedPay: [135000], rounds: 3, answers: 0 }
+        { id: 'placeholder-press.opportunity', stage: 'applied', close_reason: null, postedPay: [120000, 120000], rounds: 0, answers: 0 },
+        { id: 'sample-clinic.opportunity', stage: 'interviewing', close_reason: null, postedPay: [145000], rounds: 3, answers: 0 }
       ]);
     });
 

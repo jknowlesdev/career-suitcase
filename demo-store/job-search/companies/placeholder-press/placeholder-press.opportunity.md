@@ -12,8 +12,8 @@ applied: 2026-11-04
 last_contact: 2026-11-04
 recruiters: []
 hiring_manager:
-pay_posted_min: 125000
-pay_posted_max: 140000
+pay_posted_min: 120000
+pay_posted_max: 145000
 pay_ask_min:
 pay_ask_max:
 pay_period: year

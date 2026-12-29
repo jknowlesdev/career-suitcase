@@ -11,8 +11,8 @@ id: fit-criteria
 
 ## Pay
 
-- Strong: base of 150,000 USD a year or more.
-- Rules out: a posted top under 130,000 USD a year; a contract under 70 USD an hour.
+- Strong: base of 160,000 USD a year or more.
+- Rules out: a posted top under 140,000 USD a year; a contract under 75 USD an hour.
 
 ## Location
 

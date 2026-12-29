@@ -13,8 +13,8 @@ locations:
   - Exampleville, United States
 work_mode: hybrid
 employment_type: full_time
-pay_posted_min: 135000
-pay_posted_max: 155000
+pay_posted_min: 145000
+pay_posted_max: 180000
 pay_period: year
 ---
 
@@ -42,7 +42,7 @@ You will work on the patient portal, where people book visits and read their res
 
 ## Pay and benefits
 
-$135,000 to $155,000 a year, with health insurance and three weeks of paid time off.
+$145,000 to $180,000 a year, with health insurance and three weeks of paid time off.
 
 ## How to apply
 

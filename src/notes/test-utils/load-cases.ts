@@ -20,8 +20,8 @@ const demoFields = [
   'recruiters:',
   '  - "[[dana-example.contact]]"',
   'hiring_manager:',
-  'pay_posted_min: 140000',
-  'pay_posted_max: 165000',
+  'pay_posted_min: 175000',
+  'pay_posted_max: 210000',
   'pay_ask_min:',
   'pay_ask_max:',
   'pay_period: year'
@@ -61,8 +61,8 @@ const paid: State = [
 
 /** The demo opportunity with no pay figure and no period, its posted range blanked. */
 const noPay: State = [
-  ['pay_posted_min: 140000', 'pay_posted_min:'],
-  ['pay_posted_max: 165000', 'pay_posted_max:'],
+  ['pay_posted_min: 175000', 'pay_posted_min:'],
+  ['pay_posted_max: 210000', 'pay_posted_max:'],
   ['pay_period: year', 'pay_period:']
 ];
 
@@ -176,14 +176,14 @@ export const brokenNotes: { rule: RuleId; why: string; state?: State; from: stri
     from: 'sent the application',
     to: 'sent the application\n- 2026-12-12: contact: recruiter emailed'
   },
-  { rule: 'pay-range-order', why: 'a posted pay figure with no period', state: noPay, from: 'pay_posted_min:', to: 'pay_posted_min: 140000' },
+  { rule: 'pay-range-order', why: 'a posted pay figure with no period', state: noPay, from: 'pay_posted_min:', to: 'pay_posted_min: 175000' },
   { rule: 'pay-range-order', why: 'an asked pay figure with no period', state: noPay, from: 'pay_ask_max:', to: 'pay_ask_max: 170000' },
   {
     rule: 'pay-range-order',
     why: 'a posted minimum above its maximum',
     state: paid,
-    from: 'pay_posted_min: 140000',
-    to: 'pay_posted_min: 180000'
+    from: 'pay_posted_min: 175000',
+    to: 'pay_posted_min: 220000'
   },
   {
     rule: 'pay-range-order',
@@ -283,7 +283,7 @@ export const brokenNotes: { rule: RuleId; why: string; state?: State; from: stri
   { rule: 'field-invalid', why: 'a blank source', from: 'source: company_site', to: 'source:', severity: 'warning' },
   { rule: 'field-invalid', why: 'a fit that is not a grade', from: 'fit:', to: 'fit: pursue' },
   { rule: 'field-invalid', why: 'a date that does not exist', from: 'applied:', to: 'applied: 2026-02-30' },
-  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 150k' },
+  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 175000', to: 'pay_posted_min: 150k' },
   { rule: 'field-invalid', why: 'a pay period that is neither year nor hour', from: 'pay_period: year', to: 'pay_period: month' },
   { rule: 'field-invalid', why: 'a blank link field', from: 'company: "[[demo-academy.company]]"', to: 'company:' },
   {
@@ -521,10 +521,10 @@ export const brokenPostings: { rule: RuleId; why: string; from: string; to: stri
   { rule: 'field-invalid', why: 'blank locations, not an empty list', from: 'locations:\n  - United States', to: 'locations:' },
   { rule: 'field-invalid', why: 'an unknown work_mode', from: 'work_mode: remote', to: 'work_mode: distributed' },
   { rule: 'field-invalid', why: 'an unknown employment_type', from: 'employment_type: full_time', to: 'employment_type: part_time' },
-  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 140K' },
+  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 175000', to: 'pay_posted_min: 140K' },
   { rule: 'field-invalid', why: 'an unknown pay_period', from: 'pay_period: year', to: 'pay_period: month' },
   { rule: 'pay-range-order', why: 'a pay figure with no period', from: 'pay_period: year', to: 'pay_period:' },
-  { rule: 'pay-range-order', why: 'a minimum above its maximum', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 180000' },
+  { rule: 'pay-range-order', why: 'a minimum above its maximum', from: 'pay_posted_min: 175000', to: 'pay_posted_min: 220000' },
   { rule: 'field-invalid', why: 'a key left out, not blank', from: 'valid_through:\n', to: '' },
   { rule: 'field-invalid', why: 'a status, which the kind does not have', from: 'pay_period: year', to: 'pay_period: year\nstatus: open' },
   {
@@ -642,7 +642,7 @@ export const brokenCitations: { why: string; answer: State }[] = [
   { why: 'a posting quote that is only in the posting\'s History', answer: quoting('created') },
   { why: 'a posting quote that is only in the posting\'s front matter', answer: quoting('DA-104') },
   { why: 'a posting quote cut from inside a word', answer: quoting('Time spent teach') },
-  { why: 'a posting quote cut from inside a number', answer: quoting('40,000 to $165,000') },
+  { why: 'a posting quote cut from inside a number', answer: quoting('75,000 to $210,000') },
   { why: 'a posting quote that runs from one list item into the next', answer: quoting('video delivery. Time spent teaching') }
 ];
 
@@ -890,7 +890,7 @@ export const acceptedRounds: { why: string; opportunity?: State; from: string; t
 /** Each row breaks the demo Fit criteria in one way, replacing `from` with `to`, and expects one `field-invalid` error. */
 export const brokenFitCriteria: { why: string; from: string; to: string }[] = [
   { why: 'a status, which the Fit criteria has not', from: 'id: fit-criteria', to: 'id: fit-criteria\nstatus: current' },
-  { why: 'a target as a field, not text in a section', from: 'id: fit-criteria', to: 'id: fit-criteria\npay_floor: 130000' }
+  { why: 'a target as a field, not text in a section', from: 'id: fit-criteria', to: 'id: fit-criteria\npay_floor: 140000' }
 ];
 
 /**

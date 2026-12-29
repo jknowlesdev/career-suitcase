@@ -13,8 +13,8 @@ locations:
   - United States
 work_mode: remote
 employment_type: full_time
-pay_posted_min: 125000
-pay_posted_max: 140000
+pay_posted_min: 120000
+pay_posted_max: 145000
 pay_period: year
 ---
 
@@ -38,7 +38,7 @@ You will look after our website: the shop, the list of corrections and the pages
 
 ## Pay and benefits
 
-$125,000 to $140,000 a year, with health insurance and three weeks of paid time off.
+$120,000 to $145,000 a year, with health insurance and three weeks of paid time off.
 
 ## How to apply
 

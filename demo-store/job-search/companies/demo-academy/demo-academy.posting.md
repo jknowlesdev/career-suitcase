@@ -13,8 +13,8 @@ locations:
   - United States
 work_mode: remote
 employment_type: full_time
-pay_posted_min: 140000
-pay_posted_max: 165000
+pay_posted_min: 175000
+pay_posted_max: 210000
 pay_period: year
 ---
 
@@ -45,7 +45,7 @@ You will join the small product team that builds our web app: the course catalog
 
 ## Pay and benefits
 
-$140,000 to $165,000 a year, with health insurance, four weeks of paid time off and a yearly budget for learning.
+$175,000 to $210,000 a year, with health insurance, four weeks of paid time off and a yearly budget for learning.
 
 ## How to apply
 

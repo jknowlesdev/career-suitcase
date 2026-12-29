@@ -13,10 +13,10 @@ last_contact: 2026-12-03
 recruiters:
   - "[[riley-example.contact]]"
 hiring_manager: "[[morgan-example.contact]]"
-pay_posted_min: 135000
-pay_posted_max: 155000
-pay_ask_min: 145000
-pay_ask_max: 155000
+pay_posted_min: 145000
+pay_posted_max: 180000
+pay_ask_min: 160000
+pay_ask_max: 180000
 pay_period: year
 ---
 
@@ -35,7 +35,7 @@ pay_period: year
 
 ## Remarks
 
-Asked for 145,000 to 155,000 a year on the screening call.
+Asked for 160,000 to 180,000 a year on the screening call.
 
 ## History
 
