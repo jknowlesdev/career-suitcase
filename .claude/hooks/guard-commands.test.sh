@@ -86,5 +86,31 @@ test_expect ask   "sed -ai 's/a/b/' f"
 test_expect ask   "sed --in 's/a/b/' f"
 test_expect ask   "git commit -m m && sed -i 's/a/b/' f" "\"git commit: the User reviews each commit message; $edit\""
 test_expect ask   "sed -i 's/a/b/' f && sed -i 's/c/d/' g" "\"$edit\""
+# Commits without a dialog: the hook reads the branch at cwd, the agent id, and
+# the session's marker file under $CLAUDE_PROJECT_DIR/.scratch.
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+git init -q -b main "$tmp/main"; git init -q -b feat/x "$tmp/branch"
+mkdir "$tmp/.scratch"; touch "$tmp/.scratch/commits-ok-on"
+test_commit() { # expected checkout agent_id session_id command
+  out=$(jq -n --arg d "$tmp/$2" --arg a "$3" --arg s "$4" --arg c "$5" \
+    '{cwd:$d, session_id:$s, tool_input:{command:$c}} + (if $a == "" then {} else {agent_id:$a} end)' \
+    | CLAUDE_PROJECT_DIR="$tmp" "$hook" 2>/dev/null); code=$?
+  if [ $code -eq 2 ]; then got=block; elif [[ "$out" == *'"ask"'* ]]; then got=ask; else got=none; fi
+  label="$2 agent=${3:-no} session=$4 | $5"
+  if [ "$got" = "$1" ]; then echo "PASS $got  | $label"; else echo "FAIL want=$1 got=$got | $label"; fails=$((fails+1)); fi
+}
+test_commit none  branch a1 off 'git commit -m m'
+test_commit none  branch '' on  'git commit -m m'
+test_commit ask   branch '' off 'git commit -m m'
+test_commit ask   main   a1 off 'git commit -m m'
+test_commit ask   main   '' on  'git commit -m m'
+test_commit ask   gone   a1 on  'git commit -m m'
+test_commit ask   branch a1 on  'git -C ../main commit -m m'
+test_commit ask   branch a1 on  'cd ../main && git commit -m m'
+test_commit ask   branch a1 on  'git commit -m m && git switch main && git commit -m m'
+test_commit ask   branch a1 on  'git commit -m m && git -C ../main commit -m m'
+test_commit ask   branch a1 on  'git commit -m m; cd ../main && git commit -m m'
+test_commit ask   branch a1 on  'git commit -m m && git push'
+test_commit block branch a1 on  'git commit -m m && git push --force'
 echo "fails=$fails"
 [ "$fails" -eq 0 ]
