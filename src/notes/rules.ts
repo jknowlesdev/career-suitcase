@@ -164,7 +164,7 @@ function kindOwnRules(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
   const refused = new Set<PropertyKey | undefined>(schemaIssues(candidate, noteKind).map(({ path }) => path[0]));
   const fields = Object.fromEntries(Object.entries(candidate.fields).filter(([key]) => !refused.has(key)));
   const breaches = noteKind.rules?.({ fields, history: wholeHistory(candidate) }) ?? [];
-  return breaches.map(({ rule, message }) => problem(candidate.path, rule, message));
+  return breaches.map(({ rule, message, severity }) => problem(candidate.path, rule, message, severity));
 }
 
 /** The candidate's History lines; undefined unless there is one History section, every line well formed and in order. */

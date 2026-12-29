@@ -63,11 +63,13 @@ export function place(
   const { folder: rule } = noteKind;
   if (rule === 'single') return { folder: NOTE_FOLDER, id: noteKind.part };
 
-  let id = noteId(name, noteKind.part, word);
+  // A word tells this Note from another of its name, before the part; a kind's `endingWord` goes last instead.
+  let id = noteId(name, noteKind.part, noteKind.endingWord ? undefined : word);
   if (noteKind.numbered) {
     const number = nextNumber(id, paths.map((path) => basename(path, '.md')));
-    if (number > 1) id = `${id}.${number}`;
+    if (number > 1 || noteKind.numbered === 'from-1') id = `${id}.${number}`;
   }
+  if (noteKind.endingWord) id = `${id}.${word}`;
   if (typeof rule === 'object' && 'flat' in rule) return { folder: flatFolder(rule.flat), id };
 
   const link = folderLink(noteKind, fields);
@@ -141,7 +143,7 @@ function companyOf(note: Note, notesById: ReadonlyMap<string, Note>, noteKinds: 
 /**
  * One more than the highest number `ids` use straight after `stem`: 1 when none does, so a gap is never filled.
  *
- * A `stem` on its own is number 1. More may follow a number, as a round's category will (#105).
+ * A `stem` on its own is number 1. More may follow a number, as a round's category does.
  */
 function nextNumber(stem: string, ids: readonly string[]): number {
   const numbers = ids.map((id) => {

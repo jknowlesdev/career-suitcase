@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { HistoryLine } from './body.ts';
 import type { EditChange } from './change.ts';
 import type { KindId } from './kinds/note-kinds-roster.ts';
+import type { Note } from './note.ts';
 import type { Problem } from './problem.ts';
 
 /** The `schema:` value a Note of this kind carries, its exact text kept in the type. The one place the version is written. */
@@ -38,8 +39,8 @@ export interface RuleInput<Fields = Record<string, unknown>> {
   history: readonly HistoryLine[] | undefined;
 }
 
-/** A rule of one kind that a file breaks; the notes module adds which file. */
-export type Breach = Pick<Problem, 'rule' | 'message'>;
+/** A rule of one kind that a file breaks; the notes module adds which file. An error unless it says warning. */
+export type Breach = Pick<Problem, 'rule' | 'message'> & Partial<Pick<Problem, 'severity'>>;
 
 /** What an edit writes: the fields to set, and the History line's text. */
 export type EditWrites = Pick<EditChange, 'set' | 'log'>;
@@ -60,22 +61,39 @@ export interface NoteKind {
   kindId: KindId;
   /** The fields and the kind's snapshot rules. */
   schema: z.ZodType;
-  /** The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`; a `single` kind's whole name. */
-  part: 'company' | 'opportunity' | 'posting' | 'contact' | 'fit-criteria';
+  /**
+   * The part that ends a Note's name, such as `opportunity` in `demo-academy.opportunity`, before any number or `endingWord`;
+   * a `single` kind's whole name.
+   */
+  part: 'company' | 'opportunity' | 'posting' | 'round' | 'contact' | 'fit-criteria';
   /** The folder its Notes sit in. */
   folder: FolderRule;
   /** Whether a create may add a word of the User's before the part, to tell a later Note from the first. */
   takesWord?: boolean;
   /** Whether a create names it by its Job opportunity's prefix, `<co>[.<word>]`, rather than by one slug. */
   namedByPrefix?: boolean;
-  /** Whether Notes of one name are numbered: the first with no number, then `.2`, as a repost's Job posting is. */
-  numbered?: boolean;
-  /** The fields a new Note starts with, besides `schema` and `id`. */
-  initial(options: { name: string; today: string }): Record<string, unknown>;
+  /**
+   * Whether Notes of one name are numbered. With `true`, the first has no number and the next is `.2`,
+   * as a repost's Job posting is; with `'from-1'`, every one has a number, as an Interview round does.
+   */
+  numbered?: boolean | 'from-1';
+  /**
+   * For a kind whose name ends in a word, such as a round's category in `demo-academy.round.1.screening`:
+   * the words it takes, its message saying which. A create of such a kind needs one.
+   */
+  endingWord?: z.ZodType<string>;
+  /** The fields a new Note starts with, besides `schema` and `id`; `word` is the create's, when it takes one. */
+  initial(options: { name: string; word?: string | undefined; today: string }): Record<string, unknown>;
   /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */
   initialHistoryTag?: string;
   /** The errors its schema can't see: one field read against another, or against History. */
   rules?(note: RuleInput): Breach[];
+  /**
+   * The rules that read this kind's Note against the rest of the store, such as `stage-behind-rounds`.
+   *
+   * `fields` are the Note's own, which passed its kind's rules; a link field holds the Note id it links.
+   */
+  storeRules?(fields: Record<string, unknown>, notesById: ReadonlyMap<string, Note>): Breach[];
   /**
    * The edit `save` writes: the one asked for, plus what follows from it, such as the `status` a new `stage` takes.
    *

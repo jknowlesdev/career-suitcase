@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import { load, save, type Change } from './index.ts';
 import { numbersInUse, refusedChanges, setEdits } from './test-utils/save-cases.ts';
-import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, problem, storeContents, test, today } from './test-utils/store.ts';
+import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, problem, roundPath, storeContents, test, today } from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: making the existence check miss for the rollback test.
 vi.mock('node:fs/promises', { spy: true });
@@ -349,6 +349,57 @@ describe('save', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test('creates an Interview round that passes the check, named by its number and category, linked to its opportunity', async ({ store }) => {
+      const text = [
+        '---',
+        'schema: interview-round/v1',
+        'id: demo-academy.round.1.screening',
+        'opportunity: "[[demo-academy.opportunity]]"',
+        'category: screening',
+        'status: unscheduled',
+        'date:',
+        'interviewers: []',
+        '---',
+        '',
+        '## Prep',
+        '',
+        '## Debrief',
+        '',
+        '## Thank-you',
+        '',
+        '## History',
+        '',
+        '- 2026-12-10: created',
+        ''
+      ].join('\n');
+      await save(store.dir, [{ create: 'company', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }], { today });
+
+      const result = await save(store.dir, [{ create: 'interview-round', name: 'demo-academy', word: 'screening' }], { today });
+
+      expect(result).toEqual({
+        ok: true,
+        notes: [
+          {
+            kind: 'interview-round',
+            path: roundPath,
+            id: 'demo-academy.round.1.screening',
+            fields: {
+              schema: 'interview-round/v1',
+              id: 'demo-academy.round.1.screening',
+              opportunity: 'demo-academy.opportunity',
+              category: 'screening',
+              status: 'unscheduled',
+              date: null,
+              interviewers: []
+            },
+            text
+          }
+        ]
+      });
+      expect(await store.read(roundPath)).toBe(text);
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
     test('refuses two creates of the same id in one batch, and writes neither', async ({ store }) => {
       const changes = [{ create: 'company', name: 'demo-academy' }, { create: 'company', name: 'demo-academy' }] satisfies Change[];
 
@@ -424,6 +475,62 @@ describe('save', () => {
       const result = await save(store.dir, [posting], { today });
 
       expect(result).toMatchObject({ ok: true, notes: [{ path: 'job-search/companies/b-co/demo-academy.posting.md' }] });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+  });
+
+  describe('round numbers', () => {
+    const folder = 'job-search/companies/demo-academy';
+    const round = (word: string, name = 'demo-academy') => ({ create: 'interview-round', name, word }) satisfies Change;
+    const opportunity = [{ create: 'company', name: 'demo-academy' }, { create: 'job-opportunity', name: 'demo-academy' }] satisfies Change[];
+
+    test('numbers rounds from 1 across the opportunity, whatever their category', async ({ store }) => {
+      await save(store.dir, [...opportunity, round('screening')], { today });
+
+      const result = await save(store.dir, [round('interview'), round('screening')], { today });
+
+      expect(result).toMatchObject({
+        ok: true,
+        notes: [
+          { id: 'demo-academy.round.2.interview', path: `${folder}/demo-academy.round.2.interview.md` },
+          { id: 'demo-academy.round.3.screening' }
+        ]
+      });
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('gives the next number after the highest in use, leaving a gap unfilled', async ({ store }) => {
+      await save(store.dir, [...opportunity, round('screening'), round('interview'), round('interview')], { today });
+      await rm(join(store.dir, folder, 'demo-academy.round.2.interview.md'));
+
+      const result = await save(store.dir, [round('assessment')], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.round.4.assessment' }] });
+    });
+
+    test('counts a round file that fails its check, since it still has its name', async ({ store }) => {
+      await save(store.dir, opportunity, { today });
+      await store.write(`${folder}/demo-academy.round.7.interview.md`, 'No schema line.\n');
+
+      const result = await save(store.dir, [round('interview')], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ id: 'demo-academy.round.8.interview' }] });
+    });
+
+    test('numbers each opportunity\'s rounds apart, the opportunity named by its prefix', async ({ store }) => {
+      await save(store.dir, [...opportunity, round('screening')], { today });
+      await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+
+      const result = await save(store.dir, [round('screening', 'demo-academy.data-engineer')], { today });
+
+      expect(result).toMatchObject({
+        ok: true,
+        notes: [{
+          id: 'demo-academy.data-engineer.round.1.screening',
+          path: `${folder}/demo-academy.data-engineer.round.1.screening.md`,
+          fields: { opportunity: 'demo-academy.data-engineer.opportunity' }
+        }]
+      });
       expect((await load(store.dir)).problems).toEqual([]);
     });
   });
@@ -675,6 +782,19 @@ describe('save', () => {
       });
     });
 
+    test('that schedules a round while its opportunity is at applied is written, since a warning never refuses a change', async ({ store }) => {
+      await store.copyDemoStore();
+      const move = { edit: 'demo-academy.opportunity', set: { stage: 'applied' }, log: 'sent the application' } satisfies Change;
+      const schedule = { edit: 'demo-academy.round.1.screening', set: { status: 'scheduled', date: '2026-12-15' } } satisfies Change;
+      expect(await save(store.dir, [move], { today })).toMatchObject({ ok: true });
+
+      const result = await save(store.dir, [schedule], { today });
+
+      expect(result).toMatchObject({ ok: true, notes: [{ fields: { status: 'scheduled', date: '2026-12-15' } }] });
+      expect(await store.read(roundPath)).toContain('status: scheduled\ndate: 2026-12-15\n');
+      expect((await load(store.dir)).problems).toEqual([problem(roundPath, 'stage-behind-rounds', 'warning')]);
+    });
+
     test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {
       await store.copyDemoStore();
       const original = (await store.read()).replaceAll('\n', '\r\n');
@@ -718,7 +838,7 @@ describe('save', () => {
       await store.copyDemoStore();
       const before = await storeContents(store.dir);
       const { notes } = await load(store.dir);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, contactPath, fitCriteriaPath]);
+      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
       const changes = notes.flatMap(({ id, fields }) => {
         // `set` writes one scalar, so a list, such as the root's `recruiters` or a Job posting's `locations`, stays out of it.
         const scalars = Object.fromEntries(
@@ -747,6 +867,24 @@ describe('save', () => {
         expect(await storeContents(store.dir)).toEqual(before);
       }
     );
+
+    test.for([
+      { why: 'a category outside the list', word: 'phone' },
+      { why: 'a category with a capital', word: 'Screening' },
+      { why: 'no category', word: undefined }
+    ])('refuses a round with $why, listing the categories, and writes nothing', async ({ word }, { store }) => {
+      await store.copyDemoStore();
+      const before = await storeContents(store.dir);
+      const change = { create: 'interview-round', name: 'demo-academy', ...(word !== undefined && { word }) } satisfies Change;
+
+      const result = await save(store.dir, [change], { today });
+
+      expect(result).toEqual({
+        ok: false,
+        problems: [{ ...problem('', 'name-invalid'), message: expect.stringContaining('screening, interview, assessment') }]
+      });
+      expect(await storeContents(store.dir)).toEqual(before);
+    });
 
     test('refuses an edit that links another Company with note-misplaced, since save moves no file', async ({ store }) => {
       await store.copyDemoStore();

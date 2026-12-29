@@ -2,7 +2,7 @@
  * The tables of cases that `index.load.test.ts` runs against `load`.
  */
 import type { RuleId } from '../index.ts';
-import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath } from './store.ts';
+import { companyPath, contactPath, fitCriteriaPath, opportunityPath, postingPath, roundPath } from './store.ts';
 
 /** Every line between the demo opportunity's `---` fences. */
 const demoFields = [
@@ -423,6 +423,12 @@ export const movedNotes: { rule: RuleId; why: string; from: string; to: string }
   },
   {
     rule: 'note-misplaced',
+    why: 'an Interview round outside its opportunity\'s Company\'s folder',
+    from: roundPath,
+    to: 'job-search/companies/other-co/demo-academy.round.1.screening.md'
+  },
+  {
+    rule: 'note-misplaced',
     why: 'a Company Note in another folder than its own, reported once, not on the Notes that link it too',
     from: companyPath,
     to: 'job-search/companies/other-co/demo-academy.company.md'
@@ -514,6 +520,75 @@ export const brokenPostings: { rule: RuleId; why: string; from: string; to: stri
   { rule: 'link-wrong-kind', why: 'a Company as its opportunity', from: '[[demo-academy.opportunity]]', to: '[[demo-academy.company]]' },
   { rule: 'section-unknown', why: 'a heading outside its eight', from: '## How to apply', to: '## Benefits' },
   { rule: 'section-missing', why: 'no History section', from: '## History\n\n- 2026-12-10: created\n', to: '' }
+];
+
+/** The demo Interview round's `interviewers` field, as its file holds it. */
+const demoInterviewers = 'interviewers:\n  - "[[dana-example.contact]]"';
+
+/**
+ * Each row breaks the demo Interview round, which is `unscheduled` with no date, in one way, replacing `from` with `to`,
+ * once the demo opportunity is in `opportunity`'s state. A row with no severity expects an error.
+ */
+export const brokenRounds: { rule: RuleId; why: string; opportunity?: State; from: string; to: string; severity?: 'warning' }[] = [
+  ...['scheduled', 'done', 'passed'].map((status) => ({
+    rule: 'stage-behind-rounds' as const,
+    why: `a ${status} status while its opportunity is at applied`,
+    opportunity: applied,
+    from: 'status: unscheduled\ndate:',
+    to: `status: ${status}\ndate: 2026-12-15`,
+    severity: 'warning' as const
+  })),
+  ...['scheduled', 'done', 'passed', 'rejected'].map((status) => ({
+    rule: 'round-date-status' as const,
+    why: `a ${status} status and no date`,
+    from: 'status: unscheduled',
+    to: `status: ${status}`
+  })),
+  { rule: 'round-date-status', why: 'an unscheduled status and a date', from: 'date:', to: 'date: 2026-12-15' },
+  { rule: 'field-invalid', why: 'a category outside the list', from: 'category: screening', to: 'category: phone' },
+  { rule: 'field-invalid', why: 'a blank category', from: 'category: screening', to: 'category:' },
+  { rule: 'field-invalid', why: 'a status outside the list', from: 'status: unscheduled', to: 'status: held' },
+  { rule: 'field-invalid', why: 'a date with a time', from: 'date:', to: 'date: 2026-12-15 10:00' },
+  { rule: 'field-invalid', why: 'blank interviewers, not an empty list', from: demoInterviewers, to: 'interviewers:' },
+  { rule: 'field-invalid', why: 'a key left out, not blank', from: 'date:\n', to: '' },
+  { rule: 'field-invalid', why: 'a key the kind does not declare', from: 'date:', to: 'date:\nformat: video' },
+  { rule: 'link-wrong-kind', why: 'an interviewers entry naming a Company', from: '[[dana-example.contact]]', to: '[[demo-academy.company]]' },
+  {
+    rule: 'link-unresolved',
+    why: 'a second interviewers entry that names no Note',
+    from: demoInterviewers,
+    to: `${demoInterviewers}\n  - "[[nope.contact]]"`
+  },
+  { rule: 'link-form', why: 'a Note id with no brackets as an interviewer', from: '"[[dana-example.contact]]"', to: 'dana-example.contact' },
+  { rule: 'link-wrong-kind', why: 'a Company as its opportunity', from: '[[demo-academy.opportunity]]', to: '[[demo-academy.company]]' },
+  { rule: 'link-unresolved', why: 'an opportunity no file has', from: '[[demo-academy.opportunity]]', to: '[[nope.opportunity]]' },
+  { rule: 'section-unknown', why: 'a heading outside its four', from: '## Thank-you', to: '## Thank you' },
+  { rule: 'section-missing', why: 'no History section', from: '## History\n\n- 2026-12-10: created\n', to: '' }
+];
+
+/** Each row replaces `from` with `to` in the demo Interview round, which `load` must accept with no Problems, as `brokenRounds` sets it up. */
+export const acceptedRounds: { why: string; opportunity?: State; from: string; to: string }[] = [
+  // Only a round that is coming up or was held, and not yet lost, leaves `applied` behind.
+  ...['rejected', 'cancelled'].map((status) => ({
+    why: `a ${status} status while its opportunity is at applied`,
+    opportunity: applied,
+    from: 'status: unscheduled\ndate:',
+    to: `status: ${status}\ndate: 2026-12-15`
+  })),
+  { why: 'an unscheduled status while its opportunity is at applied', opportunity: applied, from: 'category: screening', to: 'category: interview' },
+  {
+    why: 'a scheduled status while its opportunity is at interviewing',
+    opportunity: movedTo('interviewing'),
+    from: 'status: unscheduled\ndate:',
+    to: 'status: scheduled\ndate: 2026-12-15'
+  },
+  ...['scheduled', 'done', 'passed', 'rejected', 'cancelled'].map((status) => ({
+    why: `a ${status} status and a date`,
+    from: 'status: unscheduled\ndate:',
+    to: `status: ${status}\ndate: 2026-12-15`
+  })),
+  { why: 'a cancelled status and no date, called off before it was scheduled', from: 'status: unscheduled', to: 'status: cancelled' },
+  { why: 'no interviewers, as an empty list', from: demoInterviewers, to: 'interviewers: []' }
 ];
 
 /** Each row breaks the demo Fit criteria in one way, replacing `from` with `to`, and expects one `field-invalid` error. */

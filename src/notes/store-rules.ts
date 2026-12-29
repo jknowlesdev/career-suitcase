@@ -1,5 +1,6 @@
 // The rules that read a Note against the rest of its store; `rules.ts` holds those that read one file alone.
 import { noteKinds } from './kinds/note-kinds-roster.ts';
+import type { NoteKind } from './note-kind.ts';
 import { linksOf } from './note-link.ts';
 import type { Note } from './note.ts';
 import { misplacement } from './placement.ts';
@@ -24,7 +25,8 @@ type StoreRule = (note: Note, notesById: ReadonlyMap<string, Note>) => Problem[]
 const storeRules: readonly StoreRule[] = [
   linksResolve,
   linksMatchKind,
-  inItsFolder
+  inItsFolder,
+  kindStoreRules
 ];
 
 function linksResolve(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {
@@ -50,4 +52,11 @@ function linksMatchKind(note: Note, notesById: ReadonlyMap<string, Note>): Probl
 function inItsFolder(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {
   const message = misplacement(note, notesById, noteKinds);
   return message === undefined ? [] : [problem(note.path, 'note-misplaced', message)];
+}
+
+/** The kind's own `storeRules`, which a kind such as the Interview round declares. */
+function kindStoreRules(note: Note, notesById: ReadonlyMap<string, Note>): Problem[] {
+  const noteKind: NoteKind = noteKinds[note.kind];
+  const breaches = noteKind.storeRules?.(note.fields, notesById) ?? [];
+  return breaches.map(({ rule, message, severity }) => problem(note.path, rule, message, severity));
 }

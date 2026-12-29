@@ -11,7 +11,11 @@ export interface CreateChange {
    * Left out for a kind with a single Note, such as `fit-criteria`, and only then.
    */
   name?: string;
-  /** The User's word that tells a later Note from the first of that name: `data-engineer` in `demo-academy.data-engineer.opportunity`. */
+  /**
+   * The User's word that tells a later Note from the first of that name: `data-engineer` in `demo-academy.data-engineer.opportunity`.
+   *
+   * For a kind whose name ends in a word, the word it ends in, which a create needs: a round's category, `screening`.
+   */
   word?: string;
 }
 

@@ -186,6 +186,15 @@ describe('new:note', () => {
     expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
   });
 
+  test('creates an Interview round from its opportunity\'s prefix and a category, numbered after the demo\'s, and the store still passes', async () => {
+    const path = 'job-search/companies/demo-academy/demo-academy.round.2.interview.md';
+
+    const result = await run('new-note', 'interview-round', 'demo-academy', 'interview', '--store', storeDir);
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
+    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+  });
+
   test('creates a Contact in contacts/, and a second of that name with a word, and the store still passes', async () => {
     const first = await run('new-note', 'contact', 'sam-example', '--store', storeDir);
     const second = await run('new-note', 'contact', 'sam-example', 'acme', '--store', storeDir);
@@ -254,6 +263,10 @@ describe('new:note', () => {
     // What <name> is differs for a Contact, so the help says both.
     expect(result.stdout).toContain('  contact\n');
     expect(result.stdout).toContain('<first>-<last>');
+    // What a round's name ends in, and the words it takes.
+    expect(result.stdout).toContain('  interview-round\n');
+    expect(result.stdout).toContain('new:note interview-round <name> <category>');
+    expect(result.stdout).toContain('screening, interview, assessment');
     // The one kind with no <name>.
     expect(result.stdout).toContain('new:note fit-criteria [--store <dir>]');
     expect(result.stdout).toContain('  fit-criteria');

@@ -75,6 +75,18 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     path: ''
   },
   {
+    rule: 'link-unresolved',
+    why: 'a round for a missing opportunity',
+    change: { create: 'interview-round', name: 'b-co', word: 'screening' },
+    path: ''
+  },
+  {
+    rule: 'name-invalid',
+    why: 'a round named with a slash in its opportunity\'s prefix',
+    change: { create: 'interview-round', name: 'demo-academy./x', word: 'screening' },
+    path: ''
+  },
+  {
     rule: 'id-duplicate',
     why: 'a create of an id that already exists',
     change: { create: 'job-opportunity', name: 'demo-academy' },

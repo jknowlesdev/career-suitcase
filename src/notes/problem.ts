@@ -30,7 +30,9 @@ export const ruleIds = [
   'stage-in-history',
   'applied-matches-history',
   'last-contact-matches-history',
-  'pay-range-order'
+  'pay-range-order',
+  'round-date-status',
+  'stage-behind-rounds'
 ] as const;
 
 export type RuleId = (typeof ruleIds)[number];

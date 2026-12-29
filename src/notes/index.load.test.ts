@@ -13,12 +13,14 @@ import {
   brokenFitCriteria,
   brokenNotes,
   brokenPostings,
+  acceptedRounds,
+  brokenRounds,
   movedNotes,
   unknownPaths,
   validStates,
   type State
 } from './test-utils/load-cases.ts';
-import { companyPath, contactPath, demoStoreDir, fitCriteriaPath, opportunityPath, postingPath, problem, test, today } from './test-utils/store.ts';
+import { companyPath, contactPath, demoStoreDir, fitCriteriaPath, opportunityPath, postingPath, problem, roundPath, test, today } from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: counting Markdown parses for "parses each file once".
 vi.mock('mdast-util-from-markdown', { spy: true });
@@ -36,6 +38,7 @@ describe('load', () => {
       const companyText = await readFile(join(demoStoreDir, companyPath), 'utf8');
       const opportunityText = await readFile(join(demoStoreDir, opportunityPath), 'utf8');
       const fitCriteriaText = await readFile(join(demoStoreDir, fitCriteriaPath), 'utf8');
+      const roundText = await readFile(join(demoStoreDir, roundPath), 'utf8');
 
       expect(await load(demoStoreDir)).toEqual({
         notes: [
@@ -102,6 +105,21 @@ describe('load', () => {
             text: postingText
           },
           {
+            kind: 'interview-round',
+            path: roundPath,
+            id: 'demo-academy.round.1.screening',
+            fields: {
+              schema: 'interview-round/v1',
+              id: 'demo-academy.round.1.screening',
+              opportunity: 'demo-academy.opportunity',
+              category: 'screening',
+              status: 'unscheduled',
+              date: null,
+              interviewers: ['dana-example.contact']
+            },
+            text: roundText
+          },
+          {
             kind: 'contact',
             path: contactPath,
             id: 'dana-example.contact',
@@ -142,8 +160,8 @@ describe('load', () => {
 
       const { notes } = await load(store.dir);
 
-      expect(notes).toHaveLength(6);
-      expect(fromMarkdown).toHaveBeenCalledTimes(6);
+      expect(notes).toHaveLength(7);
+      expect(fromMarkdown).toHaveBeenCalledTimes(7);
     });
 
     test('a store with no job-search folder has no Notes and no Problems', async ({ store }) => {
@@ -194,8 +212,9 @@ describe('load', () => {
       'reports $rule for $why, and loads the file as a Note only if no Problem is an error',
       async ({ rule, state = [], from, to, severity = 'error' as const }, { store }) => {
         await store.copyDemoStore();
-        // The demo Job posting links the opportunity, so it would report a second Problem for the one broken thing.
+        // The demo Job posting and Interview round link the opportunity, so each would report a second Problem for the one broken thing.
         await rm(join(store.dir, postingPath));
+        await rm(join(store.dir, roundPath));
         await enter(store, state);
         const text = await store.editOpportunity(from, to);
         expect(text).toContain(from);
@@ -216,7 +235,7 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([problem(to, rule)]);
-      const all = [companyPath, opportunityPath, postingPath, contactPath, fitCriteriaPath];
+      const all = [companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
       expect(notes.map(({ path }) => path)).toEqual(all.filter((path) => path !== from));
     });
 
@@ -273,6 +292,50 @@ describe('load', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test.for(brokenRounds)(
+      'reports $rule for an Interview round with $why, and loads it as a Note only if the Problem is a warning',
+      async ({ rule, opportunity = [], from, to, severity = 'error' as const }, { store }) => {
+        await store.copyDemoStore();
+        await enter(store, opportunity);
+        const text = await store.read(roundPath);
+        expect(text).toContain(from);
+        await store.write(roundPath, text.replace(from, to));
+
+        const { notes, problems } = await load(store.dir);
+
+        expect(problems).toEqual([problem(roundPath, rule, severity)]);
+        expect(notes.some(({ path }) => path === roundPath)).toBe(severity === 'warning');
+      }
+    );
+
+    test('lists the categories when an Interview round\'s is not one of them', async ({ store }) => {
+      await store.copyDemoStore();
+      await store.write(roundPath, (await store.read(roundPath)).replace('category: screening', 'category: phone'));
+
+      expect((await load(store.dir)).problems).toEqual([
+        { ...problem(roundPath, 'field-invalid'), message: expect.stringContaining('screening, interview, assessment') }
+      ]);
+    });
+
+    test.for(acceptedRounds)('accepts an Interview round with $why', async ({ opportunity = [], from, to }, { store }) => {
+      await store.copyDemoStore();
+      await enter(store, opportunity);
+      const text = await store.read(roundPath);
+      expect(text).toContain(from);
+      await store.write(roundPath, text.replace(from, to));
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
+    test('accepts an Interview round with its optional sections deleted', async ({ store }) => {
+      await store.copyDemoStore();
+      const text = (await store.read(roundPath)).replace(/## Prep[^]*(?=## History)/, '');
+      expect(text).not.toContain('## Debrief');
+      await store.write(roundPath, text);
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
     test.for(brokenFitCriteria)('reports field-invalid for a Fit criteria Note with $why', async ({ from, to }, { store }) => {
       await store.copyDemoStore();
       const text = await store.read(fitCriteriaPath);
@@ -294,9 +357,10 @@ describe('load', () => {
     test.for(brokenContacts)('reports one error for a Contact with $why', async ({ from, to, rule = 'field-invalid' as const }, { store }) => {
       await store.copyDemoStore();
       // The Contact alone among the Contacts and opportunities: a Note linking to it would report its own Problem,
-      // and so would the Job posting, without the opportunity it links.
+      // and so would the Job posting and Interview round, without the opportunity they link.
       await rm(join(store.dir, opportunityPath));
       await rm(join(store.dir, postingPath));
+      await rm(join(store.dir, roundPath));
       const text = await store.read(contactPath);
       expect(text).toContain(from);
       await store.write(contactPath, text.replace(from, to));
@@ -327,9 +391,9 @@ describe('load', () => {
         problem(opportunityPath, 'link-unresolved'),
         problem(contactPath, 'link-unresolved')
       ]);
-      // The Job posting stays a Note: its opportunity passes its own check, so one broken link is reported once, where it is.
-      // The Fit criteria links nothing, so it stays one too.
-      expect(notes.map(({ path }) => path)).toEqual([postingPath, fitCriteriaPath]);
+      // The Job posting and Interview round stay Notes: what they link passes its own check, so one broken link is reported
+      // once, where it is. The Fit criteria links nothing, so it stays one too.
+      expect(notes.map(({ path }) => path)).toEqual([postingPath, roundPath, fitCriteriaPath]);
     });
 
     test('reports Problems in path order, whichever rule found them', async ({ store }) => {
@@ -364,7 +428,7 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([]);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, contactPath, fitCriteriaPath]);
+      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
     });
 
     test('ignores an Original beside its Note', async ({ store }) => {
@@ -374,7 +438,7 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir);
 
       expect(problems).toEqual([]);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, contactPath, fitCriteriaPath]);
+      expect(notes.map(({ path }) => path)).toEqual([companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath]);
     });
 
     test('checks a company folder named views; only job-search/views is skipped', async ({ store }) => {
@@ -409,7 +473,8 @@ describe('load', () => {
       const { notes, problems } = await load(store.dir, { paths: [opportunityPath] });
 
       expect(problems).toEqual([problem(opportunityPath, 'section-order', 'warning')]);
-      expect(notes.map(({ path }) => path)).toEqual([companyPath, otherNotePath, opportunityPath, postingPath, contactPath, fitCriteriaPath]);
+      const paths = [companyPath, otherNotePath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
+      expect(notes.map(({ path }) => path)).toEqual(paths);
     });
 
     test.for(unknownPaths)('with paths, reports $rule for $why', async ({ rule, path }, { store }) => {

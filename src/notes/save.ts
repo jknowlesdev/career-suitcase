@@ -91,7 +91,8 @@ export async function save(storeDir: string, changes: Change[], options: { today
 
   const notes = planned.map(({ note }) => note);
   // An edited Note comes after its earlier self, so its new version is the one a link finds.
-  problems.push(...checkInStore(notes, [...storeNotes, ...notes]));
+  // As with one file's check, a warning never refuses a change.
+  problems.push(...checkInStore(notes, [...storeNotes, ...notes]).filter(({ severity }) => severity === 'error'));
 
   if (problems.length > 0) return { ok: false, problems };
   if (options.dryRun) return { ok: true, notes };
@@ -195,17 +196,23 @@ async function planCreate(storeDir: string, change: CreateChange, today: string,
     : { pattern: SLUG, message: `"${name}" is not a valid name: use one kebab-case slug with no dots, like demo-academy.` };
   // A single Note's id takes no name, so there is none to check.
   if (!single && !named.pattern.test(name)) return { problems: [problem('', 'name-invalid', named.message)] };
+  // Judged first, so any word the kind doesn't take, and a missing one, gets the message that says which it does.
+  const refusedEnding = noteKind.endingWord?.safeParse(word).error?.issues[0];
+  if (refusedEnding) {
+    const message = `The word that ends the name of a Note of kind ${kindId} ${refusedEnding.message}.`;
+    return { problems: [problem('', 'name-invalid', message)] };
+  }
   if (word !== undefined && !SLUG.test(word)) {
     const message = `"${word}" is not a valid word: use one kebab-case slug with no dots, like data-engineer.`;
     return { problems: [problem('', 'name-invalid', message)] };
   }
-  if (word !== undefined && !noteKind.takesWord) {
+  if (word !== undefined && !noteKind.takesWord && !noteKind.endingWord) {
     const way = noteKind.namedByPrefix ? ` Name its Job opportunity by its prefix, such as ${name}.${word}.` : '';
     const message = `A ${kindId} Note takes no word, so "${word}" has no place in its name.${way}`;
     return { problems: [problem('', 'name-invalid', message)] };
   }
 
-  const initial = noteKind.initial({ name, today });
+  const initial = noteKind.initial({ name, word, today });
   const placed = place(noteKind, { name, word, fields: initial }, soFar, noteKinds);
   if ('missing' in placed) {
     const { field, id, kind } = placed.missing;
