@@ -48,16 +48,17 @@ flowchart LR
 | save | `src/notes/save.ts` | the only write path: a create's name rule, first fields and body; every change checked before any is written, its Note links against the store as the batch would leave it; dry run; an edit spliced in place, so every byte it doesn't change stays; a create never overwriting a file; undoing every write when one fails partway | notes |
 | Note | `src/notes/note.ts` | `Note<Kind>`, a file that passed its kind's rules, and `toNote` | rules, load, save |
 | Change | `src/notes/change.ts` | `Change`, what `save` takes: a create, or an edit of a Note by its Note id with `set` and `log` | save |
-| note candidate | `src/notes/note-candidate.ts` | `NoteCandidate`, one Markdown file the rules check before it counts as a Note ([#125](https://github.com/jknowlesdev/career-suitcase/issues/125)); a file's text ⇄ its fields, body and headings, from one parse through `mdast-util-from-markdown`; the YAML options; splicing `set` values into the front matter, never re-writing the block | rules, save |
-| rules | `src/notes/rules.ts` | `checkFile`, the one check of whether a file is a Note ([#135](https://github.com/jknowlesdev/career-suitcase/issues/135)): reading its front matter, finding its kind, running every rule and making the Note; the rules behind each Problem, for Notes of any kind; one file only | load, save |
+| note candidate | `src/notes/note-candidate.ts` | `NoteCandidate`, one Markdown file the rules check before it counts as a Note ([#125](https://github.com/jknowlesdev/career-suitcase/issues/125)); a file's text ⇄ its fields, body, headings and History lines, from one parse through `mdast-util-from-markdown`; the YAML options; splicing `set` values into the front matter, never re-writing the block | rules, save |
+| rules | `src/notes/rules.ts` | `checkFile`, the one check of whether a file is a Note ([#135](https://github.com/jknowlesdev/career-suitcase/issues/135)): reading its front matter, finding its kind, running every rule and making the Note; the rules behind each Problem, for Notes of any kind; last, the kind's own `rules`, given only the fields and History that no earlier rule reports; one file only | load, save |
 | store rules | `src/notes/store-rules.ts` | `checkInStore`, the rules that read a Note against the whole store: a Note link names a Note (`link-unresolved`), of the kind the field takes (`link-wrong-kind`); a Note sits in its folder, its Company's or its kind's flat one (`note-misplaced`). A link to a file that fails its own check is unresolved, since that file is not a Note | load, save |
 | Note link | `src/notes/note-link.ts` | a link field's two forms: the quoted `"[[<note id>]]"` in the file ⇄ the Note id callers see; `NoteLink`, the schema of a link field, which reports `link-form`, made nullable for a link that may be blank and an array for a list; the links a Note holds, one link or a list, read from its kind's `links` | store rules, save, each kind with links |
-| body | `src/notes/body.ts` | a Note's body: its `##` headings (only `#`-style headings count), its History lines and their format; adding a History line in the file's own line break | note candidate, rules, save |
+| body | `src/notes/body.ts` | a Note's body: its `##` headings (only `#`-style headings count); its History lines, each with its date, tag and prose, and their format; adding a History line in the file's own line break | note candidate, save |
+| pay | `src/notes/pay.ts` | what every kind that records pay shares: the figure and `pay_period` fields, and the `pay-range-order` rule | job-opportunity |
 | Problem | `src/notes/problem.ts` | the rule ids, `Problem` and `problem()` | load, save, rules, note candidate |
 | placement | `src/notes/placement.ts` | the store's layout: the Note folder; a Note id built from its parts; where a new Note goes, from its kind's `part`; whether a Note sits where its kind's `folder` rule puts it: its Company's folder, found through its links, or a flat one | save, load, store rules, job-opportunity |
-| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `FolderRule`), `NoteBase`, the `schema:` string (`schemaOf`), `NonBlankText` | save, rules, store rules, Note link, placement, each kind |
+| Note kind | `src/notes/note-kind.ts` | the shape every Note kind fills (`NoteKind`, `Section`, `FolderRule`), what a kind's own rules read and return (`RuleInput`, `Breach`), `NoteBase`, the `schema:` string (`schemaOf`), `NonBlankText` | save, rules, store rules, Note link, placement, pay, each kind |
 | kinds roster | `src/notes/kinds/note-kinds-roster.ts` | the closed list of kind ids and of Note kinds; the type checker matches each kind to its id; `kindOfSchema` | save, rules, store rules |
-| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, links to its Company and to Contacts, part and folder rule, first fields, sections, the first History line's tag | the kinds roster |
+| job-opportunity | `src/notes/kinds/job-opportunity.ts` | the Job opportunity kind: fields, links to its Company and to Contacts, part and folder rule, first fields, sections and `Fit`'s starting headings, the first History line's tag; the stage list and its rules (status, close reason, History's stage line and dates); `quiet` as derived | the kinds roster |
 | company | `src/notes/kinds/company.ts` | the Company kind: fields, part and folder rule, first fields, sections; no status | the kinds roster |
 | contact | `src/notes/kinds/contact.ts` | the Contact kind: fields and their formats, link to their Company, part and flat folder, first fields, sections; no status and no role | the kinds roster |
 | CLI | `src/cli/` | arguments, printing, exit codes; turning a `./`, `../` or absolute path into a path from the store's root | `pnpm` scripts |
@@ -76,7 +77,9 @@ flowchart LR
   CT -. fills .-> KS
 ```
 
-The notes module names no kind (**Modules** in `CODING_STANDARDS.md`): a new Note's first History line takes its tag from the kind's `initialHistoryTag`, never from its fields. A kind declares its link fields as data (`links: { company: 'company' }`, the field and the kind it links), so a new link field touches no rule. A kind declares where its Notes go as data too, its `part` and `folder` rule, so no kind computes a path; a Note's Company is found through its link fields, never read from a name. A link may be blank or a list, such as the root's `hiring_manager` and `recruiters`; an edit's `set` takes one value, so it can set a link but not yet a list of them. A form-only link, such as a tailored Career answer's `question` until phase "Banks", is not built yet; it extends `src/notes/note-link.ts`.
+The notes module names no kind (**Modules** in `CODING_STANDARDS.md`): a new Note's first History line takes its tag from the kind's `initialHistoryTag`, never from its fields. A kind declares its link fields as data (`links: { company: 'company' }`, the field and the kind it links), so a new link field touches no rule. A kind declares where its Notes go as data too, its `part` and `folder` rule, so no kind computes a path; a Note's Company is found through its link fields, never read from a name. A link may be blank or a list, such as the root's `hiring_manager` and `recruiters`; an edit's `set` takes one value, so it can set a link but not yet a list of them. A form-only link, such as a tailored Career answer's `question` until phase "Banks", is not built yet; it extends `src/notes/note-link.ts`. A rule that reads one value sits in the kind's schema and can name its own rule id (`stage-known`); one that reads a field against another, or against History, is in the kind's `rules`. Those rules never see a value another rule has refused, or a History that is missing, doubled, malformed or out of order, so one broken thing is one Problem. A kind declares as data the keys no Note stores (`derived`), and a section's starting text.
+
+A Job opportunity's body is `Fit`, `Messages` and `Remarks`, each optional, then `History`. A new one has two `###` headings under `Fit`, `Fit criteria` and `Job posting`; each `Messages` entry is a `###` heading with its date and sender, `### 2026-12-10: from Dana Example`, then the pasted text. No rule reads either layout. A stage move is a History line tagged with the stage, `- 2026-12-11: applied: sent the application`; until [A stage change through save (#110)](https://github.com/jknowlesdev/career-suitcase/issues/110), the same edit that logs it sets `stage`, `status` and the dates.
 
 ### Next
 
@@ -92,7 +95,7 @@ flowchart TB
     direction TB
     subgraph nk["note-kind.ts (internal)"]
       NB["NoteBase<br/>Zod: schema · id"]
-      NK["interface NoteKind<br/>kindId · schema · part · folder · takesWord · initial · initialHistoryTag · links · sections · settle"]
+      NK["interface NoteKind<br/>kindId · schema · part · folder · takesWord · initial · initialHistoryTag · rules · derived · links · sections · settle"]
     end
     subgraph kinds["kinds/"]
       JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunityKind"]
@@ -108,7 +111,8 @@ flowchart TB
     SR["store-rules.ts<br/>checkInStore: do a Note's links name Notes of the right kind, and is it in its folder?"]
     NL["note-link.ts<br/>[[note id]] in the file ⇄ Note id for callers"]
     PL["placement.ts<br/>every folder and name, from each kind's part and folder rule"]
-    BO["body.ts<br/>a body's sections and the History line format<br/>(read-only mdast-util-from-markdown)"]
+    PA["pay.ts<br/>pay fields and pay-range-order"]
+    BO["body.ts<br/>a body's sections and History lines: date, tag, prose<br/>(read-only mdast-util-from-markdown)"]
     LO["load.ts<br/>load: read and check, never write"]
     SA["save.ts<br/>save: the only write path"]
     API["index.ts (public, exports only, names no kind)<br/>load · save · Problem"]
@@ -135,6 +139,7 @@ flowchart TB
   NL --> SA
   NL --> PL
   PL -- "noteId" --> JO
+  PA --> JO
   PL --> SA
   PL --> SR
   PL --> LO
@@ -179,9 +184,12 @@ classDiagram
     company: Note link
     status: open or closed
     stage: Stage
-    close_reason: CloseReason
+    close_reason: CloseReason or blank
+    fit, source, role
+    applied, last_contact: date or blank
     recruiters: Note links
     hiring_manager: Note link or blank
+    pay pairs, pay_period
   }
   class Company {
     <<Zod schema + type>>
@@ -211,6 +219,8 @@ classDiagram
     takesWord?: boolean
     initial(name, today) fields
     initialHistoryTag?: string
+    rules?(fields, history) broken rules
+    derived?: keys never stored
     links?: field to kind id
     sections: Section[]
     settle(fields) fields
@@ -219,6 +229,7 @@ classDiagram
     <<interface>>
     name: string
     required: boolean
+    startingText?: string
   }
   NoteKind *-- Section : sections, in order, History last
   class jobOpportunityKind {
@@ -241,6 +252,7 @@ classDiagram
     fields: Record
     body: string
     headings: Heading[]
+    history: HistoryLine[]
     frontMatter?: start, end
   }
   NoteCandidate ..> Note~K~ : becomes, once it passes the rules
@@ -290,7 +302,7 @@ classDiagram
   class JobOpportunity {
     <<root Note>>
     stage, status, close_reason, fit
-    applied, last_contact: written by save, checked against History
+    applied, last_contact: checked against History, written by save from #110
     company: Note link, a stand-in while the client is unnamed
     role, source
     recruiters, hiring_manager: Note links

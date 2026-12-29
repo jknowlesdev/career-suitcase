@@ -57,6 +57,24 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     path: opportunityPath
   },
   {
+    rule: 'stage-in-history',
+    why: 'an edit that sets a stage and logs no move',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'derived-not-stored',
+    why: 'an edit that stores quiet',
+    change: { edit: 'demo-academy.opportunity', set: { quiet: true } },
+    path: opportunityPath
+  },
+  {
+    rule: 'last-contact-matches-history',
+    why: 'an edit that logs a contact and leaves last_contact blank',
+    change: { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+    path: opportunityPath
+  },
+  {
     rule: 'link-unresolved',
     why: 'a create of a Job opportunity whose Company has no Note',
     change: { create: 'job-opportunity', name: 'b-co' },
@@ -99,29 +117,15 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
  * and expects the file to change only by `before` becoming `after`.
  */
 export const setEdits: { why: string; from?: string; to?: string; set: Record<string, string | null>; before: string; after: string }[] = [
-  {
-    why: 'fills an empty value',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nsource:',
-    set: { source: 'referral' },
-    before: 'source:\n',
-    after: 'source: referral\n'
-  },
-  {
-    why: 'writes null as an empty value',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nsource: referral',
-    set: { source: null },
-    before: 'source: referral\n',
-    after: 'source:\n'
-  },
+  { why: 'fills an empty value', set: { fit: 'strong' }, before: 'fit:\n', after: 'fit: strong\n' },
+  { why: 'writes null as an empty value', set: { source: null }, before: 'source: company_site\n', after: 'source:\n' },
   {
     why: 'keeps a trailing comment and its spacing',
-    from: 'stage: drafting',
-    to: 'stage: drafting  # since the call',
-    set: { stage: 'applied' },
-    before: 'stage: drafting  #',
-    after: 'stage: applied  #'
+    from: 'fit:',
+    to: 'fit: weak  # since the call',
+    set: { fit: 'strong' },
+    before: 'fit: weak  #',
+    after: 'fit: strong  #'
   },
   {
     why: 'single-quotes a value that needs quotes',
@@ -131,11 +135,11 @@ export const setEdits: { why: string; from?: string; to?: string; set: Record<st
   },
   {
     why: 'replaces a multi-line value that another field follows',
-    from: 'stage: drafting',
-    to: 'stage: drafting\nnotes: |\n  one\n  two\nsource: referral',
-    set: { notes: 'short' },
-    before: 'notes: |\n  one\n  two\n',
-    after: 'notes: short\n'
+    from: 'role: Senior Software Engineer',
+    to: 'role: |\n  Senior\n  Engineer',
+    set: { role: 'Engineer' },
+    before: 'role: |\n  Senior\n  Engineer\n',
+    after: 'role: Engineer\n'
   },
   {
     why: 'keeps a value longer than 80 characters on one line',
@@ -144,18 +148,11 @@ export const setEdits: { why: string; from?: string; to?: string; set: Record<st
     after: 'role: Senior Software Engineer, Platform and Developer Experience, remote across North America\n'
   },
   {
-    why: 'adds several fields the Note lacks in the order set names them',
-    set: { source: 'referral', fit: 'strong' },
-    before: 'hiring_manager:\n',
-    after: 'hiring_manager:\nsource: referral\nfit: strong\n'
-  },
-  { why: 'adds a field the Note lacks as the last line', set: { source: 'referral' }, before: 'hiring_manager:\n', after: 'hiring_manager:\nsource: referral\n' },
-  {
     why: 'counts offsets past a byte order mark',
     from: '---\nschema',
     to: '\uFEFF---\nschema',
-    set: { stage: 'applied' },
-    before: 'stage: drafting\n',
-    after: 'stage: applied\n'
+    set: { fit: 'strong' },
+    before: 'fit:\n',
+    after: 'fit: strong\n'
   }
 ];

@@ -1,5 +1,4 @@
 import { basename } from 'node:path';
-import { historyDate, historyLines } from './body.ts';
 import { kindOfSchema } from './kinds/note-kinds-roster.ts';
 import { readCandidate, type NoteCandidate } from './note-candidate.ts';
 import type { NoteKind } from './note-kind.ts';
@@ -43,17 +42,20 @@ type NoteRule = (candidate: NoteCandidate, noteKind: NoteKind) => Problem[];
 /**
  * Rules for Notes of any kind; they run in this order.
  * A rule for one kind only, such as the Job opportunity's stage rules,
- * goes in that kind's Zod schema in `src/notes/kinds/` instead.
+ * goes in that kind's module in `src/notes/kinds/` instead: in its Zod
+ * schema when it reads one value, else in its `rules`, which run last.
  */
 const noteRules: readonly NoteRule[] = [
   fieldsMatchSchema,
+  derivedNotStored,
   idMatchesFileName,
   requiredSectionsPresent,
   sectionsKnown,
   sectionsOnce,
   sectionsInOrder,
   historyWellFormed,
-  historyInOrder
+  historyInOrder,
+  kindOwnRules
 ];
 
 /** The name of each top-level `##` section, in order, as written. */
@@ -61,15 +63,29 @@ function sectionNames(candidate: NoteCandidate): string[] {
   return candidate.headings.map((heading) => heading.name);
 }
 
+/** The kind's schema on every key but its derived ones: a stored one has its own rule, so it isn't also an unknown key. */
+function schemaIssues(candidate: NoteCandidate, noteKind: NoteKind) {
+  const stored = Object.entries(candidate.fields).filter(([key]) => !noteKind.derived?.includes(key));
+  return noteKind.schema.safeParse(Object.fromEntries(stored)).error?.issues ?? [];
+}
+
 function fieldsMatchSchema(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
-  const issues = noteKind.schema.safeParse(candidate.fields).error?.issues ?? [];
-  return issues.map((issue) => {
+  return schemaIssues(candidate, noteKind).map((issue) => {
     // An issue with the whole front matter, such as an unknown key, has no path.
     const message = [issue.path.map(String).join('.'), issue.message].filter(Boolean).join(': ');
     // A schema can name the rule its issue breaks, as `NoteLink` does.
     const rule: RuleId = (issue.code === 'custom' && issue.params?.rule) || 'field-invalid';
     return problem(candidate.path, rule, message);
   });
+}
+
+function derivedNotStored(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
+  return (noteKind.derived ?? [])
+    .filter((key) => Object.hasOwn(candidate.fields, key))
+    .map((key) => {
+      const message = `${key} is worked out when the Note is read; delete the line.`;
+      return problem(candidate.path, 'derived-not-stored', message);
+    });
 }
 
 function idMatchesFileName(candidate: NoteCandidate): Problem[] {
@@ -124,22 +140,36 @@ function sectionsInOrder(candidate: NoteCandidate, noteKind: NoteKind): Problem[
 }
 
 function historyWellFormed(candidate: NoteCandidate): Problem[] {
-  return historyLines(candidate.body, candidate.headings)
-    .filter((line) => historyDate(line) === undefined)
-    .map((line) => problem(candidate.path, 'history-format', `"${line}" is not a History line: write - YYYY-MM-DD: <text>.`));
+  return candidate.history
+    .filter(({ date }) => !date)
+    .map(({ text }) => problem(candidate.path, 'history-format', `"${text}" is not a History line: write - YYYY-MM-DD: <text>.`));
 }
 
 function historyInOrder(candidate: NoteCandidate): Problem[] {
   const problems: Problem[] = [];
-  let previous: { line: string; date: Temporal.PlainDate } | undefined;
-  for (const line of historyLines(candidate.body, candidate.headings)) {
-    const date = historyDate(line);
+  let previous: { text: string; date: Temporal.PlainDate } | undefined;
+  for (const { text, date } of candidate.history) {
     if (!date) continue;
     if (previous && Temporal.PlainDate.compare(date, previous.date) < 0) {
-      const message = `"${line}" is dated before the line above it, "${previous.line}"; History runs oldest first.`;
+      const message = `"${text}" is dated before the line above it, "${previous.text}"; History runs oldest first.`;
       problems.push(problem(candidate.path, 'history-order', message));
     }
-    previous = { line, date };
+    previous = { text, date };
   }
   return problems;
+}
+
+/** The kind's own `rules`, given only the fields and History that no rule above reports, so one broken thing is one Problem. */
+function kindOwnRules(candidate: NoteCandidate, noteKind: NoteKind): Problem[] {
+  const refused = new Set<PropertyKey | undefined>(schemaIssues(candidate, noteKind).map(({ path }) => path[0]));
+  const fields = Object.fromEntries(Object.entries(candidate.fields).filter(([key]) => !refused.has(key)));
+  const breaches = noteKind.rules?.({ fields, history: wholeHistory(candidate) }) ?? [];
+  return breaches.map(({ rule, message }) => problem(candidate.path, rule, message));
+}
+
+/** The candidate's History lines; undefined unless there is one History section, every line well formed and in order. */
+function wholeHistory(candidate: NoteCandidate): NoteCandidate['history'] | undefined {
+  const sections = sectionNames(candidate).filter((name) => name === 'History');
+  const broken = [...historyWellFormed(candidate), ...historyInOrder(candidate)];
+  return sections.length === 1 && broken.length === 0 ? candidate.history : undefined;
 }

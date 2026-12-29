@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import type { HistoryLine } from './body.ts';
 import type { KindId } from './kinds/note-kinds-roster.ts';
+import type { Problem } from './problem.ts';
 
 /** The `schema:` value a Note of this kind carries, its exact text kept in the type. The one place the version is written. */
 export function schemaOf<Id extends KindId>(kindId: Id): `${Id}/v1` {
@@ -25,6 +27,20 @@ export type FolderRule = (
   | { flat: string }
 );
 
+/** What a kind's own rules read: one file's fields and History, holding only what no other rule has reported. */
+export interface RuleInput<Fields = Record<string, unknown>> {
+  /**
+   * The fields the schema accepted, as the file writes them: a link field still holds its Note link.
+   * One the schema refused, or one left out, is absent, so a rule never judges it a second time.
+   */
+  fields: Partial<Fields>;
+  /** History's lines, oldest first; undefined when History is missing, written twice, has a malformed line or is out of order. */
+  history: readonly HistoryLine[] | undefined;
+}
+
+/** A rule of one kind that a file breaks; the notes module adds which file. */
+export type Breach = Pick<Problem, 'rule' | 'message'>;
+
 /** The shape every Note kind fills. The notes module reads only this. */
 export interface NoteKind {
   /** The kind id, written in each Note as `schema: <kind id>/v1`. */
@@ -41,6 +57,10 @@ export interface NoteKind {
   initial(options: { name: string; today: string }): Record<string, unknown>;
   /** The tag on a new Note's first History line, `- <today>: <tag>: created`; without one, `- <today>: created`. */
   initialHistoryTag?: string;
+  /** The errors its schema can't see: one field read against another, or against History. */
+  rules?(note: RuleInput): Breach[];
+  /** Keys worked out each time they are read, such as `quiet`, so no Note stores one. */
+  derived?: readonly string[];
   /** Each link field, by name, with the kind of Note it links; its schema is `NoteLink`. */
   links?: Readonly<Record<string, KindId>>;
   /** The body's `##` sections, in order. Always ends with `History`, required. */
@@ -51,4 +71,6 @@ export interface NoteKind {
 export interface Section {
   name: string;
   required: boolean;
+  /** What a new Note holds under the heading, such as `###` headings to write under; no rule checks it. */
+  startingText?: string;
 }

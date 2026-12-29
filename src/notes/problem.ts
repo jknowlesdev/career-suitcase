@@ -21,7 +21,16 @@ export const ruleIds = [
   'section-order',
   'history-format',
   'history-order',
-  'path-unknown'
+  'path-unknown',
+  'stage-known',
+  'derived-not-stored',
+  'status-matches-stage',
+  'close-reason-known',
+  'reason-required',
+  'stage-in-history',
+  'applied-matches-history',
+  'last-contact-matches-history',
+  'pay-range-order'
 ] as const;
 
 export type RuleId = (typeof ruleIds)[number];

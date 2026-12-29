@@ -51,14 +51,28 @@ describe('save', () => {
         'schema: job-opportunity/v1',
         'id: demo-academy.opportunity',
         'company: "[[demo-academy.company]]"',
-        'role: \'\'',
+        'role:',
+        'source:',
         'status: open',
         'stage: drafting',
+        'close_reason:',
+        'fit:',
+        'applied:',
+        'last_contact:',
         'recruiters: []',
         'hiring_manager:',
+        'pay_posted_min:',
+        'pay_posted_max:',
+        'pay_ask_min:',
+        'pay_ask_max:',
+        'pay_period:',
         '---',
         '',
         '## Fit',
+        '',
+        '### Fit criteria',
+        '',
+        '### Job posting',
         '',
         '## Messages',
         '',
@@ -84,11 +98,21 @@ describe('save', () => {
               schema: 'job-opportunity/v1',
               id: 'demo-academy.opportunity',
               company: 'demo-academy.company',
-              role: '',
+              role: null,
+              source: null,
               status: 'open',
               stage: 'drafting',
+              close_reason: null,
+              fit: null,
+              applied: null,
+              last_contact: null,
               recruiters: [],
-              hiring_manager: null
+              hiring_manager: null,
+              pay_posted_min: null,
+              pay_posted_max: null,
+              pay_ask_min: null,
+              pay_ask_max: null,
+              pay_period: null
             },
             text
           }
@@ -209,9 +233,9 @@ describe('save', () => {
     describe('set', () => {
       test('changes only the named field, and returns the Note', async ({ store }) => {
         await store.copyDemoStore();
-        const text = (await store.read()).replace('stage: drafting\n', 'stage: applied\n');
+        const text = (await store.read()).replace('fit:\n', 'fit: strong\n');
 
-        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'applied' } }], { today });
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { fit: 'strong' } }], { today });
 
         expect(result).toEqual({
           ok: true,
@@ -220,7 +244,7 @@ describe('save', () => {
               kind: 'job-opportunity',
               path: opportunityPath,
               id: 'demo-academy.opportunity',
-              fields: expect.objectContaining({ stage: 'applied', role: 'Senior Software Engineer' }),
+              fields: expect.objectContaining({ fit: 'strong', role: 'Senior Software Engineer' }),
               text
             }
           ]
@@ -275,14 +299,26 @@ describe('save', () => {
 
         const result = await save(
           store.dir,
-          [{ edit: 'demo-academy.opportunity', log: 'applied: sent the application' }],
+          [{ edit: 'demo-academy.opportunity', log: 'asked the recruiter about the team' }],
           { today: '2026-12-11' }
         );
 
         expect(result).toMatchObject({ ok: true });
-        expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-11: applied: sent the application\n`));
+        expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-11: asked the recruiter about the team\n`));
         expect((await load(store.dir)).problems).toEqual([]);
       });
+    });
+
+    test('moves the stage when one edit sets the stage and its dates and logs the move', async ({ store }) => {
+      await store.copyDemoStore();
+      const change = {
+        edit: 'demo-academy.opportunity',
+        set: { stage: 'applied', applied: today, last_contact: today },
+        log: 'applied: sent the application'
+      } satisfies Change;
+
+      expect(await save(store.dir, [change], { today })).toMatchObject({ ok: true });
+      expect((await load(store.dir)).problems).toEqual([]);
     });
 
     test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {
@@ -293,14 +329,15 @@ describe('save', () => {
 
       const result = await save(
         store.dir,
-        [{ edit: 'demo-academy.opportunity', set: { source: 'referral' }, log: 'contact: recruiter emailed' }],
+        [{ edit: 'demo-academy.opportunity', set: { source: 'referral', last_contact: today }, log: 'contact: recruiter emailed' }],
         { today }
       );
 
       expect(result).toMatchObject({ ok: true });
       expect(await store.read()).toBe(
         original
-          .replace('hiring_manager:\r\n', 'hiring_manager:\r\nsource: referral\r\n')
+          .replace('source: company_site\r\n', 'source: referral\r\n')
+          .replace('last_contact:\r\n', 'last_contact: 2026-12-10\r\n')
           .replace(created, `${created}- 2026-12-10: contact: recruiter emailed\r\n`)
       );
     });
@@ -310,15 +347,15 @@ describe('save', () => {
       const original = await store.read();
       const created = '- 2026-12-10: drafting: created\n';
       const changes = [
-        { edit: 'demo-academy.opportunity', set: { stage: 'applied' } },
-        { edit: 'demo-academy.opportunity', log: 'applied: sent the application' }
+        { edit: 'demo-academy.opportunity', set: { fit: 'strong' } },
+        { edit: 'demo-academy.opportunity', log: 'graded the fit' }
       ] satisfies Change[];
 
       const result = await save(store.dir, changes, { today });
 
       const text = original
-        .replace('stage: drafting\n', 'stage: applied\n')
-        .replace(created, `${created}- 2026-12-10: applied: sent the application\n`);
+        .replace('fit:\n', 'fit: strong\n')
+        .replace(created, `${created}- 2026-12-10: graded the fit\n`);
       expect(result).toMatchObject({ ok: true, notes: [{ path: opportunityPath, text }] });
       expect(await store.read()).toBe(text);
     });
@@ -427,7 +464,7 @@ describe('save', () => {
       vi.mocked(access).mockRejectedValueOnce(new Error('ENOENT')).mockRejectedValueOnce(new Error('ENOENT'));
       const before = await storeContents(store.dir);
       const changes = [
-        { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+        { edit: 'demo-academy.opportunity', log: 'asked about the team' },
         { create: 'company', name: 'a-co' },
         { create: 'company', name: 'b-co' }
       ] satisfies Change[];
@@ -445,7 +482,7 @@ describe('save', () => {
       vi.mocked(rm).mockRejectedValueOnce(new Error('cannot remove'));
       const original = await store.read();
       const changes = [
-        { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+        { edit: 'demo-academy.opportunity', log: 'asked about the team' },
         { create: 'company', name: 'a-co' },
         { create: 'company', name: 'b-co' }
       ] satisfies Change[];

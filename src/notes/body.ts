@@ -39,14 +39,31 @@ function historySection(body: string, headings: readonly Heading[]): { start: nu
   return { start: history.end, end: headings[index + 1]?.start ?? body.length };
 }
 
-/** Every non-blank line of the body's `## History` section, as written; empty when there is none. */
-export function historyLines(body: string, headings: readonly Heading[]): string[] {
+/**
+ * One non-blank line of `## History`. A well-formed one reads `- YYYY-MM-DD: <text>`, the text
+ * perhaps opening with a tag, `<tag>: <prose>`; a line in any other shape has no `date`.
+ *
+ * Which tags mean something is each kind's to say: to a kind that doesn't know it, a tag is part of the prose.
+ */
+export interface HistoryLine {
+  /** The line as written, without trailing spaces or its line break. */
+  text: string;
+  date?: Temporal.PlainDate;
+  /** The word before the second colon, such as `applied` in `- 2026-12-11: applied: sent it`. */
+  tag?: string | undefined;
+  /** What follows the date, or the tag when there is one; empty when a tag has nothing after it. */
+  prose?: string;
+}
+
+/** Every non-blank line of the body's `## History` section; empty when there is none. */
+export function historyLines(body: string, headings: readonly Heading[]): HistoryLine[] {
   const section = historySection(body, headings);
   if (!section) return [];
   return body
     .slice(section.start, section.end)
     .split('\n')
-    .filter((line) => line.trim() !== '');
+    .filter((line) => line.trim() !== '')
+    .map((line) => historyLineParts(line.trimEnd()));
 }
 
 /**
@@ -67,21 +84,21 @@ export function lineBreakOf(text: string): string {
   return text.includes('\r\n') ? '\r\n' : '\n';
 }
 
-/** A History line: `- YYYY-MM-DD: <text>`. Tags inside the text are read by each kind's own rules (#102). */
-const HISTORY_LINE = /^- (\d{4}-\d{2}-\d{2}): \S/;
+/** A History line: `- YYYY-MM-DD: <text>`, the text perhaps opening with `<tag>: `. */
+const HISTORY_LINE = /^- (?<date>\d{4}-\d{2}-\d{2}): (?=\S)(?:(?<tag>[a-z_]+):(?=\s|$))?(?<prose>.*)$/;
 
-/** A History line's date; undefined when the line lacks the shape or its date does not exist. */
-export function historyDate(line: string): Temporal.PlainDate | undefined {
-  const date = HISTORY_LINE.exec(line)?.[1];
-  if (!date) return undefined;
+/** `text`, one History line, with its date, tag and prose; only `text` when the shape is wrong or the date does not exist. */
+function historyLineParts(text: string): HistoryLine {
+  const { date, tag, prose = '' } = HISTORY_LINE.exec(text)?.groups ?? {};
+  if (!date) return { text };
   try {
-    return Temporal.PlainDate.from(date, { overflow: 'reject' });
+    return { text, date: Temporal.PlainDate.from(date, { overflow: 'reject' }), tag, prose: prose.trim() };
   } catch {
-    return undefined;
+    return { text };
   }
 }
 
-/** A History line for `date` (YYYY-MM-DD) saying `text`, in the shape `historyDate` reads. */
+/** A History line for `date` (YYYY-MM-DD) saying `text`, in the shape `historyLines` reads. */
 export function historyLine(date: string, text: string): string {
   return `- ${date}: ${text}`;
 }

@@ -178,8 +178,8 @@ async function planCreate(storeDir: string, change: CreateChange, today: string)
   const tag = noteKind.initialHistoryTag ? `${noteKind.initialHistoryTag}: ` : '';
   const body = noteKind.sections
     .map((section) => {
-      const lines = section.name === 'History' ? `\n${historyLine(today, `${tag}created`)}\n` : '';
-      return `\n## ${section.name}\n${lines}`;
+      const content = section.name === 'History' ? historyLine(today, `${tag}created`) : section.startingText;
+      return `\n## ${section.name}\n${content ? `\n${content}\n` : ''}`;
     })
     .join('');
   const text = noteText(withNoteLinks(fields, noteKind), body);

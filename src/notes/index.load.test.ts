@@ -12,12 +12,19 @@ import {
   brokenContacts,
   brokenNotes,
   movedNotes,
-  unknownPaths
+  unknownPaths,
+  validStates,
+  type State
 } from './test-utils/load-cases.ts';
 import { companyPath, contactPath, demoStoreDir, opportunityPath, problem, test, today } from './test-utils/store.ts';
 
 // An exception to Test through the interface (CODING_STANDARDS.md) that keeps the real code: counting Markdown parses for "parses each file once".
 vi.mock('mdast-util-from-markdown', { spy: true });
+
+/** Turns the demo opportunity in a copied store into `state`, checking that each replacement finds its text. */
+async function enter(store: { editOpportunity(from: string, to: string): Promise<string> }, state: State) {
+  for (const [from, to] of state) expect(await store.editOpportunity(from, to)).toContain(from);
+}
 
 describe('load', () => {
   describe('Notes', () => {
@@ -49,10 +56,20 @@ describe('load', () => {
               id: 'demo-academy.opportunity',
               company: 'demo-academy.company',
               role: 'Senior Software Engineer',
+              source: 'company_site',
               status: 'open',
               stage: 'drafting',
+              close_reason: null,
+              fit: null,
+              applied: null,
+              last_contact: null,
               recruiters: ['dana-example.contact'],
-              hiring_manager: null
+              hiring_manager: null,
+              pay_posted_min: null,
+              pay_posted_max: null,
+              pay_ask_min: null,
+              pay_ask_max: null,
+              pay_period: null
             },
             text: opportunityText
           },
@@ -107,6 +124,13 @@ describe('load', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
+    test.for(validStates)('accepts an opportunity $why', async ({ state }, { store }) => {
+      await store.copyDemoStore();
+      await enter(store, state);
+
+      expect((await load(store.dir)).problems).toEqual([]);
+    });
+
     test.for(acceptedEdits)('accepts $why', async ({ to }, { store }) => {
       await store.copyDemoStore();
       await store.editOpportunity('## History', to);
@@ -133,8 +157,9 @@ describe('load', () => {
   describe('Problems', () => {
     test.for(brokenNotes)(
       'reports $rule for $why, and loads the file as a Note only if no Problem is an error',
-      async ({ rule, from, to, severity = 'error' as const }, { store }) => {
+      async ({ rule, state = [], from, to, severity = 'error' as const }, { store }) => {
         await store.copyDemoStore();
+        await enter(store, state);
         const text = await store.editOpportunity(from, to);
         expect(text).toContain(from);
 

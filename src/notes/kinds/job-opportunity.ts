@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import { NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
+import type { HistoryLine } from '../body.ts';
+import { NonBlankText, NoteBase, schemaOf, type Breach, type NoteKind, type RuleInput } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
+import { PayFigure, PayPeriod, payRangeOrder } from '../pay.ts';
 import { noteId } from '../placement.ts';
+import type { RuleId } from '../problem.ts';
 import { company } from './company.ts';
 
 /** Every stage belongs to exactly one status (decided in #41). */
@@ -20,19 +23,139 @@ export const statusOfStage = {
 
 export type Stage = keyof typeof statusOfStage;
 
+function isStage(value: unknown): value is Stage {
+  return typeof value === 'string' && Object.hasOwn(statusOfStage, value);
+}
+
+/** A field whose refused values are reported under `rule`, not `field-invalid`. */
+function ruledField<Value>(rule: RuleId, accepts: (value: unknown) => value is Value, error: string) {
+  return z.custom<Value>(accepts, { error, params: { rule } });
+}
+
 const FIRST_STAGE: Stage = 'drafting';
+
+/** Where an opportunity can come from; widened as needed (#84). */
+const SOURCES = ['linkedin', 'indeed', 'hiring_cafe', 'company_site', 'recruiter', 'referral'] as const;
+
+/** How well the opportunity suits both sides (**Fit** in GLOSSARY.md): a grade, never a call. */
+const FITS = ['strong', 'partial', 'weak'] as const;
+
+/** Why the User closed it: one list for `skipped`, `withdrawn` and `declined`, following the sections of Fit criteria (#95). */
+const USER_CLOSE_REASONS = ['role_fit', 'pay', 'location', 'company', 'other_offer', 'other'] as const;
+
+const REJECTED_REASONS = ['not_selected', 'role_filled'] as const;
+const UNRESPONSIVE_REASONS = ['no_response', 'responses_stopped'] as const;
+const CLOSE_REASONS = [...REJECTED_REASONS, ...UNRESPONSIVE_REASONS, ...USER_CLOSE_REASONS] as const;
+
+type CloseReason = (typeof CLOSE_REASONS)[number];
+
+/** The close reasons each stage takes; a stage not listed, open or `accepted`, takes none. */
+const closeReasonsOfStage: Partial<Record<Stage, readonly CloseReason[]>> = {
+  rejected: REJECTED_REASONS,
+  unresponsive: UNRESPONSIVE_REASONS,
+  skipped: USER_CLOSE_REASONS,
+  withdrawn: USER_CLOSE_REASONS,
+  declined: USER_CLOSE_REASONS
+};
+
+function isCloseReason(value: unknown): value is CloseReason | null {
+  return value === null || CLOSE_REASONS.some((reason) => reason === value);
+}
+
+/** A date as YYYY-MM-DD that exists, or blank. */
+const OptionalDate = z.iso.date('must be a date written YYYY-MM-DD').nullable();
 
 /** A Job opportunity's front matter: the Zod schema, and as a type the fields it parses to. */
 export const JobOpportunity = NoteBase.extend({
   schema: z.literal(schemaOf('job-opportunity')),
   company: NoteLink,
-  role: z.string(),
+  role: NonBlankText.nullable(),
+  source: z.enum(SOURCES).nullable(),
   status: z.enum(['open', 'closed']),
-  stage: z.string(),
+  stage: ruledField('stage-known', isStage, `must be one of ${Object.keys(statusOfStage).join(', ')}`),
+  close_reason: ruledField('close-reason-known', isCloseReason, `must be blank or one of ${CLOSE_REASONS.join(', ')}`),
+  fit: z.enum(FITS).nullable(),
+  applied: OptionalDate,
+  last_contact: OptionalDate,
   recruiters: z.array(NoteLink),
-  hiring_manager: NoteLink.nullable()
-});
+  hiring_manager: NoteLink.nullable(),
+  pay_posted_min: PayFigure,
+  pay_posted_max: PayFigure,
+  pay_ask_min: PayFigure,
+  pay_ask_max: PayFigure,
+  pay_period: PayPeriod
+}).strict();
 export type JobOpportunity = z.infer<typeof JobOpportunity>;
+
+function statusMatchesStage({ fields: { stage, status } }: RuleInput<JobOpportunity>): Breach[] {
+  if (!stage || !status || status === statusOfStage[stage]) return [];
+  const message = `status: ${status} does not match stage: ${stage}, whose status is ${statusOfStage[stage]}.`;
+  return [{ rule: 'status-matches-stage', message }];
+}
+
+function closeReasonKnown({ fields: { stage, close_reason } }: RuleInput<JobOpportunity>): Breach[] {
+  if (!stage || close_reason === undefined) return [];
+  const reasons = closeReasonsOfStage[stage];
+  if (reasons ? reasons.some((reason) => reason === close_reason) : close_reason === null) return [];
+  const message = reasons
+    ? `close_reason: at stage ${stage} it is one of ${reasons.join(', ')}.`
+    : `close_reason: it must be blank at stage ${stage}.`;
+  return [{ rule: 'close-reason-known', message }];
+}
+
+/** The History line of the latest move: the last one tagged with a stage. */
+function latestMove(history: readonly HistoryLine[]): HistoryLine | undefined {
+  return history.findLast(({ tag }) => isStage(tag));
+}
+
+function stageInHistory({ fields: { stage }, history }: RuleInput<JobOpportunity>): Breach[] {
+  if (!stage || !history) return [];
+  const move = latestMove(history);
+  if (move?.tag === stage) return [];
+  const found = move ? `the latest stage line in History is "${move.text}"` : 'no History line names a stage';
+  const message = `stage: ${stage}, but ${found}; a move is written - YYYY-MM-DD: ${stage}: <prose>.`;
+  return [{ rule: 'stage-in-history', message }];
+}
+
+function reasonRequired({ fields: { stage }, history }: RuleInput<JobOpportunity>): Breach[] {
+  // The User's own closings, `skipped`, `withdrawn` and `declined`, are the stages that take the User's reasons.
+  if (!stage || !history || closeReasonsOfStage[stage] !== USER_CLOSE_REASONS) return [];
+  const move = latestMove(history);
+  // A latest move to another stage is `stage-in-history`'s to report.
+  if (move?.tag !== stage || move.prose) return [];
+  const message = `"${move.text}" does not say why; write the reason after "${stage}:".`;
+  return [{ rule: 'reason-required', message }];
+}
+
+/**
+ * A date field that History's tagged lines set: `field` must hold the date of the latest line
+ * tagged with one of `tags`, and be blank when no line is.
+ */
+function dateFromHistory(field: 'applied' | 'last_contact', tags: readonly string[], rule: RuleId) {
+  return ({ fields, history }: RuleInput<JobOpportunity>): Breach[] => {
+    const stored = fields[field];
+    if (stored === undefined || !history) return [];
+    const line = history.findLast(({ tag }) => tags.some((wanted) => wanted === tag));
+    const date = line?.date?.toString() ?? null;
+    if (stored === date) return [];
+    const message = line
+      ? `${field}: must be ${date}, the date of "${line.text}".`
+      : `${field}: must be blank: no History line is tagged ${tags.join(' or ')}.`;
+    return [{ rule, message }];
+  };
+}
+
+/** The kind's own rules, in the order their Problems are reported. */
+const ownRules = [
+  statusMatchesStage,
+  closeReasonKnown,
+  stageInHistory,
+  reasonRequired,
+  dateFromHistory('applied', ['applied'], 'applied-matches-history'),
+  // Applying counts as the first contact.
+  dateFromHistory('last_contact', ['contact', 'applied'], 'last-contact-matches-history'),
+  payRangeOrder([['pay_posted_min', 'pay_posted_max'], ['pay_ask_min', 'pay_ask_max']])
+];
 
 export const jobOpportunity = {
   kindId: 'job-opportunity',
@@ -43,17 +166,34 @@ export const jobOpportunity = {
   initial({ name }) {
     return {
       company: noteId(name, company.part),
-      role: '',
+      role: null,
+      source: null,
       status: statusOfStage[FIRST_STAGE],
       stage: FIRST_STAGE,
+      close_reason: null,
+      fit: null,
+      applied: null,
+      last_contact: null,
       recruiters: [],
-      hiring_manager: null
+      hiring_manager: null,
+      pay_posted_min: null,
+      pay_posted_max: null,
+      pay_ask_min: null,
+      pay_ask_max: null,
+      pay_period: null
     };
   },
   initialHistoryTag: FIRST_STAGE,
+  rules(note: RuleInput<JobOpportunity>) {
+    return ownRules.flatMap((rule) => rule(note));
+  },
+  // **Quiet** is worked out from `status`, `stage` and `last_contact`.
+  derived: ['quiet'],
   links: { company: 'company', recruiters: 'contact', hiring_manager: 'contact' },
   sections: [
-    { name: 'Fit', required: false },
+    // The reasons for `fit`, each side under its own heading.
+    { name: 'Fit', required: false, startingText: '### Fit criteria\n\n### Job posting' },
+    // Each message is a `###` heading, `### <date>: from <sender>`, then the pasted text; no rule reads it.
     { name: 'Messages', required: false },
     { name: 'Remarks', required: false },
     { name: 'History', required: true }

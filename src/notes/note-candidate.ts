@@ -3,7 +3,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { frontmatter } from 'micromark-extension-frontmatter';
 import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify, type Scalar } from 'yaml';
-import { bodyHeadings, lineBreakOf, type Heading } from './body.ts';
+import { bodyHeadings, historyLines, lineBreakOf, type Heading, type HistoryLine } from './body.ts';
 import type { FieldValue } from './change.ts';
 import { problem, type Problem } from './problem.ts';
 
@@ -19,6 +19,8 @@ export interface NoteCandidate {
   body: string;
   /** The body's top-level `##` headings, in order, from the same parse as the fields. */
   headings: Heading[];
+  /** The lines of `## History`, each with its date and tag, from the same parse as the headings. */
+  history: HistoryLine[];
   /** Where the YAML between the `---` lines starts and ends in `text`, byte order mark included; undefined when there is no block. */
   frontMatter?: { start: number; end: number };
 }
@@ -54,7 +56,7 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     // With no closing fence the parser finds no block, and reads the opening `---` as a thematic break.
     if (OPEN_FENCE.test(text)) return invalid('The front matter has no closing line of exactly `---`.');
     const headings = bodyHeadings(tree.children, text, 0);
-    return valid({ path, text: fileText, fields: {}, body: text, headings });
+    return valid({ path, text: fileText, fields: {}, body: text, headings, history: historyLines(text, headings) });
   }
 
   // The body starts after the block's closing fence and the line break that ends it.
@@ -63,6 +65,7 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
   const bodyStart = blockEnd + lineBreakLength;
   const body = text.slice(bodyStart);
   const headings = bodyHeadings(tree.children, text, bodyStart);
+  const history = historyLines(body, headings);
 
   // The YAML starts after any byte order mark, then the block's opening fence.
   const byteOrderMarkLength = fileText.length - text.length;
@@ -80,11 +83,11 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
 
-  if (fields === null) return valid({ path, text: fileText, fields: {}, body, headings, frontMatter });
+  if (fields === null) return valid({ path, text: fileText, fields: {}, body, headings, history, frontMatter });
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');
   }
-  return valid({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, frontMatter });
+  return valid({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, history, frontMatter });
 }
 
 /**

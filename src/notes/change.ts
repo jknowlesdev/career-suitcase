@@ -21,7 +21,11 @@ export interface EditChange {
    * A list of links, such as `recruiters`, can't be set: no caller needs it yet.
    */
   set?: Record<string, FieldValue>;
-  /** A History line's text, such as `applied: sent the application`; `save` adds it, dated today, after the section's last line. */
+  /**
+   * A History line's text, such as `applied: sent the application`; `save` adds it, dated today, after the section's last line.
+   *
+   * `save` sets no field from a tagged line (#110): the same edit names in `set` each field the kind checks against it.
+   */
   log?: string;
 }
 

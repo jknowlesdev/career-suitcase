@@ -10,18 +10,250 @@ const demoFields = [
   'id: demo-academy.opportunity',
   'company: "[[demo-academy.company]]"',
   'role: Senior Software Engineer',
+  'source: company_site',
   'status: open',
   'stage: drafting',
+  'close_reason:',
+  'fit:',
+  'applied:',
+  'last_contact:',
   'recruiters:',
   '  - "[[dana-example.contact]]"',
-  'hiring_manager:'
+  'hiring_manager:',
+  'pay_posted_min:',
+  'pay_posted_max:',
+  'pay_ask_min:',
+  'pay_ask_max:',
+  'pay_period:'
 ].join('\n');
 
 /** The demo opportunity's `recruiters` field, as its file holds it. */
 const demoRecruiters = 'recruiters:\n  - "[[dana-example.contact]]"';
 
-/** Each row breaks the demo opportunity in one way, replacing `from` with `to`. A row with no severity expects an error. */
-export const brokenNotes: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
+/** Another valid opportunity to start a case from: each pair replaces its first string with its second in the demo opportunity. */
+export type State = [from: string, to: string][];
+
+/** The demo opportunity moved to `stage`, with the History line that move adds. */
+const movedTo = (stage: string, prose = 'called'): State => [
+  ['stage: drafting', `stage: ${stage}`],
+  ['drafting: created', `drafting: created\n- 2026-12-11: ${stage}: ${prose}`]
+];
+
+/** The demo opportunity closed at `stage` for `reason`, which is blank when empty. */
+const closedAt = (stage: string, reason: string, prose = 'posted pay below the floor'): State => [
+  ['status: open', 'status: closed'],
+  ['close_reason:', reason ? `close_reason: ${reason}` : 'close_reason:'],
+  ...movedTo(stage, prose)
+];
+
+/** The demo opportunity applied for on 2026-12-11, with both dates that the application sets. */
+const applied: State = [
+  ['applied:', 'applied: 2026-12-11'],
+  ['last_contact:', 'last_contact: 2026-12-11'],
+  ...movedTo('applied', 'sent the application')
+];
+
+/** The demo opportunity with both pay ranges, posted and asked, per year. */
+const paid: State = [
+  ['pay_posted_min:', 'pay_posted_min: 140000'],
+  ['pay_posted_max:', 'pay_posted_max: 170000'],
+  ['pay_ask_min:', 'pay_ask_min: 160000'],
+  ['pay_ask_max:', 'pay_ask_max: 160000'],
+  ['pay_period:', 'pay_period: year']
+];
+
+/** The close reasons each closed stage takes, as #95 lists them; `accepted` takes none. */
+const userReasons = ['role_fit', 'pay', 'location', 'company', 'other_offer', 'other'];
+const closeReasons = {
+  rejected: ['not_selected', 'role_filled'],
+  unresponsive: ['no_response', 'responses_stopped'],
+  skipped: userReasons,
+  withdrawn: userReasons,
+  declined: userReasons,
+  accepted: ['']
+};
+
+/** Each row is an opportunity `load` must accept with no Problems. */
+export const validStates: { why: string; state: State }[] = [
+  // Only the User's own closings must say why.
+  { why: 'closed at rejected by a line that says no why', state: closedAt('rejected', 'not_selected', '') },
+  {
+    why: 'with a later line whose tag names no stage',
+    state: [...movedTo('interviewing'), ['interviewing: called', 'interviewing: called\n- 2026-12-12: thanks: sent a note']]
+  },
+  { why: 'with both pay ranges, one of them a single figure', state: paid },
+  { why: 'with one hourly figure and no other', state: [['pay_posted_max:', 'pay_posted_max: 85.5'], ['pay_period:', 'pay_period: hour']] },
+  { why: 'open at applied', state: applied },
+  {
+    why: 'with a contact after the application',
+    state: [
+      ...applied,
+      ['last_contact: 2026-12-11', 'last_contact: 2026-12-12'],
+      ['sent the application', 'sent the application\n- 2026-12-12: contact: recruiter emailed']
+    ]
+  },
+  {
+    why: 'with a contact before any application',
+    state: [
+      ['last_contact:', 'last_contact: 2026-12-11'],
+      ['drafting: created', 'drafting: created\n- 2026-12-11: contact: recruiter emailed']
+    ]
+  },
+  ...['interviewing', 'offer'].map((stage) => ({ why: `open at ${stage}`, state: movedTo(stage) })),
+  {
+    why: 'applied for twice, its applied date the later one',
+    state: [
+      ...applied,
+      ['applied: 2026-12-11\nlast_contact: 2026-12-11', 'applied: 2026-12-12\nlast_contact: 2026-12-12'],
+      ['sent the application', 'sent the application\n- 2026-12-12: applied: sent it again']
+    ]
+  },
+  ...Object.entries(closeReasons).flatMap(([stage, reasons]) => {
+    return reasons.map((reason) => ({ why: `closed at ${stage} for ${reason || 'no reason'}`, state: closedAt(stage, reason) }));
+  })
+];
+
+/** Each row breaks the demo opportunity, or `state`, in one way, replacing `from` with `to`. A row with no severity expects an error. */
+export const brokenNotes: { rule: RuleId; why: string; state?: State; from: string; to: string; severity?: 'warning' }[] = [
+  {
+    rule: 'stage-in-history',
+    why: 'a stage changed by hand, with no History line for it',
+    state: movedTo('interviewing'),
+    from: 'stage: interviewing',
+    to: 'stage: offer'
+  },
+  {
+    rule: 'stage-in-history',
+    why: 'a History with no stage line',
+    from: '- 2026-12-10: drafting: created',
+    to: '- 2026-12-10: created'
+  },
+  {
+    rule: 'stage-in-history',
+    why: 'a stage line without its second colon, which is plain prose',
+    state: movedTo('interviewing'),
+    from: '- 2026-12-11: interviewing: called',
+    to: '- 2026-12-11: interviewing'
+  },
+  ...['skipped', 'withdrawn', 'declined'].map((stage) => ({
+    rule: 'reason-required' as const,
+    why: `a move to ${stage} whose History line says no why`,
+    state: closedAt(stage, 'pay'),
+    from: `${stage}: posted pay below the floor`,
+    to: `${stage}:`
+  })),
+  { rule: 'applied-matches-history', why: 'an applied date with no applied line', from: 'applied:', to: 'applied: 2026-12-10' },
+  {
+    rule: 'applied-matches-history',
+    why: 'a blank applied date with an applied line',
+    state: applied,
+    from: 'applied: 2026-12-11',
+    to: 'applied:'
+  },
+  {
+    rule: 'applied-matches-history',
+    why: 'an applied date that differs from the applied line\'s',
+    state: applied,
+    from: 'applied: 2026-12-11',
+    to: 'applied: 2026-12-10'
+  },
+  { rule: 'last-contact-matches-history', why: 'a last contact with no contact line', from: 'last_contact:', to: 'last_contact: 2026-12-10' },
+  {
+    rule: 'last-contact-matches-history',
+    why: 'a blank last contact after applying, which counts as a contact',
+    state: applied,
+    from: 'last_contact: 2026-12-11',
+    to: 'last_contact:'
+  },
+  {
+    rule: 'last-contact-matches-history',
+    why: 'a contact line later than the last contact',
+    state: applied,
+    from: 'sent the application',
+    to: 'sent the application\n- 2026-12-12: contact: recruiter emailed'
+  },
+  { rule: 'pay-range-order', why: 'a posted pay figure with no period', from: 'pay_posted_min:', to: 'pay_posted_min: 140000' },
+  { rule: 'pay-range-order', why: 'an asked pay figure with no period', from: 'pay_ask_max:', to: 'pay_ask_max: 170000' },
+  {
+    rule: 'pay-range-order',
+    why: 'a posted minimum above its maximum',
+    state: paid,
+    from: 'pay_posted_min: 140000',
+    to: 'pay_posted_min: 180000'
+  },
+  {
+    rule: 'pay-range-order',
+    why: 'an asked minimum above its maximum',
+    state: paid,
+    from: 'pay_ask_min: 160000',
+    to: 'pay_ask_min: 165000'
+  },
+  // Each of these breaks one thing that other rules read, so only its own rule reports it.
+  {
+    rule: 'stage-known',
+    why: 'an unknown stage on a closed opportunity, with no other stage rule reporting it too',
+    state: closedAt('skipped', 'pay'),
+    from: 'stage: skipped',
+    to: 'stage: passed'
+  },
+  {
+    rule: 'field-invalid',
+    why: 'an applied date that does not exist, not also a mismatch with History',
+    state: applied,
+    from: 'applied: 2026-12-11',
+    to: 'applied: 2026-02-30'
+  },
+  {
+    rule: 'history-format',
+    why: 'a malformed applied line, not also a mismatch with the applied date',
+    state: applied,
+    from: '- 2026-12-11: applied',
+    to: '- 2026-12-11 applied'
+  },
+  {
+    rule: 'history-order',
+    why: 'an applied line out of order, not also a mismatch with the dates',
+    state: applied,
+    from: '- 2026-12-11: applied',
+    to: '- 2026-12-09: applied'
+  },
+  {
+    rule: 'section-missing',
+    why: 'no History section on an applied opportunity, not also a mismatch with the dates',
+    state: applied,
+    from: '## History\n\n- 2026-12-10: drafting: created\n- 2026-12-11: applied: sent the application\n',
+    to: ''
+  },
+  {
+    rule: 'section-unknown',
+    why: 'a History section written twice, not also a mismatch with whichever one is read',
+    state: applied,
+    from: '## History',
+    to: '## History\n\n## History'
+  },
+  { rule: 'close-reason-known', why: 'a close reason on an open opportunity', from: 'close_reason:', to: 'close_reason: pay' },
+  { rule: 'close-reason-known', why: 'a close reason no stage takes', from: 'close_reason:', to: 'close_reason: bored' },
+  {
+    rule: 'close-reason-known',
+    why: 'another stage\'s close reason',
+    state: closedAt('rejected', 'not_selected'),
+    from: 'close_reason: not_selected',
+    to: 'close_reason: pay'
+  },
+  {
+    rule: 'close-reason-known',
+    why: 'a closed opportunity with no close reason',
+    state: closedAt('rejected', 'not_selected'),
+    from: 'close_reason: not_selected',
+    to: 'close_reason:'
+  },
+  {
+    rule: 'close-reason-known',
+    why: 'a close reason on an accepted opportunity',
+    state: closedAt('accepted', ''),
+    from: 'close_reason:',
+    to: 'close_reason: other'
+  },
   {
     rule: 'front-matter-invalid',
     why: 'front matter that is not valid YAML (a list left unclosed)',
@@ -39,6 +271,14 @@ export const brokenNotes: { rule: RuleId; why: string; from: string; to: string;
   { rule: 'schema-missing', why: 'a Note with no schema line', from: 'schema: job-opportunity/v1\n', to: '' },
   { rule: 'kind-unknown', why: 'a schema that names no known kind', from: 'schema: job-opportunity/v1', to: 'schema: nope/v1' },
   { rule: 'field-invalid', why: 'a field of the wrong type', from: 'role: Senior Software Engineer', to: 'role: 42' },
+  { rule: 'field-invalid', why: 'a key the kind does not declare', from: 'fit:', to: 'fit:\nsalary: 150000' },
+  { rule: 'field-invalid', why: 'a key left out, not blank', from: 'fit:\n', to: '' },
+  { rule: 'field-invalid', why: 'an empty string where a blank belongs', from: 'role: Senior Software Engineer', to: 'role: \'\'' },
+  { rule: 'field-invalid', why: 'a source that is not on the list', from: 'source: company_site', to: 'source: billboard' },
+  { rule: 'field-invalid', why: 'a fit that is not a grade', from: 'fit:', to: 'fit: pursue' },
+  { rule: 'field-invalid', why: 'a date that does not exist', from: 'applied:', to: 'applied: 2026-02-30' },
+  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min:', to: 'pay_posted_min: 150k' },
+  { rule: 'field-invalid', why: 'a pay period that is neither year nor hour', from: 'pay_period:', to: 'pay_period: month' },
   { rule: 'field-invalid', why: 'a blank link field', from: 'company: "[[demo-academy.company]]"', to: 'company:' },
   {
     rule: 'link-form',
@@ -70,6 +310,9 @@ export const brokenNotes: { rule: RuleId; why: string; from: string; to: string;
     from: 'company: "[[demo-academy.company]]"',
     to: 'company: "[[demo-academy.opportunity]]"'
   },
+  { rule: 'stage-known', why: 'a stage that is not one of the ten', from: 'stage: drafting', to: 'stage: screening' },
+  { rule: 'derived-not-stored', why: 'a stored quiet, which is worked out from the dates', from: 'fit:', to: 'fit:\nquiet: true' },
+  { rule: 'status-matches-stage', why: 'a status that is not its stage\'s', from: 'status: open', to: 'status: closed' },
   {
     rule: 'link-wrong-kind',
     why: 'a recruiters entry naming a Company',
@@ -279,7 +522,7 @@ export const acceptedEdits: { why: string; to: string }[] = [
   { why: 'a ### heading inside a section', to: '## Remarks\n\n### Old summary\n\n## History' },
   { why: 'a ## inside a code fence', to: '## Messages\n\n```\n## Not a section\n```\n\n## History' },
   { why: 'a line underlined with --- inside Messages', to: '## Messages\n\nThanks,\nDana\n---\n\n## History' },
-  { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: contact: recruiter emailed' }
+  { why: 'two History lines on the same date', to: '## History\n\n- 2026-12-10: asked about the team' }
 ];
 
 /** Paths that name no file in the store: `load` takes each path as the store lists it, from its root, and matches it exactly. */
