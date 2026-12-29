@@ -95,8 +95,44 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
   },
   {
     rule: 'stage-in-history',
-    why: 'an edit that sets a stage and logs no move',
-    change: { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' } },
+    why: 'an edit that logs a move and sets no stage',
+    change: { edit: 'demo-academy.opportunity', log: 'interviewing: booked a screen' },
+    path: opportunityPath
+  },
+  {
+    rule: 'stage-in-history',
+    why: 'a move of stage logged as a contact, which names no stage',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' }, log: 'contact: recruiter booked a screen' },
+    path: opportunityPath
+  },
+  {
+    rule: 'stage-known',
+    why: 'a move to a stage that is not one of the ten',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'screening' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'reason-required',
+    why: 'a move to skipped with no log to say why',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'skipped', close_reason: 'pay' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'close-reason-known',
+    why: 'a move to a closed stage with no close_reason',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'skipped' }, log: 'posted pay below the floor' },
+    path: opportunityPath
+  },
+  {
+    rule: 'status-matches-stage',
+    why: 'a move of stage that sets a status other than the stage\'s',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'interviewing', status: 'closed' } },
+    path: opportunityPath
+  },
+  {
+    rule: 'applied-matches-history',
+    why: 'a move to applied that sets an applied date other than its line\'s',
+    change: { edit: 'demo-academy.opportunity', set: { stage: 'applied', applied: '2026-12-09' } },
     path: opportunityPath
   },
   {
@@ -107,8 +143,8 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
   },
   {
     rule: 'last-contact-matches-history',
-    why: 'an edit that logs a contact and leaves last_contact blank',
-    change: { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' },
+    why: 'an edit that logs a contact and sets a last_contact other than its date',
+    change: { edit: 'demo-academy.opportunity', set: { last_contact: '2026-12-09' }, log: 'contact: recruiter emailed' },
     path: opportunityPath
   },
   {

@@ -35,8 +35,9 @@ const PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
  * part takes its folder from that link, so its opportunity comes first: in the store, or
  * earlier in the batch.
  *
- * A create never overwrites a file. An edit changes only the bytes it names (ADR 0007),
- * and does not notice a change another program makes to that Note before the write.
+ * A create never overwrites a file. An edit changes only the bytes it names, plus what the
+ * Note's kind settles from them (ADR 0007), and does not notice a change another program
+ * makes to that Note before the write.
  *
  * If a write fails partway, as when another program creates a file between the check
  * and the write, everything this call wrote is undone before it reports the Problem.
@@ -159,11 +160,14 @@ function planEdit(change: EditChange, note: Note, today: string): CheckedFile {
   const { candidate, problems } = readCandidate(note.path, note.text);
   if (!candidate) return { problems };
 
-  const set = withNoteLinks(change.set ?? {}, noteKinds[note.kind]);
+  const noteKind: NoteKind = noteKinds[note.kind];
+  const { fields, history, body, headings } = candidate;
+  const edit = noteKind.settle?.({ fields, history, edit: change, today }) ?? change;
+
+  const set = withNoteLinks(edit.set ?? {}, noteKind);
   let text = setFields(candidate, set);
-  if (change.log !== undefined) {
-    const { body, headings } = candidate;
-    text = withBody(text, body, withHistoryLine(body, headings, historyLine(today, change.log)));
+  if (edit.log !== undefined) {
+    text = withBody(text, body, withHistoryLine(body, headings, historyLine(today, edit.log)));
   }
 
   return checkedNote(note.path, text);

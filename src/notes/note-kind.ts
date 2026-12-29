@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { HistoryLine } from './body.ts';
+import type { EditChange } from './change.ts';
 import type { KindId } from './kinds/note-kinds-roster.ts';
 import type { Problem } from './problem.ts';
 
@@ -40,6 +41,19 @@ export interface RuleInput<Fields = Record<string, unknown>> {
 /** A rule of one kind that a file breaks; the notes module adds which file. */
 export type Breach = Pick<Problem, 'rule' | 'message'>;
 
+/** What an edit writes: the fields to set, and the History line's text. */
+export type EditWrites = Pick<EditChange, 'set' | 'log'>;
+
+/** What a kind's `settle` reads: a Note as it is before an edit, the edit asked for, and the date. */
+export interface SettleInput {
+  /** The front matter as the file writes it: a link field still holds its Note link. */
+  fields: Record<string, unknown>;
+  /** History's lines, oldest first, before the edit adds one. */
+  history: readonly HistoryLine[];
+  edit: EditWrites;
+  today: string;
+}
+
 /** The shape every Note kind fills. The notes module reads only this. */
 export interface NoteKind {
   /** The kind id, written in each Note as `schema: <kind id>/v1`. */
@@ -62,6 +76,12 @@ export interface NoteKind {
   initialHistoryTag?: string;
   /** The errors its schema can't see: one field read against another, or against History. */
   rules?(note: RuleInput): Breach[];
+  /**
+   * The edit `save` writes: the one asked for, plus what follows from it, such as the `status` a new `stage` takes.
+   *
+   * A value the caller set stays as asked, for the rules to judge.
+   */
+  settle?(input: SettleInput): EditWrites;
   /** Keys worked out each time they are read, such as `quiet`, so no Note stores one. */
   derived?: readonly string[];
   /** Each link field, by name, with the kind of Note it links; its schema is `NoteLink`. */

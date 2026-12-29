@@ -508,16 +508,171 @@ describe('save', () => {
       });
     });
 
-    test('moves the stage when one edit sets the stage and its dates and logs the move', async ({ store }) => {
-      await store.copyDemoStore();
-      const change = {
-        edit: 'demo-academy.opportunity',
-        set: { stage: 'applied', applied: today, last_contact: today },
-        log: 'applied: sent the application'
-      } satisfies Change;
+    describe('stage', () => {
+      const created = '- 2026-12-10: drafting: created\n';
 
-      expect(await save(store.dir, [change], { today })).toMatchObject({ ok: true });
-      expect((await load(store.dir)).problems).toEqual([]);
+      test('writes the History line tagged with the new stage, dated today, with the log as its prose', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const change = { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' }, log: 'booked a screen' } satisfies Change;
+
+        const result = await save(store.dir, [change], { today: '2026-12-11' });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(
+          original
+            .replace('stage: drafting\n', 'stage: interviewing\n')
+            .replace(created, `${created}- 2026-12-11: interviewing: booked a screen\n`)
+        );
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('with no log, writes the tag alone', async ({ store }) => {
+        await store.copyDemoStore();
+
+        const result = await save(store.dir, [{ edit: 'demo-academy.opportunity', set: { stage: 'interviewing' } }], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toContain(`${created}- 2026-12-10: interviewing:\n`);
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('takes a log that already opens with the new stage\'s tag as the whole line', async ({ store }) => {
+        await store.copyDemoStore();
+        const change = { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' }, log: 'interviewing: booked a screen' } satisfies Change;
+
+        const result = await save(store.dir, [change], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toContain(`${created}- 2026-12-10: interviewing: booked a screen\n`);
+      });
+
+      test('writes the status of the new stage', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const change = {
+          edit: 'demo-academy.opportunity',
+          set: { stage: 'skipped', close_reason: 'pay' },
+          log: 'posted pay below the floor'
+        } satisfies Change;
+
+        const result = await save(store.dir, [change], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(
+          original
+            .replace('status: open\n', 'status: closed\n')
+            .replace('stage: drafting\n', 'stage: skipped\n')
+            .replace('close_reason:\n', 'close_reason: pay\n')
+            .replace(created, `${created}- 2026-12-10: skipped: posted pay below the floor\n`)
+        );
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('to applied, sets applied and last_contact to its date; a later contact line moves last_contact only', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const move = { edit: 'demo-academy.opportunity', set: { stage: 'applied' }, log: 'sent the application' } satisfies Change;
+        const appliedLine = '- 2026-12-11: applied: sent the application\n';
+        const appliedText = original
+          .replace('stage: drafting\n', 'stage: applied\n')
+          .replace('applied:\n', 'applied: 2026-12-11\n')
+          .replace('last_contact:\n', 'last_contact: 2026-12-11\n')
+          .replace(created, `${created}${appliedLine}`);
+
+        expect(await save(store.dir, [move], { today: '2026-12-11' })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(appliedText);
+
+        const contact = { edit: 'demo-academy.opportunity', log: 'contact: recruiter emailed' } satisfies Change;
+
+        expect(await save(store.dir, [contact], { today: '2026-12-14' })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(
+          appliedText
+            .replace('last_contact: 2026-12-11\n', 'last_contact: 2026-12-14\n')
+            .replace(appliedLine, `${appliedLine}- 2026-12-14: contact: recruiter emailed\n`)
+        );
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('takes dates the caller sets, when they are the ones it would settle', async ({ store }) => {
+        await store.copyDemoStore();
+        const change = {
+          edit: 'demo-academy.opportunity',
+          set: { stage: 'applied', applied: today, last_contact: today },
+          log: 'applied: sent the application'
+        } satisfies Change;
+
+        expect(await save(store.dir, [change], { today })).toMatchObject({ ok: true });
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('set to the stage the Note already has is no move: no stage line, and the log is an ordinary one', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const change = { edit: 'demo-academy.opportunity', set: { stage: 'drafting' } } satisfies Change;
+
+        expect(await save(store.dir, [change], { today })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original);
+
+        expect(await save(store.dir, [{ ...change, log: 'tailored the resume' }], { today })).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(original.replace(created, `${created}- 2026-12-10: tailored the resume\n`));
+      });
+
+      test('set by two edits of the same Note in one batch, writes a line for each, the second moving from the first', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = await store.read();
+        const changes = [
+          { edit: 'demo-academy.opportunity', set: { stage: 'applied' }, log: 'sent the application' },
+          { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' }, log: 'booked a screen' }
+        ] satisfies Change[];
+
+        const result = await save(store.dir, changes, { today });
+
+        const text = original
+          .replace('stage: drafting\n', 'stage: interviewing\n')
+          .replace('applied:\n', 'applied: 2026-12-10\n')
+          .replace('last_contact:\n', 'last_contact: 2026-12-10\n')
+          .replace(created, `${created}- 2026-12-10: applied: sent the application\n- 2026-12-10: interviewing: booked a screen\n`);
+        expect(result).toMatchObject({ ok: true, notes: [{ path: opportunityPath, text }] });
+        expect(await store.read()).toBe(text);
+      });
+
+      test('back to an open stage keeps the old close_reason, so it is refused until the edit blanks it', async ({ store }) => {
+        await store.copyDemoStore();
+        const closing = { edit: 'demo-academy.opportunity', set: { stage: 'unresponsive', close_reason: 'no_response' } } satisfies Change;
+        expect(await save(store.dir, [closing], { today })).toMatchObject({ ok: true });
+        const closed = await store.read();
+        const reopening = { edit: 'demo-academy.opportunity', set: { stage: 'interviewing' }, log: 'they wrote back' } satisfies Change;
+
+        expect(await save(store.dir, [reopening], { today })).toEqual({
+          ok: false,
+          problems: [problem(opportunityPath, 'close-reason-known')]
+        });
+        expect(await store.read()).toBe(closed);
+
+        const blanked = { ...reopening, set: { ...reopening.set, close_reason: null } };
+
+        expect(await save(store.dir, [blanked], { today })).toMatchObject({ ok: true, notes: [{ fields: { status: 'open', close_reason: null } }] });
+        expect((await load(store.dir)).problems).toEqual([]);
+      });
+
+      test('in a file with CRLF line endings, writes what it settles with CRLF too', async ({ store }) => {
+        await store.copyDemoStore();
+        const original = (await store.read()).replaceAll('\n', '\r\n');
+        await store.write(opportunityPath, original);
+        const change = { edit: 'demo-academy.opportunity', set: { stage: 'applied' }, log: 'sent the application' } satisfies Change;
+
+        const result = await save(store.dir, [change], { today });
+
+        expect(result).toMatchObject({ ok: true });
+        expect(await store.read()).toBe(
+          original
+            .replace('stage: drafting\r\n', 'stage: applied\r\n')
+            .replace('applied:\r\n', 'applied: 2026-12-10\r\n')
+            .replace('last_contact:\r\n', 'last_contact: 2026-12-10\r\n')
+            .replace('drafting: created\r\n', 'drafting: created\r\n- 2026-12-10: applied: sent the application\r\n')
+        );
+      });
     });
 
     test('in a file with CRLF line endings, writes its new lines with CRLF too', async ({ store }) => {

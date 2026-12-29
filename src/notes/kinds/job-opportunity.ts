@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { HistoryLine } from '../body.ts';
+import { historyLine, historyLineParts, type HistoryLine } from '../body.ts';
 import { CalendarDate, NonBlankText } from '../field-schemas.ts';
-import { NoteBase, schemaOf, type Breach, type NoteKind, type RuleInput } from '../note-kind.ts';
+import { NoteBase, schemaOf, type Breach, type EditWrites, type NoteKind, type RuleInput, type SettleInput } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 import { PayFigure, PayPeriod, payRangeOrder } from '../pay.ts';
 import { noteId } from '../placement.ts';
@@ -125,22 +125,70 @@ function reasonRequired({ fields: { stage }, history }: RuleInput<JobOpportunity
   return [{ rule: 'reason-required', message }];
 }
 
-/**
- * A date field that History's tagged lines set: `field` must hold the date of the latest line
- * tagged with one of `tags`, and be blank when no line is.
- */
-function dateFromHistory(field: 'applied' | 'last_contact', tags: readonly string[], rule: RuleId) {
+/** The tags of the History lines that set each date field. Applying counts as the first contact. */
+const DATE_TAGS = {
+  applied: ['applied'],
+  last_contact: ['contact', 'applied']
+} as const;
+
+type DateField = keyof typeof DATE_TAGS;
+
+/** What History says a date field holds: the date of the latest line tagged for it, `null` when no line is. */
+function dateInHistory(field: DateField, history: readonly HistoryLine[]): { date: string | null; line?: HistoryLine | undefined } {
+  const line = history.findLast(({ tag }) => DATE_TAGS[field].some((wanted) => wanted === tag));
+  return { date: line?.date?.toString() ?? null, line };
+}
+
+/** A date field must hold what History's tagged lines say. */
+function dateFromHistory(field: DateField, rule: RuleId) {
   return ({ fields, history }: RuleInput<JobOpportunity>): Breach[] => {
     const stored = fields[field];
     if (stored === undefined || !history) return [];
-    const line = history.findLast(({ tag }) => tags.some((wanted) => wanted === tag));
-    const date = line?.date?.toString() ?? null;
+    const { date, line } = dateInHistory(field, history);
     if (stored === date) return [];
     const message = line
       ? `${field}: must be ${date}, the date of "${line.text}".`
-      : `${field}: must be blank: no History line is tagged ${tags.join(' or ')}.`;
+      : `${field}: must be blank: no History line is tagged ${DATE_TAGS[field].join(' or ')}.`;
     return [{ rule, message }];
   };
+}
+
+/**
+ * The History line of a move to `stage`, with `log` as its prose.
+ *
+ * A `log` that opens with a tag the rules read, a stage or `contact`, is a whole line, written as given:
+ * one that doesn't name `stage` is refused with `stage-in-history`, never buried in another line's prose.
+ */
+function moveLine(stage: Stage, log: string | undefined, today: string): string {
+  if (log !== undefined) {
+    const { tag } = historyLineParts(historyLine(today, log));
+    if (isStage(tag) || tag === 'contact') return log;
+  }
+  return [`${stage}:`, log].filter(Boolean).join(' ');
+}
+
+/**
+ * An edit with what follows from it: a move of stage gets its History line, tagged with the new stage;
+ * `status` comes from the stage, and `applied` and `last_contact` from History's tagged lines.
+ *
+ * A stage is a move only when it differs from the Note's own.
+ *
+ * A field the caller set keeps their value, and one that already holds what it should is left alone,
+ * so the edit changes no other byte.
+ */
+function settle({ fields, history, edit: { set = {}, log }, today }: SettleInput): EditWrites {
+  const line = isStage(set.stage) && set.stage !== fields.stage ? moveLine(set.stage, log, today) : log;
+  const historyAfter = line === undefined ? history : [...history, historyLineParts(historyLine(today, line))];
+
+  const stage = set.stage ?? fields.stage;
+  const settled: Partial<Pick<JobOpportunity, 'status' | DateField>> = {
+    ...(isStage(stage) && { status: statusOfStage[stage] }),
+    applied: dateInHistory('applied', historyAfter).date,
+    last_contact: dateInHistory('last_contact', historyAfter).date
+  };
+  const changed = Object.entries(settled).filter(([key, value]) => fields[key] !== value);
+
+  return { set: { ...Object.fromEntries(changed), ...set }, ...(line !== undefined && { log: line }) };
 }
 
 /** The kind's own rules, in the order their Problems are reported. */
@@ -149,9 +197,8 @@ const ownRules = [
   closeReasonKnown,
   stageInHistory,
   reasonRequired,
-  dateFromHistory('applied', ['applied'], 'applied-matches-history'),
-  // Applying counts as the first contact.
-  dateFromHistory('last_contact', ['contact', 'applied'], 'last-contact-matches-history'),
+  dateFromHistory('applied', 'applied-matches-history'),
+  dateFromHistory('last_contact', 'last-contact-matches-history'),
   payRangeOrder([['pay_posted_min', 'pay_posted_max'], ['pay_ask_min', 'pay_ask_max']])
 ];
 
@@ -185,6 +232,7 @@ export const jobOpportunity = {
   rules(note: RuleInput<JobOpportunity>) {
     return ownRules.flatMap((rule) => rule(note));
   },
+  settle,
   // **Quiet** is worked out from `status`, `stage` and `last_contact`.
   derived: ['quiet'],
   links: { company: 'company', recruiters: 'contact', hiring_manager: 'contact' },

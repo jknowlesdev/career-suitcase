@@ -88,7 +88,7 @@ export function lineBreakOf(text: string): string {
 const HISTORY_LINE = /^- (?<date>\d{4}-\d{2}-\d{2}): (?=\S)(?:(?<tag>[a-z_]+):(?=\s|$))?(?<prose>.*)$/;
 
 /** `text`, one History line, with its date, tag and prose; only `text` when the shape is wrong or the date does not exist. */
-function historyLineParts(text: string): HistoryLine {
+export function historyLineParts(text: string): HistoryLine {
   const { date, tag, prose = '' } = HISTORY_LINE.exec(text)?.groups ?? {};
   if (!date) return { text };
   try {

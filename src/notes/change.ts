@@ -20,15 +20,17 @@ export interface EditChange {
   /** A Note id, such as `demo-academy.opportunity`. */
   edit: string;
   /**
-   * Front-matter fields to set; a field not named stays as it was. A link field takes a Note id, as `load` returns it.
+   * Front-matter fields to set; a field not named stays as it was, unless the Note's kind settles it from the edit,
+   * as a Job opportunity's `status`, `applied` and `last_contact` are. A link field takes a Note id, as `load` returns it.
    *
    * A list of links, such as `recruiters`, can't be set: no caller needs it yet.
    */
   set?: Record<string, FieldValue>;
   /**
-   * A History line's text, such as `applied: sent the application`; `save` adds it, dated today, after the section's last line.
+   * A History line's text, such as `contact: recruiter emailed`; `save` adds it, dated today, after the section's last line.
    *
-   * `save` sets no field from a tagged line (#110): the same edit names in `set` each field the kind checks against it.
+   * When `set` moves a Job opportunity's `stage`, this is the move's prose: `save` writes the line, tagged with the
+   * new stage, with or without it. A `log` that already opens with a stage tag or `contact:` is written as given.
    */
   log?: string;
 }
