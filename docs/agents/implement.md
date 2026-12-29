@@ -7,5 +7,6 @@ An extension to the installed `/implement` Skill, for the User's visibility.
 3. **Differential check.** When a ticket swaps an implementation and keeps its behavior (the old code is the spec), run the old and new code over the edge cases in `.scratch/` before the swap commits, comparing the same fields, and list every difference; each one becomes a test or a question for the User ([*Working Effectively with Legacy Code*](../influences.md): pin down how it behaves before changing it).
 4. **One cycle at a time.** 🔴 Write the test with Edit or Write, so the User sees it as a diff. Run that one test file, quote the failing lines and say why it fails. 🟢 Make the change with Edit or Write, run the file again, and quote the result. Then pause for the User's "next" or a question, showing the cycle table with fresh line numbers. When answering a question at a pause, name the next cycle in one line in place of the table. Suggest the User keep `pnpm vitest` running in their own terminal to watch every run live.
 5. **New dependencies.** Ask before adding any package the spec does not name, with what it does and why.
+6. **Recap.** Once the last cycle is green, give the recap described under **Batches** in `docs/agents/implement-spec.md` and answer the User's questions before the PR opens.
 
-Done when every change reached the User as its own diff and every cycle ended on a pause.
+Done when every change reached the User as its own diff, every cycle ended on a pause, and the User has had the recap and their questions answered.

@@ -4,6 +4,8 @@ An extension to the installed `/implement-spec` Skill: how the User follows a ru
 
 ## Each ticket
 
+**Batches.** Before building, group the tickets into batches of two or three and show the User the list, with the one thing each ticket makes work. Offer one piece per batch for the User to build, guided. End each batch with a recap: one small diagram, one real example the User can run, and the decisions made inside it. Then answer the User's questions, for as long as they have any. The next batch starts when the User says go.
+
 1. **Brief.** Run up to three implementers at once, per `docs/agents/subagents.md`. Beyond the ticket, each brief says:
    - Commit with plain `git commit` from inside the worktree. The guard hook skips its dialog only for that form; `git -C <path> commit` stops the User at every commit.
    - Save the report in the worktree's own `.scratch/<task>/`; the main session copies it to the main checkout.
