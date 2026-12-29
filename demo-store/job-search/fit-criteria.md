@@ -7,6 +7,7 @@ id: fit-criteria
 
 - Strong: a web app people use daily; TypeScript front and back; a small product team.
 - Rules out: maintenance only, with no new features.
+- Rules out: on call every other week with no time off in return.
 
 ## Pay
 
@@ -27,7 +28,9 @@ id: fit-criteria
 
 - Onsite five days a week: skipped for `location`, though the pay cleared the target.
 - Hourly contract with no paid time off: skipped for `pay`.
+- On call every other week with no time off in return: skipped for `role_fit`. Ask about the on-call schedule before going further.
 
 ## History
 
 - 2026-12-10: created
+- 2026-12-10: added the on-call lesson from skipping Example Freight, Inc.

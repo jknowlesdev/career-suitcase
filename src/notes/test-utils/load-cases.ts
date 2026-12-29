@@ -20,11 +20,11 @@ const demoFields = [
   'recruiters:',
   '  - "[[dana-example.contact]]"',
   'hiring_manager:',
-  'pay_posted_min:',
-  'pay_posted_max:',
+  'pay_posted_min: 140000',
+  'pay_posted_max: 165000',
   'pay_ask_min:',
   'pay_ask_max:',
-  'pay_period:'
+  'pay_period: year'
 ].join('\n');
 
 /** The demo opportunity's `recruiters` field, as its file holds it. */
@@ -53,13 +53,17 @@ const applied: State = [
   ...movedTo('applied', 'sent the application')
 ];
 
-/** The demo opportunity with both pay ranges, posted and asked, per year. */
+/** The demo opportunity with both pay ranges per year: the posted one it holds, and an asked one. */
 const paid: State = [
-  ['pay_posted_min:', 'pay_posted_min: 140000'],
-  ['pay_posted_max:', 'pay_posted_max: 170000'],
   ['pay_ask_min:', 'pay_ask_min: 160000'],
-  ['pay_ask_max:', 'pay_ask_max: 160000'],
-  ['pay_period:', 'pay_period: year']
+  ['pay_ask_max:', 'pay_ask_max: 160000']
+];
+
+/** The demo opportunity with no pay figure and no period, its posted range blanked. */
+const noPay: State = [
+  ['pay_posted_min: 140000', 'pay_posted_min:'],
+  ['pay_posted_max: 165000', 'pay_posted_max:'],
+  ['pay_period: year', 'pay_period:']
 ];
 
 /** The close reasons each closed stage takes, as #95 lists them; `accepted` takes none. */
@@ -82,7 +86,7 @@ export const validStates: { why: string; state: State }[] = [
     state: [...movedTo('interviewing'), ['interviewing: called', 'interviewing: called\n- 2026-12-12: thanks: sent a note']]
   },
   { why: 'with both pay ranges, one of them a single figure', state: paid },
-  { why: 'with one hourly figure and no other', state: [['pay_posted_max:', 'pay_posted_max: 85.5'], ['pay_period:', 'pay_period: hour']] },
+  { why: 'with one hourly figure and no other', state: [...noPay, ['pay_posted_max:', 'pay_posted_max: 85.5'], ['pay_period:', 'pay_period: hour']] },
   { why: 'open at applied', state: applied },
   {
     why: 'with a contact after the application',
@@ -172,8 +176,8 @@ export const brokenNotes: { rule: RuleId; why: string; state?: State; from: stri
     from: 'sent the application',
     to: 'sent the application\n- 2026-12-12: contact: recruiter emailed'
   },
-  { rule: 'pay-range-order', why: 'a posted pay figure with no period', from: 'pay_posted_min:', to: 'pay_posted_min: 140000' },
-  { rule: 'pay-range-order', why: 'an asked pay figure with no period', from: 'pay_ask_max:', to: 'pay_ask_max: 170000' },
+  { rule: 'pay-range-order', why: 'a posted pay figure with no period', state: noPay, from: 'pay_posted_min:', to: 'pay_posted_min: 140000' },
+  { rule: 'pay-range-order', why: 'an asked pay figure with no period', state: noPay, from: 'pay_ask_max:', to: 'pay_ask_max: 170000' },
   {
     rule: 'pay-range-order',
     why: 'a posted minimum above its maximum',
@@ -279,8 +283,8 @@ export const brokenNotes: { rule: RuleId; why: string; state?: State; from: stri
   { rule: 'field-invalid', why: 'a blank source', from: 'source: company_site', to: 'source:', severity: 'warning' },
   { rule: 'field-invalid', why: 'a fit that is not a grade', from: 'fit:', to: 'fit: pursue' },
   { rule: 'field-invalid', why: 'a date that does not exist', from: 'applied:', to: 'applied: 2026-02-30' },
-  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min:', to: 'pay_posted_min: 150k' },
-  { rule: 'field-invalid', why: 'a pay period that is neither year nor hour', from: 'pay_period:', to: 'pay_period: month' },
+  { rule: 'field-invalid', why: 'a pay figure written as text', from: 'pay_posted_min: 140000', to: 'pay_posted_min: 150k' },
+  { rule: 'field-invalid', why: 'a pay period that is neither year nor hour', from: 'pay_period: year', to: 'pay_period: month' },
   { rule: 'field-invalid', why: 'a blank link field', from: 'company: "[[demo-academy.company]]"', to: 'company:' },
   {
     rule: 'link-form',
@@ -851,9 +855,9 @@ export const brokenFitCriteria: { why: string; from: string; to: string }[] = [
 export const brokenContacts: { why: string; from: string; to: string; rule?: RuleId }[] = [
   { why: 'a blank name', from: 'name: Dana Example', to: 'name:' },
   { why: 'an email that is not an address', from: 'email: dana@demo-academy.example', to: 'email: dana at demo-academy' },
-  { why: 'a phone with no country code', from: 'phone: +1 555 010 0199', to: 'phone: 555 010 0199' },
-  { why: 'a phone with a note after the number', from: 'phone: +1 555 010 0199', to: 'phone: +1 555 010 0199 (mobile)' },
-  { why: 'a phone with no spaces or quotes, which YAML reads as a number', from: 'phone: +1 555 010 0199', to: 'phone: +15550100199' },
+  { why: 'a phone with no country code', from: 'phone: +1 555 555 0199', to: 'phone: 555 555 0199' },
+  { why: 'a phone with a note after the number', from: 'phone: +1 555 555 0199', to: 'phone: +1 555 555 0199 (mobile)' },
+  { why: 'a phone with no spaces or quotes, which YAML reads as a number', from: 'phone: +1 555 555 0199', to: 'phone: +15555550199' },
   { why: 'a linkedin_url with no https://', from: 'linkedin_url: https://', to: 'linkedin_url: ' },
   { why: 'a key left out, not blank', from: 'agency:\n', to: '' },
   { why: 'a link key left out, not blank', from: 'company: "[[demo-academy.company]]"\n', to: '' },
@@ -887,7 +891,7 @@ export const acceptedContacts: { why: string; from: string; to: string }[] = [
       'company: "[[demo-academy.company]]"',
       'agency:',
       'email: dana@demo-academy.example',
-      'phone: +1 555 010 0199',
+      'phone: +1 555 555 0199',
       'linkedin_url: https://www.linkedin.example/in/dana-example'
     ].join('\n'),
     to: 'title:\ncompany:\nagency:\nemail:\nphone:\nlinkedin_url:'

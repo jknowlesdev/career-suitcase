@@ -174,9 +174,9 @@ describe('new:note', () => {
   });
 
   test('takes a word for a later opportunity, naming and linking it in its Company\'s folder', async () => {
-    const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+    const path = 'job-search/companies/demo-academy/demo-academy.qa-engineer.opportunity.md';
 
-    const result = await run('new-note', 'job-opportunity', 'demo-academy', 'data-engineer', '--store', storeDir);
+    const result = await run('new-note', 'job-opportunity', 'demo-academy', 'qa-engineer', '--store', storeDir);
 
     expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
     expect(await readFile(join(storeDir, path), 'utf8')).toContain('company: "[[demo-academy.company]]"');

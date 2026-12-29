@@ -13,11 +13,11 @@ last_contact:
 recruiters:
   - "[[dana-example.contact]]"
 hiring_manager:
-pay_posted_min:
-pay_posted_max:
+pay_posted_min: 140000
+pay_posted_max: 165000
 pay_ask_min:
 pay_ask_max:
-pay_period:
+pay_period: year
 ---
 
 ## History

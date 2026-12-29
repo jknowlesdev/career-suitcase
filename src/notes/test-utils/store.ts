@@ -18,6 +18,38 @@ export const fitCriteriaPath = 'job-search/fit-criteria.md';
 export const opportunityPath = 'job-search/companies/demo-academy/demo-academy.opportunity.md';
 export const postingPath = 'job-search/companies/demo-academy/demo-academy.posting.md';
 export const roundPath = 'job-search/companies/demo-academy/demo-academy.round.1.screening.md';
+export const dataEngineerPath = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+
+/** The path of every Note in the demo store, in `load`'s order. */
+export const demoStorePaths = [
+  answerPath,
+  companyPath,
+  dataEngineerPath,
+  'job-search/companies/demo-academy/demo-academy.data-engineer.posting.md',
+  opportunityPath,
+  postingPath,
+  roundPath,
+  'job-search/companies/example-freight/example-freight.company.md',
+  'job-search/companies/example-freight/example-freight.opportunity.md',
+  'job-search/companies/placeholder-press/placeholder-press.company.md',
+  'job-search/companies/placeholder-press/placeholder-press.opportunity.md',
+  'job-search/companies/placeholder-press/placeholder-press.posting.2.md',
+  'job-search/companies/placeholder-press/placeholder-press.posting.md',
+  'job-search/companies/sample-clinic/sample-clinic.company.md',
+  'job-search/companies/sample-clinic/sample-clinic.opportunity.md',
+  'job-search/companies/sample-clinic/sample-clinic.posting.md',
+  'job-search/companies/sample-clinic/sample-clinic.round.1.screening.md',
+  'job-search/companies/sample-clinic/sample-clinic.round.2.interview.md',
+  'job-search/companies/sample-clinic/sample-clinic.round.3.assessment.md',
+  contactPath,
+  'job-search/contacts/jordan-example.contact.md',
+  'job-search/contacts/morgan-example.contact.md',
+  'job-search/contacts/riley-example.contact.md',
+  fitCriteriaPath
+];
+
+/** `demoStorePaths` without `paths`: the Notes a test still expects once it has broken or removed those. */
+export const demoStorePathsWithout = (...paths: string[]) => demoStorePaths.filter((path) => !paths.includes(path));
 
 /** A Problem as `save` and `load` report it; its message wording isn't tested. */
 export const problem = (path: string, rule: RuleId, severity: 'error' | 'warning' = 'error') =>
@@ -47,7 +79,7 @@ export const test = baseTest.extend('store', async ({}, { onCleanup }) => {
     copyDemoStore: () => cp(demoStoreDir, dir, { recursive: true }),
     /** The text of a file in the store; the demo opportunity when no path is given. */
     read: (path = opportunityPath) => readFile(join(dir, path), 'utf8'),
-    /** Removes the demo store's parts of its opportunity, each of which would report its own `link-unresolved` once the opportunity fails. */
+    /** Removes the parts of the demo opportunity, each of which would report its own `link-unresolved` once that opportunity fails. */
     async removeParts() {
       for (const path of [postingPath, roundPath, answerPath]) await rm(join(dir, path));
     },

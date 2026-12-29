@@ -9,6 +9,7 @@ import {
   blankRoleAndSource,
   companyPath,
   contactPath,
+  demoStorePaths,
   fitCriteriaPath,
   opportunityPath,
   postingPath,
@@ -270,17 +271,17 @@ describe('save', () => {
     test('names a later opportunity at a Company with the word given, in that Company\'s folder, linked to it', async ({ store }) => {
       await store.copyDemoStore();
 
-      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'qa-engineer' }], { today });
 
       expect(result).toMatchObject({
         ok: true,
         notes: [{
-          id: 'demo-academy.data-engineer.opportunity',
-          path: 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md',
+          id: 'demo-academy.qa-engineer.opportunity',
+          path: 'job-search/companies/demo-academy/demo-academy.qa-engineer.opportunity.md',
           fields: { company: 'demo-academy.company' }
         }]
       });
-      const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+      const path = 'job-search/companies/demo-academy/demo-academy.qa-engineer.opportunity.md';
       expect((await load(store.dir)).problems).toEqual(blankRoleAndSource(path));
     });
 
@@ -908,8 +909,7 @@ describe('save', () => {
       await store.copyDemoStore();
       const before = await storeContents(store.dir);
       const { notes } = await load(store.dir);
-      const paths = [answerPath, companyPath, opportunityPath, postingPath, roundPath, contactPath, fitCriteriaPath];
-      expect(notes.map(({ path }) => path)).toEqual(paths);
+      expect(notes.map(({ path }) => path)).toEqual(demoStorePaths);
       const changes = notes.flatMap(({ id, fields }) => {
         // `set` writes one scalar, so a list, such as the root's `recruiters` or a Job posting's `locations`, stays out of it.
         const scalars = Object.fromEntries(
@@ -1027,9 +1027,9 @@ describe('save', () => {
       await store.move(companyPath, 'job-search/companies/other-co/demo-academy.company.md');
       const before = await storeContents(store.dir);
 
-      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'data-engineer' }], { today });
+      const result = await save(store.dir, [{ create: 'job-opportunity', name: 'demo-academy', word: 'qa-engineer' }], { today });
 
-      const path = 'job-search/companies/demo-academy/demo-academy.data-engineer.opportunity.md';
+      const path = 'job-search/companies/demo-academy/demo-academy.qa-engineer.opportunity.md';
       expect(result).toEqual({ ok: false, problems: [problem(path, 'link-unresolved')] });
       expect(await storeContents(store.dir)).toEqual(before);
     });

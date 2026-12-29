@@ -6,8 +6,8 @@ import { NoteLink } from '../note-link.ts';
 /** A phone number in international form: `+`, the country code, then groups of digits with single spaces between (ITU-T E.123). */
 const INTERNATIONAL_PHONE = /^\+\d+(?: \d+)*$/;
 
-/** Also covers an unquoted `+15550100199`, which YAML reads as a number. */
-const PHONE_MESSAGE = 'must be in international form, such as +1 555 010 0199';
+/** Also covers an unquoted `+15555550199`, which YAML reads as a number. */
+const PHONE_MESSAGE = 'must be in international form, such as +1 555 555 0199';
 
 /**
  * A Contact's front matter: the Zod schema, and as a type the fields it parses to.

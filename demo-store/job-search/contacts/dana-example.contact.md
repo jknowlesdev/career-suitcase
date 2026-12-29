@@ -6,7 +6,7 @@ title: Talent Partner
 company: "[[demo-academy.company]]"
 agency:
 email: dana@demo-academy.example
-phone: +1 555 010 0199
+phone: +1 555 555 0199
 linkedin_url: https://www.linkedin.example/in/dana-example
 ---
 
