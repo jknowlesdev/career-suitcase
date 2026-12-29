@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { sectionTexts } from './body.ts';
+import { writtenSections, type WrittenSection } from './body.ts';
 import type { KindId, noteKinds } from './kinds/note-kinds-roster.ts';
 import type { NoteCandidate } from './note-candidate.ts';
 import type { NoteKind } from './note-kind.ts';
@@ -25,20 +25,21 @@ export type Note<Kind extends KindId = KindId> = Kind extends KindId
 
 /**
  * Each Note's sections, from the one parse that made it (ADR 0007), for a rule that reads another Note's text.
+ *
  * Kept beside the Note, not in it, so what callers get stays a Note.
  */
-const sectionsByNote = new WeakMap<Note, ReadonlyMap<string, string>>();
+const sectionsByNote = new WeakMap<Note, ReadonlyMap<string, WrittenSection>>();
 
 /** A candidate as a Note, once no rule of `noteKind` found an error in it. */
 export function toNote(candidate: NoteCandidate, noteKind: NoteKind): Note {
   // The rules passed, so the kind's schema reads these fields, and its id is a string.
   const fields = noteKind.schema.parse(candidate.fields) as { id: string };
   const note = { kind: noteKind.kindId, path: candidate.path, id: fields.id, fields, text: candidate.text } as Note;
-  sectionsByNote.set(note, sectionTexts(candidate.body, candidate.headings));
+  sectionsByNote.set(note, writtenSections(candidate));
   return note;
 }
 
-/** The text under each of `note`'s `##` headings, as `sectionTexts` reads them. */
-export function sectionsOf(note: Note): ReadonlyMap<string, string> {
+/** What is under each of `note`'s `##` headings, as `writtenSections` reads it. */
+export function sectionsOf(note: Note): ReadonlyMap<string, WrittenSection> {
   return sectionsByNote.get(note) ?? new Map();
 }

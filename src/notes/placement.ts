@@ -88,7 +88,7 @@ export function place(
  * A kind with a single Note has one right path, so a second Note of it, under another name in the
  * right folder, is reported too.
  *
- * `notesById` is every Note in the store.
+ * `notesById` is every Note in the store but those that share an id, since a link to one leads to no one folder.
  */
 export function misplacement(note: Note, notesById: ReadonlyMap<string, Note>, noteKinds: NoteKinds): string | undefined {
   const { folder: rule, part } = noteKinds[note.kind];
@@ -118,7 +118,9 @@ export function misplacement(note: Note, notesById: ReadonlyMap<string, Note>, n
 
 /**
  * Whether a Company Note sits in its own folder: the one `place` would have made it in, so the
- * folder's name gives its id. Builds that id and compares; never takes the id apart.
+ * folder's name gives its id.
+ *
+ * Builds that id and compares; never takes the id apart.
  */
 function inOwnFolder(company: Note, noteKind: NoteKind): boolean {
   const folder = dirname(company.path);

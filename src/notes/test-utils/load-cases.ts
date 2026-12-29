@@ -489,19 +489,24 @@ export const movedNotes: { rule: RuleId; why: string; from: string; to: string }
   }
 ];
 
-/** Each row breaks the demo Company in one way, replacing `from` with `to`, and expects one `field-invalid` error. */
-export const brokenCompanies: { why: string; from: string; to: string }[] = [
-  { why: 'a blank name', from: 'name: Demo Academy, LLC', to: 'name:' },
+/** Each row breaks the demo Company in one way, replacing `from` with `to`, and expects one `field-invalid`. A row with no severity expects an error. */
+export const brokenCompanies: { why: string; from: string; to: string; severity?: 'warning' }[] = [
+  { why: 'a blank name', from: 'name: Demo Academy, LLC', to: 'name:', severity: 'warning' },
+  { why: 'an empty string as its name', from: 'name: Demo Academy, LLC', to: 'name: \'\'' },
   { why: 'a name of only spaces', from: 'name: Demo Academy, LLC', to: 'name: \'  \'' },
+  { why: 'its name left out, not blank', from: 'name: Demo Academy, LLC\n', to: '' },
   { why: 'a website with no https://', from: 'website: https://demo-academy.example', to: 'website: demo-academy.example' },
   { why: 'a website that is not a web address', from: 'website: https://demo-academy.example', to: 'website: mailto:hello@demo-academy.example' },
   { why: 'a website left out, not blank', from: 'website: https://demo-academy.example\n', to: '' },
   { why: 'a key the kind does not declare', from: 'website: https://demo-academy.example', to: 'website: https://demo-academy.example\nstatus: open' }
 ];
 
-/** Each row breaks the demo Job posting in one way, replacing `from` with `to`. */
-export const brokenPostings: { rule: RuleId; why: string; from: string; to: string }[] = [
-  { rule: 'field-invalid', why: 'a blank title', from: 'title: Senior Software Engineer', to: 'title:' },
+/** Each row breaks the demo Job posting in one way, replacing `from` with `to`. A row with no severity expects an error. */
+export const brokenPostings: { rule: RuleId; why: string; from: string; to: string; severity?: 'warning' }[] = [
+  { rule: 'field-invalid', why: 'a blank title', from: 'title: Senior Software Engineer', to: 'title:', severity: 'warning' },
+  { rule: 'field-invalid', why: 'an empty string as its title', from: 'title: Senior Software Engineer', to: 'title: \'\'' },
+  { rule: 'field-invalid', why: 'a title of only spaces', from: 'title: Senior Software Engineer', to: 'title: \'  \'' },
+  { rule: 'field-invalid', why: 'its title left out, not blank', from: 'title: Senior Software Engineer\n', to: '' },
   { rule: 'field-invalid', why: 'a blank captured date', from: 'captured: 2026-12-10', to: 'captured:' },
   { rule: 'field-invalid', why: 'a date that does not exist', from: 'date_posted: 2026-12-08', to: 'date_posted: 2026-02-30' },
   { rule: 'field-invalid', why: 'a date in words', from: 'valid_through:', to: 'valid_through: January' },
@@ -616,6 +621,13 @@ export const brokenCitations: { why: string; answer: State }[] = [
     why: 'a passage that runs from one paragraph into the next',
     answer: addedRow('| people rely on every day. The part of that work | | FACT-0004 | |')
   },
+  {
+    why: 'a passage that runs across a *** line, which ends a paragraph with no blank line',
+    answer: [
+      ['rely on every day.\n\nThe part', 'rely on every day.\n***\nThe part'],
+      ...addedRow('| people rely on every day. *** The part of that work | | FACT-0004 | |')
+    ]
+  },
   { why: 'a row with no passage', answer: addedRow('| | | FACT-0007 | |') },
   { why: 'a row with no fact', answer: [['| FACT-0007 |', '| |']] },
   { why: 'a row that stops before its Facts cell', answer: addedRow('| I also mentor | |') },
@@ -667,6 +679,11 @@ export const acceptedCitations: { why: string; answer: State; posting?: State }[
     why: 'a posting quote from a ### heading inside a section',
     answer: quoting('How we teach'),
     posting: [[mentoring, `${mentoring}\n\n### How we teach`]]
+  },
+  {
+    why: 'a posting quote of a # line in a code fence, which is no heading',
+    answer: quoting('# build the page'),
+    posting: [[mentoring, `${mentoring}\n\n\`\`\`sh\n# build the page\nmake page\n\`\`\``]]
   },
   { why: 'a Story link with an escaped alias', answer: [['| FACT-0007 | |', '| FACT-0007 | [[mentoring.story\\|mentoring]] |']] },
   { why: 'a line with no | under the table, which is no row', answer: addedRow('\nCheck the mentoring dates before sending.') }
@@ -749,7 +766,32 @@ export const coveredSentences: { why: string; answer: string; passages: string[]
     uncovered: ['Why teaching']
   },
   { why: 'quoted lines', answer: '> I build\n> pages.\n>\n> I test them.', passages: ['I build pages.'], uncovered: ['I test them.'] },
-  { why: 'a rule between paragraphs', answer: 'I build pages.\n\n---\n\nI test them.', passages: ['pages', 'test'], uncovered: [] }
+  { why: 'a rule between paragraphs', answer: 'I build pages.\n\n---\n\nI test them.', passages: ['pages', 'test'], uncovered: [] },
+  { why: 'a *** line with no blank line round it', answer: 'I build pages\n***\nI test them', passages: [], uncovered: ['I build pages', 'I test them'] },
+  {
+    why: 'a code fence, whose lines are one block without the fence',
+    answer: 'I ran this:\n\n```sh\n# build the page\nmake page\n```',
+    passages: ['I ran this:'],
+    uncovered: ['# build the page make page']
+  },
+  {
+    why: 'a quote straight after a paragraph, and one inside a list item',
+    answer: 'They said:\n> ship\n> it\n\n- > and I\n  > did',
+    passages: [],
+    uncovered: ['They said:', 'ship it', 'and I did']
+  },
+  {
+    why: 'a number that only wraps onto a new line of a list item',
+    answer: '- I started in\n  2019. It stuck.',
+    passages: ['It stuck.'],
+    uncovered: ['I started in 2019.']
+  },
+  {
+    why: 'headings with their marks after or under them',
+    answer: '### Why teaching ###\nIt matters\n\nThanks,\nSam\n---\nSent later',
+    passages: ['It matters'],
+    uncovered: ['Why teaching', 'Thanks, Sam', 'Sent later']
+  }
 ];
 
 /**
@@ -851,9 +893,15 @@ export const brokenFitCriteria: { why: string; from: string; to: string }[] = [
   { why: 'a target as a field, not text in a section', from: 'id: fit-criteria', to: 'id: fit-criteria\npay_floor: 130000' }
 ];
 
-/** Each row breaks the demo Contact in one way, replacing `from` with `to`, and expects one error: `field-invalid` when no rule is named. */
-export const brokenContacts: { why: string; from: string; to: string; rule?: RuleId }[] = [
-  { why: 'a blank name', from: 'name: Dana Example', to: 'name:' },
+/**
+ * Each row breaks the demo Contact in one way, replacing `from` with `to`, and expects one Problem:
+ * `field-invalid` when no rule is named, and an error when no severity is.
+ */
+export const brokenContacts: { why: string; from: string; to: string; rule?: RuleId; severity?: 'warning' }[] = [
+  { why: 'a blank name', from: 'name: Dana Example', to: 'name:', severity: 'warning' },
+  { why: 'an empty string as its name', from: 'name: Dana Example', to: 'name: \'\'' },
+  { why: 'a name of only spaces', from: 'name: Dana Example', to: 'name: \'  \'' },
+  { why: 'its name left out, not blank', from: 'name: Dana Example\n', to: '' },
   { why: 'an email that is not an address', from: 'email: dana@demo-academy.example', to: 'email: dana at demo-academy' },
   { why: 'a phone with no country code', from: 'phone: +1 555 555 0199', to: 'phone: 555 555 0199' },
   { why: 'a phone with a note after the number', from: 'phone: +1 555 555 0199', to: 'phone: +1 555 555 0199 (mobile)' },
@@ -922,4 +970,11 @@ export const unknownPaths: { rule: RuleId; why: string; path: string }[] = [
   { rule: 'path-unknown', why: 'a file by way of ..', path: 'job-search/../job-search/companies/demo-academy/demo-academy.opportunity.md' },
   { rule: 'path-unknown', why: 'a file with a doubled slash', path: 'job-search//companies/demo-academy/demo-academy.opportunity.md' },
   { rule: 'path-unknown', why: 'a file from above the store\'s root', path: 'demo-store/job-search/companies/demo-academy/demo-academy.opportunity.md' }
+];
+
+/** Paths of files that `load` does not read as Notes: named in `paths`, each reports nothing, though it has no schema line. */
+export const silentPaths: { why: string; path: string }[] = [
+  { why: 'a Plain file outside the Note folder', path: 'notes/scratch.md' },
+  { why: 'an Original beside its Note', path: 'job-search/companies/demo-academy/demo-academy.posting.original.pdf' },
+  { why: 'a view', path: 'job-search/views/board.md' }
 ];

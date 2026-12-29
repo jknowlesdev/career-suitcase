@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { historyLine, historyLineParts, type HistoryLine } from '../body.ts';
-import { CalendarDate, NonBlankText } from '../field-schemas.ts';
+import { CalendarDate, fieldsFilled, NonBlankText } from '../field-schemas.ts';
 import { NoteBase, schemaOf, type Breach, type EditWrites, type NoteKind, type RuleInput, type SettleInput } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 import { PayFigure, PayPeriod, payRangeOrder } from '../pay.ts';
@@ -36,31 +36,31 @@ function ruledField<Value>(rule: RuleId, accepts: (value: unknown) => value is V
 const FIRST_STAGE: Stage = 'drafting';
 
 /** Where an opportunity can come from; widened as needed (#84). */
-const SOURCES = ['linkedin', 'indeed', 'hiring_cafe', 'company_site', 'recruiter', 'referral'] as const;
+const sources = ['linkedin', 'indeed', 'hiring_cafe', 'company_site', 'recruiter', 'referral'] as const;
 
 /** How well the opportunity suits both sides (**Fit** in GLOSSARY.md): a grade, never a call. */
-const FITS = ['strong', 'partial', 'weak'] as const;
+const fits = ['strong', 'partial', 'weak'] as const;
 
 /** Why the User closed it: one list for `skipped`, `withdrawn` and `declined`, following the sections of Fit criteria (#95). */
-const USER_CLOSE_REASONS = ['role_fit', 'pay', 'location', 'company', 'other_offer', 'other'] as const;
+const userCloseReasons = ['role_fit', 'pay', 'location', 'company', 'other_offer', 'other'] as const;
 
-const REJECTED_REASONS = ['not_selected', 'role_filled'] as const;
-const UNRESPONSIVE_REASONS = ['no_response', 'responses_stopped'] as const;
-const CLOSE_REASONS = [...REJECTED_REASONS, ...UNRESPONSIVE_REASONS, ...USER_CLOSE_REASONS] as const;
+const rejectedReasons = ['not_selected', 'role_filled'] as const;
+const unresponsiveReasons = ['no_response', 'responses_stopped'] as const;
+const closeReasons = [...rejectedReasons, ...unresponsiveReasons, ...userCloseReasons] as const;
 
-type CloseReason = (typeof CLOSE_REASONS)[number];
+type CloseReason = (typeof closeReasons)[number];
 
 /** The close reasons each stage takes; a stage not listed, open or `accepted`, takes none. */
 const closeReasonsOfStage: Partial<Record<Stage, readonly CloseReason[]>> = {
-  rejected: REJECTED_REASONS,
-  unresponsive: UNRESPONSIVE_REASONS,
-  skipped: USER_CLOSE_REASONS,
-  withdrawn: USER_CLOSE_REASONS,
-  declined: USER_CLOSE_REASONS
+  rejected: rejectedReasons,
+  unresponsive: unresponsiveReasons,
+  skipped: userCloseReasons,
+  withdrawn: userCloseReasons,
+  declined: userCloseReasons
 };
 
 function isCloseReason(value: unknown): value is CloseReason | null {
-  return value === null || CLOSE_REASONS.some((reason) => reason === value);
+  return value === null || closeReasons.some((reason) => reason === value);
 }
 
 /** A Job opportunity's front matter: the Zod schema, and as a type the fields it parses to. */
@@ -68,11 +68,11 @@ export const JobOpportunity = NoteBase.extend({
   schema: z.literal(schemaOf('job-opportunity')),
   company: NoteLink,
   role: NonBlankText.nullable(),
-  source: z.enum(SOURCES).nullable(),
+  source: z.enum(sources).nullable(),
   status: z.enum(['open', 'closed']),
   stage: ruledField('stage-known', isStage, `must be one of ${Object.keys(statusOfStage).join(', ')}`),
-  close_reason: ruledField('close-reason-known', isCloseReason, `must be blank or one of ${CLOSE_REASONS.join(', ')}`),
-  fit: z.enum(FITS).nullable(),
+  close_reason: ruledField('close-reason-known', isCloseReason, `must be blank or one of ${closeReasons.join(', ')}`),
+  fit: z.enum(fits).nullable(),
   applied: CalendarDate.nullable(),
   last_contact: CalendarDate.nullable(),
   recruiters: z.array(NoteLink),
@@ -101,16 +101,6 @@ function closeReasonKnown({ fields: { stage, close_reason } }: RuleInput<JobOppo
   return [{ rule: 'close-reason-known', message }];
 }
 
-/**
- * `role` and `source` are never meant to be blank, but a new Note has neither yet, since a create asks for no field,
- * so a blank one is a warning: the schema, whose Problems are errors, takes it.
- */
-function roleAndSourceFilled({ fields }: RuleInput<JobOpportunity>): Breach[] {
-  return (['role', 'source'] as const)
-    .filter((field) => fields[field] === null)
-    .map((field) => ({ rule: 'field-invalid', severity: 'warning', message: `${field}: is blank; fill it in.` }));
-}
-
 /** The History line of the latest move: the last one tagged with a stage. */
 function latestMove(history: readonly HistoryLine[]): HistoryLine | undefined {
   return history.findLast(({ tag }) => isStage(tag));
@@ -127,7 +117,7 @@ function stageInHistory({ fields: { stage }, history }: RuleInput<JobOpportunity
 
 function reasonRequired({ fields: { stage }, history }: RuleInput<JobOpportunity>): Breach[] {
   // The User's own closings, `skipped`, `withdrawn` and `declined`, are the stages that take the User's reasons.
-  if (!stage || !history || closeReasonsOfStage[stage] !== USER_CLOSE_REASONS) return [];
+  if (!stage || !history || closeReasonsOfStage[stage] !== userCloseReasons) return [];
   const move = latestMove(history);
   // A latest move to another stage is `stage-in-history`'s to report.
   if (move?.tag !== stage || move.prose) return [];
@@ -136,16 +126,16 @@ function reasonRequired({ fields: { stage }, history }: RuleInput<JobOpportunity
 }
 
 /** The tags of the History lines that set each date field. Applying counts as the first contact. */
-const DATE_TAGS = {
+const dateTags = {
   applied: ['applied'],
   last_contact: ['contact', 'applied']
 } as const;
 
-type DateField = keyof typeof DATE_TAGS;
+type DateField = keyof typeof dateTags;
 
 /** What History says a date field holds: the date of the latest line tagged for it, `null` when no line is. */
 function dateInHistory(field: DateField, history: readonly HistoryLine[]): { date: string | null; line?: HistoryLine | undefined } {
-  const line = history.findLast(({ tag }) => DATE_TAGS[field].some((wanted) => wanted === tag));
+  const line = history.findLast(({ tag }) => dateTags[field].some((wanted) => wanted === tag));
   return { date: line?.date?.toString() ?? null, line };
 }
 
@@ -158,7 +148,7 @@ function dateFromHistory(field: DateField, rule: RuleId) {
     if (stored === date) return [];
     const message = line
       ? `${field}: must be ${date}, the date of "${line.text}".`
-      : `${field}: must be blank: no History line is tagged ${DATE_TAGS[field].join(' or ')}.`;
+      : `${field}: must be blank: no History line is tagged ${dateTags[field].join(' or ')}.`;
     return [{ rule, message }];
   };
 }
@@ -203,7 +193,7 @@ function settle({ fields, history, edit: { set = {}, log }, today }: SettleInput
 
 /** The kind's own rules, in the order their Problems are reported. */
 const ownRules = [
-  roleAndSourceFilled,
+  fieldsFilled(['role', 'source']),
   statusMatchesStage,
   closeReasonKnown,
   stageInHistory,

@@ -1,5 +1,5 @@
 import { access, mkdir, rm, rmdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { historyLine, withHistoryLine } from './body.ts';
 import type { Change, CreateChange, EditChange } from './change.ts';
 import { isKindId, kindIds, noteKinds } from './kinds/note-kinds-roster.ts';
@@ -19,11 +19,14 @@ export type SaveResult = (
   | { ok: false; problems: Problem[] }
 );
 
+/** What one kebab-case slug is, for the two patterns below to build on. */
+const SLUG_SOURCE = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
 /** A valid name or word: one kebab-case slug. With no dot or slash, it stays one part of a Note id and can never leave the store. */
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG = new RegExp(`^${SLUG_SOURCE}$`);
 
 /** A valid Job opportunity prefix: the Company's slug, then the opportunity's word after a dot when it has one. No slash, so it can never leave the store. */
-const PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+const PREFIX = new RegExp(`^${SLUG_SOURCE}(?:\\.${SLUG_SOURCE})?$`);
 
 /**
  * Make `changes` in the store: the only write path.
@@ -35,9 +38,9 @@ const PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
  * part takes its folder from that link, so its opportunity comes first: in the store, or
  * earlier in the batch.
  *
- * A create never overwrites a file. An edit changes only the bytes it names, plus what the
- * Note's kind settles from them (ADR 0007), and does not notice a change another program
- * makes to that Note before the write.
+ * A create never overwrites a file, nor takes an id that a file in another folder has. An edit
+ * changes only the bytes it names, plus what the Note's kind settles from them (ADR 0007), and
+ * does not notice a change another program makes to that Note before the write.
  *
  * If a write fails partway, as when another program creates a file between the check
  * and the write, everything this call wrote is undone before it reports the Problem.
@@ -48,15 +51,12 @@ export async function save(storeDir: string, changes: Change[], options: { today
   /** Each Note to write, with its text from before this call; a create has none. */
   const planned: { note: Note; original?: string }[] = [];
   const problems: Problem[] = [];
-  /** The store's Notes, and the path of each of its files, Note or not; read only when a change needs them. */
-  let storeNotes: Note[] = [];
-  let storePaths: string[] = [];
-  if (changes.some(needsStore)) {
-    const store = await load(storeDir);
-    storeNotes = store.notes;
-    // A file that isn't a Note has a Problem, so the two together list every file.
-    storePaths = [...store.notes, ...store.problems].map(({ path }) => path);
-  }
+
+  // Every change reads the store: an edit names a Note in it, and a create's id must be new to it.
+  const store = await load(storeDir);
+  const storeNotes = store.notes;
+  /** The path of each of the store's files, Note or not: one that isn't a Note has a Problem, so the two together list them all. */
+  const storePaths = [...store.notes, ...store.problems].map(({ path }) => path);
 
   for (const change of changes) {
     if ('edit' in change) {
@@ -104,14 +104,17 @@ export async function save(storeDir: string, changes: Change[], options: { today
     for (const { note, original } of planned) {
       writing = note;
       const path = join(storeDir, note.path);
+
       if (original !== undefined) {
         undo.push(() => writeFile(path, original));
         await writeFile(path, note.text);
         continue;
       }
+
       const folder = dirname(path);
       const firstFolderMade = await mkdir(folder, { recursive: true });
       if (firstFolderMade) undo.push(() => removeFolders(folder, firstFolderMade));
+
       await writeFile(path, note.text, { flag: 'wx' });
       undo.push(() => rm(path));
     }
@@ -130,14 +133,6 @@ export async function save(storeDir: string, changes: Change[], options: { today
     return { ok: false, problems: [duplicate(writing)] };
   }
   return { ok: true, notes };
-}
-
-/** Whether checking `change` takes the store's Notes: an edit names one, and so does a new Note of a kind with links. */
-function needsStore(change: Change): boolean {
-  if ('edit' in change) return true;
-  if (!isKindId(change.create)) return false;
-  const noteKind: NoteKind = noteKinds[change.create];
-  return noteKind.links !== undefined;
 }
 
 /** Remove `folder` and each folder above it, up to and including `top`. Each must be empty. */
@@ -192,10 +187,17 @@ async function planCreate(storeDir: string, change: CreateChange, today: string,
   }
 
   const named = noteKind.namedByPrefix
-    ? { pattern: PREFIX, message: `"${name}" is not a valid name: use a Job opportunity's prefix, such as demo-academy or demo-academy.data-engineer.` }
-    : { pattern: SLUG, message: `"${name}" is not a valid name: use one kebab-case slug with no dots, like demo-academy.` };
+    ? {
+        pattern: PREFIX,
+        message: `"${name}" is not a valid name: use a Job opportunity's prefix, such as demo-academy or demo-academy.data-engineer.`
+      }
+    : {
+        pattern: SLUG,
+        message: `"${name}" is not a valid name: use one kebab-case slug with no dots, like demo-academy.`
+      };
   // A single Note's id takes no name, so there is none to check.
   if (!single && !named.pattern.test(name)) return { problems: [problem('', 'name-invalid', named.message)] };
+
   // Judged first, so any word the kind doesn't take, and a missing one, gets the message that says which it does.
   const refusedEnding = noteKind.endingWord?.safeParse(word).error?.issues[0];
   if (refusedEnding) {
@@ -234,6 +236,10 @@ async function planCreate(storeDir: string, change: CreateChange, today: string,
 
   const checked = checkedNote(path, text);
   if (!checked.note) return checked;
+
+  // A Note id is its file's name, so a file in any folder holds its id, one that fails its check too.
+  const holder = soFar.paths.find((other) => other !== path && basename(other, '.md') === id);
+  if (holder !== undefined) return { problems: [duplicate(checked.note, holder)] };
   if (await exists(join(storeDir, path))) return { problems: [duplicate(checked.note)] };
   return checked;
 }
@@ -245,10 +251,11 @@ function checkedNote(path: string, text: string): CheckedFile {
   return { note, problems: [] };
 }
 
-function duplicate({ kind, path, id }: Note): Problem {
+/** The refusal of a create whose id the file at `holder` already has: the new Note's own path, unless given. */
+function duplicate({ kind, path, id }: Note, holder: string = path): Problem {
   const noteKind: NoteKind = noteKinds[kind];
   const wayOut = noteKind.takesWord ? ' To create another, add a word after the name that no other one has.' : '';
-  return problem(path, 'id-duplicate', `A Note with id ${id} already exists.${wayOut}`);
+  return problem(holder, 'id-duplicate', `A Note with id ${id} already exists.${wayOut}`);
 }
 
 function unknownId(id: string): Problem {

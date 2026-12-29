@@ -9,8 +9,9 @@ export const PayFigure = z.number().nullable();
 export const PayPeriod = z.enum(['year', 'hour']).nullable();
 
 /**
- * The `pay-range-order` rule for a kind whose schema has these pay fields. Each of `ranges` names a
- * minimum field and a maximum field, and all of them share `pay_period`.
+ * The `pay-range-order` rule for a kind whose schema has these pay fields.
+ *
+ * Each of `ranges` names a minimum field and a maximum field, and all of them share `pay_period`.
  */
 export function payRangeOrder(ranges: readonly (readonly [min: string, max: string])[]) {
   return ({ fields }: RuleInput): Breach[] => {

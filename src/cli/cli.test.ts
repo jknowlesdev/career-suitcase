@@ -21,9 +21,11 @@ async function run(script: 'new-note' | 'check-note', ...args: string[]) {
   }
 }
 
-/** The two lines `check:note` prints for an opportunity `new:note` has just made, its `role` and `source` still blank. */
-const blankRoleAndSource = (path: string) =>
-  new RegExp(`^${path}  field-invalid  warning  role: .*\\n${path}  field-invalid  warning  source: .*\\n$`);
+/** All that `check:note` prints for Notes `new:note` has just made: a warning for each `field` still blank in the file at `path`. */
+const blankFields = (...blanks: { path: string; field: string }[]) => {
+  const lines = blanks.map(({ path, field }) => `${path}  field-invalid  warning  ${field}: .*\\n`);
+  return new RegExp(`^${lines.join('')}$`);
+};
 
 let storeDir: string;
 
@@ -170,7 +172,11 @@ describe('new:note', () => {
     expect(opportunity.stdout).toContain(`${folder}/demo-academy-2.opportunity.md`);
     const checked = await run('check-note', '--store', storeDir);
     expect(checked.code).toBe(0);
-    expect(checked.stdout).toMatch(blankRoleAndSource(`${folder}/demo-academy-2.opportunity.md`));
+    expect(checked.stdout).toMatch(blankFields(
+      { path: `${folder}/demo-academy-2.company.md`, field: 'name' },
+      { path: `${folder}/demo-academy-2.opportunity.md`, field: 'role' },
+      { path: `${folder}/demo-academy-2.opportunity.md`, field: 'source' }
+    ));
   });
 
   test('takes a word for a later opportunity, naming and linking it in its Company\'s folder', async () => {
@@ -182,7 +188,7 @@ describe('new:note', () => {
     expect(await readFile(join(storeDir, path), 'utf8')).toContain('company: "[[demo-academy.company]]"');
     const checked = await run('check-note', '--store', storeDir);
     expect(checked.code).toBe(0);
-    expect(checked.stdout).toMatch(blankRoleAndSource(path));
+    expect(checked.stdout).toMatch(blankFields({ path, field: 'role' }, { path, field: 'source' }));
   });
 
   test('creates a tailored Career answer named for the question given after the opportunity\'s prefix, and the store still passes', async () => {
@@ -200,7 +206,9 @@ describe('new:note', () => {
     const result = await run('new-note', 'job-posting', 'demo-academy', '--store', storeDir);
 
     expect(result).toMatchObject({ code: 0, stderr: '', stdout: `${path}\n` });
-    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+    const checked = await run('check-note', '--store', storeDir);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).toMatch(blankFields({ path, field: 'title' }));
   });
 
   test('creates an Interview round from its opportunity\'s prefix and a category, numbered after the demo\'s, and the store still passes', async () => {
@@ -218,7 +226,12 @@ describe('new:note', () => {
 
     expect(first).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.contact.md\n' });
     expect(second).toMatchObject({ code: 0, stderr: '', stdout: 'job-search/contacts/sam-example.acme.contact.md\n' });
-    expect(await run('check-note', '--store', storeDir)).toMatchObject({ code: 0, stdout: '' });
+    const checked = await run('check-note', '--store', storeDir);
+    expect(checked.code).toBe(0);
+    expect(checked.stdout).toMatch(blankFields(
+      { path: 'job-search/contacts/sam-example.acme.contact.md', field: 'name' },
+      { path: 'job-search/contacts/sam-example.contact.md', field: 'name' }
+    ));
   });
 
   test('creates the Fit criteria from no name, refuses a second, and the store still passes', async () => {
@@ -243,6 +256,16 @@ describe('new:note', () => {
     expect(result.code).toBe(1);
     expect(result.stderr).toMatch(/^name-invalid {2}/);
     await expect(access(path)).rejects.toThrow();
+  });
+
+  test('with no kind, says in one line that it needs one and lists them, and exits 1', async () => {
+    const result = await run('new-note', '--store', storeDir);
+
+    expect(result).toMatchObject({ code: 1, stdout: '' });
+    const [line, ...others] = result.stderr.trimEnd().split('\n');
+    expect(others).toEqual([]);
+    expect(line).toMatch(/needs a Note kind/);
+    expect(line).toContain('job-opportunity, job-posting, interview-round, career-answer, company, contact, fit-criteria');
   });
 
   test('refuses an argument after the word, so two words never pass as one, and writes nothing', async () => {
@@ -283,10 +306,10 @@ describe('new:note', () => {
     // What <name> is differs for a Contact, so the help says both.
     expect(result.stdout).toContain('  contact\n');
     expect(result.stdout).toContain('<first>-<last>');
-    // What a round's name ends in, and the words it takes.
+    // What a round's name ends in, and how to see the words it takes, which are the kind's to list.
     expect(result.stdout).toContain('  interview-round\n');
     expect(result.stdout).toContain('new:note interview-round <name> <category>');
-    expect(result.stdout).toContain('screening, interview, assessment');
+    expect(result.stdout).toContain('leave it out to see the list');
     // The one kind with no <name>.
     expect(result.stdout).toContain('new:note fit-criteria [--store <dir>]');
     expect(result.stdout).toContain('  fit-criteria');
@@ -312,6 +335,44 @@ describe('new:note', () => {
 });
 
 describe('both CLIs', () => {
+  /** Each command as it would run in a store that exists. */
+  const commands = [
+    { script: 'new-note', args: ['company', 'b-co'] },
+    { script: 'check-note', args: [] }
+  ] as const;
+
+  test.each(commands)('$script refuses a --store that does not exist in one line, exits 1, and does not create it', async ({ script, args }) => {
+    const missing = join(storeDir, 'no-such-store');
+
+    const result = await run(script, ...args, '--store', missing);
+
+    expect(result).toMatchObject({ code: 1, stdout: '' });
+    expect(result.stderr.trim().split('\n')).toEqual([expect.stringContaining(missing)]);
+    await expect(access(missing)).rejects.toThrow();
+  });
+
+  test.each(commands)('$script refuses a --store that is a file in one line, and exits 1', async ({ script, args }) => {
+    const file = join(storeDir, opportunityPath);
+
+    const result = await run(script, ...args, '--store', file);
+
+    expect(result).toMatchObject({ code: 1, stdout: '' });
+    expect(result.stderr.trim().split('\n')).toEqual([expect.stringContaining(file)]);
+  });
+
+  test.each(commands)('$script takes a --store that is a symlink to a folder', async ({ script, args }) => {
+    const link = join(storeDir, 'link-to-store');
+    await symlink(storeDir, link);
+
+    expect(await run(script, ...args, '--store', link)).toMatchObject({ code: 0, stderr: '' });
+  });
+
+  test.each(commands)('$script prints --help whatever --store names', async ({ script }) => {
+    const result = await run(script, '--help', '--store', join(storeDir, 'no-such-store'));
+
+    expect(result).toMatchObject({ code: 0, stderr: '', stdout: expect.stringContaining('Usage:') });
+  });
+
   test.each(['new-note', 'check-note'] as const)(
     '%s: an unknown flag prints one line pointing to --help, and exits 1',
     async (script) => {

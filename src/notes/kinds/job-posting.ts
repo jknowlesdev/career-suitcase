@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CalendarDate, NonBlankText, WebUrl } from '../field-schemas.ts';
+import { CalendarDate, fieldsFilled, NonBlankText, WebUrl } from '../field-schemas.ts';
 import { NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 import { PayFigure, PayPeriod, payRangeOrder } from '../pay.ts';
@@ -9,7 +9,8 @@ import { jobOpportunity } from './job-opportunity.ts';
 /**
  * A Job posting's front matter: the Zod schema, and as a type the fields it parses to (#84).
  *
- * It records what the posting said, so a blank field means the posting doesn't say. It has no lifecycle, so no `status`.
+ * It records what the posting said, so a blank field means the posting doesn't say, but for `title`: every posting has one,
+ * so a blank one is still to be filled in. It has no lifecycle, so no `status`.
  */
 export const JobPosting = NoteBase.extend({
   schema: z.literal(schemaOf('job-posting')),
@@ -17,7 +18,7 @@ export const JobPosting = NoteBase.extend({
   captured: CalendarDate,
   listing_url: WebUrl.nullable(),
   apply_url: WebUrl.nullable(),
-  title: NonBlankText,
+  title: NonBlankText.nullable(),
   date_posted: CalendarDate.nullable(),
   valid_through: CalendarDate.nullable(),
   posting_id: z.string().nullable(),
@@ -29,6 +30,12 @@ export const JobPosting = NoteBase.extend({
   pay_period: PayPeriod
 }).strict();
 export type JobPosting = z.infer<typeof JobPosting>;
+
+/** The kind's own rules, in the order their Problems are reported. */
+const ownRules = [
+  fieldsFilled(['title']),
+  payRangeOrder([['pay_posted_min', 'pay_posted_max']])
+];
 
 export const jobPosting = {
   kindId: 'job-posting',
@@ -43,8 +50,7 @@ export const jobPosting = {
       captured: today,
       listing_url: null,
       apply_url: null,
-      // A title is never blank, so the name stands in until the User writes the title as posted.
-      title: name,
+      title: null,
       date_posted: null,
       valid_through: null,
       posting_id: null,
@@ -56,7 +62,7 @@ export const jobPosting = {
       pay_period: null
     };
   },
-  rules: payRangeOrder([['pay_posted_min', 'pay_posted_max']]),
+  rules: (note) => ownRules.flatMap((rule) => rule(note)),
   links: { opportunity: 'job-opportunity' },
   sections: [
     { name: 'About the company', required: false },

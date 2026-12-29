@@ -6,25 +6,25 @@ import type { Note } from '../note.ts';
 import { noteId } from '../placement.ts';
 import { jobOpportunity } from './job-opportunity.ts';
 
-const CATEGORIES = ['screening', 'interview', 'assessment'] as const;
+const categories = ['screening', 'interview', 'assessment'] as const;
 
 /**
  * What sort of round it is; a new round's name ends in it.
  *
  * It gains a value only for a new sort of round, never for a Company's own label for one (#91).
  */
-export const RoundCategory = z.enum(CATEGORIES, `must be one of ${CATEGORIES.join(', ')}`);
+export const RoundCategory = z.enum(categories, `must be one of ${categories.join(', ')}`);
 export type RoundCategory = z.infer<typeof RoundCategory>;
 
 /** Where a round stands. `done` is held, its result pending; `cancelled` is called off by either side. */
-const STATUSES = ['unscheduled', 'scheduled', 'done', 'passed', 'rejected', 'cancelled'] as const;
+const statuses = ['unscheduled', 'scheduled', 'done', 'passed', 'rejected', 'cancelled'] as const;
 
 /** An Interview round's front matter: the Zod schema, and as a type the fields it parses to (#91). */
 export const InterviewRound = NoteBase.extend({
   schema: z.literal(schemaOf('interview-round')),
   opportunity: NoteLink,
   category: RoundCategory,
-  status: z.enum(STATUSES),
+  status: z.enum(statuses),
   // The day it is held; for an assessment, the day it is due.
   date: CalendarDate.nullable(),
   interviewers: z.array(NoteLink)
@@ -32,12 +32,12 @@ export const InterviewRound = NoteBase.extend({
 export type InterviewRound = z.infer<typeof InterviewRound>;
 
 /** The statuses that need a day. A `cancelled` round may have one or not, since it can be called off before it is scheduled. */
-const DATED_STATUSES: readonly InterviewRound['status'][] = ['scheduled', 'done', 'passed', 'rejected'];
+const datedStatuses: readonly InterviewRound['status'][] = ['scheduled', 'done', 'passed', 'rejected'];
 
 function roundDateStatus({ fields: { status, date } }: RuleInput<InterviewRound>): Breach[] {
   // A field the schema refused is absent here, and has its own Problem.
   if (!status || date === undefined) return [];
-  if (date === null && DATED_STATUSES.includes(status)) {
+  if (date === null && datedStatuses.includes(status)) {
     return [{ rule: 'round-date-status', message: `date: must not be blank once the round is ${status}.` }];
   }
   if (date !== null && status === 'unscheduled') {
@@ -47,11 +47,11 @@ function roundDateStatus({ fields: { status, date } }: RuleInput<InterviewRound>
 }
 
 /** The statuses that say the hiring process moved on: a round is coming up, or was held and has not turned the User down. */
-const BEYOND_APPLIED_STATUSES: readonly InterviewRound['status'][] = ['scheduled', 'done', 'passed'];
+const beyondAppliedStatuses: readonly InterviewRound['status'][] = ['scheduled', 'done', 'passed'];
 
 /** Warns on the round, so a check of the file just changed shows it. A round's status never moves the root (#98). */
 function stageBehindRounds({ opportunity, status }: InterviewRound, notesById: ReadonlyMap<string, Note>): Breach[] {
-  if (!BEYOND_APPLIED_STATUSES.includes(status)) return [];
+  if (!beyondAppliedStatuses.includes(status)) return [];
   // A link to no Note, or to one of another kind, has its own Problem.
   const root = notesById.get(opportunity);
   if (root?.kind !== 'job-opportunity' || root.fields.stage !== 'applied') return [];

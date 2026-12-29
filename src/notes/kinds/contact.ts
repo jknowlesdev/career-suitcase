@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NonBlankText, WebUrl } from '../field-schemas.ts';
+import { fieldsFilled, NonBlankText, WebUrl } from '../field-schemas.ts';
 import { NoteBase, schemaOf, type NoteKind } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 
@@ -16,7 +16,7 @@ const PHONE_MESSAGE = 'must be in international form, such as +1 555 555 0199';
  */
 export const Contact = NoteBase.extend({
   schema: z.literal(schemaOf('contact')),
-  name: NonBlankText,
+  name: NonBlankText.nullable(),
   title: z.string().nullable(),
   company: NoteLink.nullable(),
   agency: z.string().nullable(),
@@ -31,12 +31,20 @@ export const contact = {
   schema: Contact,
   part: 'contact',
   folder: { flat: 'contacts' },
-  // Tells a second person of the same name apart: `dana-example.acme.contact`.
+  // Tells a second person of the same name apart: `dana-example.clinic.contact`.
   takesWord: true,
-  initial({ name }) {
-    // The slug stands in for the display name until the User writes it.
-    return { name, title: null, company: null, agency: null, email: null, phone: null, linkedin_url: null };
+  initial() {
+    return {
+      name: null,
+      title: null,
+      company: null,
+      agency: null,
+      email: null,
+      phone: null,
+      linkedin_url: null
+    };
   },
+  rules: fieldsFilled(['name']),
   links: { company: 'company' },
   sections: [
     { name: 'Remarks', required: false },

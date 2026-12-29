@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import { pipeRows } from '../body.ts';
+import { pipeRows, type WrittenSection } from '../body.ts';
 import { NoteBase, schemaOf, type Breach, type NoteKind, type RuleInput } from '../note-kind.ts';
 import { NoteLink } from '../note-link.ts';
 import { sectionsOf, type Note } from '../note.ts';
 import { noteId } from '../placement.ts';
 import type { Problem } from '../problem.ts';
-import { blocksOf, isQuoted, uncoveredSentences } from '../prose.ts';
+import { isQuoted, uncoveredSentences } from '../prose.ts';
 import { jobOpportunity } from './job-opportunity.ts';
 
 /** `ready` means the User approved the text. Sending adds a History line, so there is no `sent` date (#92). */
-const STATUSES = ['draft', 'ready', 'sent'] as const;
+const statuses = ['draft', 'ready', 'sent'] as const;
 
 /** The form's own limit on an answer; blank when it has none. */
 const Limit = z.int('must be a whole number above 0').positive('must be a whole number above 0').nullable();
@@ -19,7 +19,7 @@ export const CareerAnswer = NoteBase.extend({
   schema: z.literal(schemaOf('career-answer')),
   opportunity: NoteLink,
   question: NoteLink,
-  status: z.enum(STATUSES),
+  status: z.enum(statuses),
   limit_words: Limit,
   limit_chars: Limit
 }).strict();
@@ -41,8 +41,8 @@ function lengthOf(section: string): { words: number; characters: number } {
 
 function answerWithinLimit({ fields: { status, limit_words, limit_chars }, sections }: RuleInput<CareerAnswer>): Breach[] {
   const answer = sections.get('Answer');
-  if (answer === undefined) return [];
-  const { words, characters } = lengthOf(answer);
+  if (!answer) return [];
+  const { words, characters } = lengthOf(answer.text);
 
   // A draft may run over while it is written.
   const severity = severityAt(status);
@@ -66,7 +66,7 @@ function citationBroken(row: number, fault: string, status: CareerAnswer['status
 }
 
 /** The `Citations` table's columns, as a new table writes them; a header may give them in any order (#94). */
-const COLUMNS = ['Passage', 'Posting', 'Facts', 'Story'] as const;
+const columns = ['Passage', 'Posting', 'Facts', 'Story'] as const;
 
 /** A cell of the line between a table's header and its rows, such as `---` or `:--:`. */
 const DIVIDER_CELL = /^:?-+:?$/;
@@ -82,19 +82,25 @@ interface Citation {
 }
 
 /** The `Citations` table's rows, or why they can't be read. A section with no table holds none. */
-function readCitations(sections: ReadonlyMap<string, string>): { citations: Citation[] } | { fault: string } {
-  const [header, divider, ...rows] = pipeRows(sections.get('Citations') ?? '');
+function readCitations(sections: ReadonlyMap<string, WrittenSection>): { citations: Citation[] } | { fault: string } {
+  const [header, divider, ...rows] = pipeRows(sections.get('Citations')?.text ?? '');
   if (!header) return { citations: [] };
-  if (header.length !== COLUMNS.length || !COLUMNS.every((column) => header.includes(column))) {
-    return { fault: `## Citations needs a table with the columns ${COLUMNS.join(', ')}; its header is ${header.join(', ')}.` };
+  if (header.length !== columns.length || !columns.every((column) => header.includes(column))) {
+    return { fault: `## Citations needs a table with the columns ${columns.join(', ')}; its header is ${header.join(', ')}.` };
   }
   if (divider?.length !== header.length || !divider.every((cell) => DIVIDER_CELL.test(cell))) {
     return { fault: '## Citations needs a line such as | --- | --- | --- | --- | under its table\'s header.' };
   }
 
   const citations = rows.map((cells, index) => {
-    const under = (column: (typeof COLUMNS)[number]) => cells[header.indexOf(column)] ?? '';
-    return { row: index + 1, passage: under('Passage'), posting: under('Posting'), facts: under('Facts'), overflows: cells.length > header.length };
+    const under = (column: (typeof columns)[number]) => cells[header.indexOf(column)] ?? '';
+    return {
+      row: index + 1,
+      passage: under('Passage'),
+      posting: under('Posting'),
+      facts: under('Facts'),
+      overflows: cells.length > header.length
+    };
   });
   // An empty row, as a table being written may have, cites nothing.
   return { citations: citations.filter((_, index) => rows[index]?.some((cell) => cell !== '')) };
@@ -106,14 +112,14 @@ function postingBlocks(opportunity: string, notesById: ReadonlyMap<string, Note>
     .filter((note) => note.kind === 'job-posting' && note.fields.opportunity === opportunity)
     .flatMap((posting) => [...sectionsOf(posting)])
     .filter(([name]) => name !== 'History')
-    .flatMap(([, text]) => blocksOf(text));
+    .flatMap(([, { blocks }]) => blocks);
 }
 
 /** Reads each row's posting quote against the opportunity's Job postings, which only the whole store holds. */
 function postingQuotesBroken(
   { status, opportunity }: CareerAnswer,
   notesById: ReadonlyMap<string, Note>,
-  sections: ReadonlyMap<string, string>
+  sections: ReadonlyMap<string, WrittenSection>
 ): Breach[] {
   // A link to no Note, or to one of another kind, has its own Problem.
   if (notesById.get(opportunity)?.kind !== 'job-opportunity') return [];
@@ -134,9 +140,8 @@ function postingQuotesBroken(
 function answerCitations({ fields: { status }, sections, headings }: RuleInput<CareerAnswer>): Breach[] {
   // Written twice, neither is the table, and the doubled section has its own Problem.
   if (headings.includes('Citations') && !sections.has('Citations')) return [];
-  const answer = sections.get('Answer');
   // A missing Answer has its own Problem; no passage is judged against it.
-  const blocks = answer === undefined ? undefined : blocksOf(answer);
+  const blocks = sections.get('Answer')?.blocks;
   const read = readCitations(sections);
   // A table that can't be read is one Problem, not one more for every sentence.
   if ('fault' in read) return [{ rule: 'citation-broken', message: read.fault, severity: severityAt(status) }];
@@ -155,10 +160,12 @@ function answerCitations({ fields: { status }, sections, headings }: RuleInput<C
   });
 
   // Only a warning: a greeting is a sentence too, and the User judges which sentences claim something.
-  const uncovered = uncoveredSentences(blocks ?? [], read.citations.map(({ passage }) => passage)).map((sentence): Breach => {
+  const passages = read.citations.map(({ passage }) => passage);
+  const uncovered = uncoveredSentences(blocks ?? [], passages).map((sentence): Breach => {
     const message = `No ## Citations row covers this ## Answer sentence: "${sentence}".`;
     return { rule: 'sentence-uncovered', message, severity: 'warning' };
   });
+
   return [...broken, ...uncovered];
 }
 

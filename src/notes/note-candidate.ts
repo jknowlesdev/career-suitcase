@@ -1,9 +1,9 @@
 // A file's text ⇄ its fields and body, with one parse per file (ADR 0007).
-import { fromMarkdown } from 'mdast-util-from-markdown';
+import { fromMarkdown, type Token } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { frontmatter } from 'micromark-extension-frontmatter';
 import { Document, isMap, isNode, isScalar, parse, parseDocument, stringify, type Scalar } from 'yaml';
-import { bodyHeadings, historyLines, lineBreakOf, type Heading, type HistoryLine } from './body.ts';
+import { bodyBlocks, bodyHeadings, historyLines, lineBreakOf, type Block, type Heading, type HistoryLine, type Span } from './body.ts';
 import type { FieldValue } from './change.ts';
 import { problem, type Problem } from './problem.ts';
 
@@ -19,6 +19,8 @@ export interface NoteCandidate {
   body: string;
   /** The body's top-level `##` headings, in order, from the same parse as the fields. */
   headings: Heading[];
+  /** The body's blocks, in order, those above its first heading too, from the same parse as the fields. */
+  blocks: Block[];
   /** The lines of `## History`, each with its date and tag, from the same parse as the headings. */
   history: HistoryLine[];
   /** Where the YAML between the `---` lines starts and ends in `text`, byte order mark included; undefined when there is no block. */
@@ -37,15 +39,23 @@ const BYTE_ORDER_MARK = '\uFEFF';
 /**
  * Read `fileText` as a candidate: the `---` block at its top as YAML
  * `key: value` lines, after any byte order mark, and the rest as its body.
- * Text with no block has empty fields and is all body. Front matter that
- * can't be read comes back as a Problem in `problems`, with no `candidate`.
+ *
+ * Text with no block has empty fields and is all body.
+ *
+ * Front matter that can't be read comes back as a Problem in `problems`, with no `candidate`.
  */
 export function readCandidate(path: string, fileText: string): { candidate?: NoteCandidate; problems: Problem[] } {
   // micromark skips a byte order mark, so its offsets would fall one short in a text that keeps it.
   const text = fileText.startsWith(BYTE_ORDER_MARK) ? fileText.slice(BYTE_ORDER_MARK.length) : fileText;
+
+  // The parser reports the mark of each quoted line as it passes it, though the tree has no node for one.
+  const quoteMarks: Span[] = [];
+  const noteQuoteMark = ({ start, end }: Token) => {
+    quoteMarks.push({ start: start.offset, end: end.offset });
+  };
   const tree = fromMarkdown(text, {
     extensions: [frontmatter()],
-    mdastExtensions: [frontmatterFromMarkdown()]
+    mdastExtensions: [frontmatterFromMarkdown(), { enter: { blockQuotePrefix: noteQuoteMark } }]
   });
   const node = tree.children[0]?.type === 'yaml' ? tree.children[0] : undefined;
 
@@ -56,7 +66,9 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     // With no closing fence the parser finds no block, and reads the opening `---` as a thematic break.
     if (OPEN_FENCE.test(text)) return invalid('The front matter has no closing line of exactly `---`.');
     const headings = bodyHeadings(tree.children, text, 0);
-    return valid({ path, text: fileText, fields: {}, body: text, headings, history: historyLines(text, headings) });
+    const blocks = bodyBlocks(tree.children, text, 0, quoteMarks);
+    const history = historyLines(text, headings);
+    return valid({ path, text: fileText, fields: {}, body: text, headings, blocks, history });
   }
 
   // The body starts after the block's closing fence and the line break that ends it.
@@ -65,6 +77,7 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
   const bodyStart = blockEnd + lineBreakLength;
   const body = text.slice(bodyStart);
   const headings = bodyHeadings(tree.children, text, bodyStart);
+  const blocks = bodyBlocks(tree.children, text, bodyStart, quoteMarks);
   const history = historyLines(body, headings);
 
   // The YAML starts after any byte order mark, then the block's opening fence.
@@ -83,17 +96,21 @@ export function readCandidate(path: string, fileText: string): { candidate?: Not
     return invalid(`The front matter is not valid YAML: ${firstLine.replace(/:$/, '')}.`);
   }
 
-  if (fields === null) return valid({ path, text: fileText, fields: {}, body, headings, history, frontMatter });
+  const rest = { path, text: fileText, body, headings, blocks, history, frontMatter };
+  if (fields === null) return valid({ ...rest, fields: {} });
   if (typeof fields !== 'object' || Array.isArray(fields)) {
     return invalid('The front matter must be key: value lines, not a list or a single value.');
   }
-  return valid({ path, text: fileText, fields: fields as Record<string, unknown>, body, headings, history, frontMatter });
+  return valid({ ...rest, fields: fields as Record<string, unknown> });
 }
 
 /**
- * The candidate's text with each field in `set` given its new value. Only the span from
- * the field's key to the end of its value changes, so comments, spacing and every other
- * line stay as they were. Never stringifies the whole block or the Markdown (ADR 0007).
+ * The candidate's text with each field in `set` given its new value.
+ *
+ * Only the span from the field's key to the end of its value changes, so comments, spacing
+ * and every other line stay as they were.
+ *
+ * Never stringifies the whole block or the Markdown (ADR 0007).
  */
 export function setFields(candidate: NoteCandidate, set: Record<string, FieldValue | Scalar>): string {
   const { text, frontMatter } = candidate;
@@ -105,15 +122,23 @@ export function setFields(candidate: NoteCandidate, set: Record<string, FieldVal
   const splices = Object.entries(set).map(([key, value]) => {
     const written = new Document(value).toString(YAML_OPTIONS).replace(/\n$/, '');
     const colonAndValue = written === '' ? ':' : `: ${written}`;
+
     const pair = pairs.find((item) => isScalar(item.key) && item.key.value === key);
     const keyEnd = isScalar(pair?.key) ? pair.key.range?.[1] : undefined;
+
     // A field the block lacks becomes its last line.
-    if (keyEnd === undefined) return { start: frontMatter.end, end: frontMatter.end, insert: `${lineBreakOf(text)}${key}${colonAndValue}` };
+    if (keyEnd === undefined) {
+      const newLine = `${lineBreakOf(text)}${key}${colonAndValue}`;
+      return { start: frontMatter.end, end: frontMatter.end, insert: newLine };
+    }
+
     // The key's range ends before its colon: rewrite from there to the value's end. A block
     // value's range takes in its last line break, which belongs to the next line, so stop before it.
     const rangeEnd = isNode(pair?.value) ? (pair.value.range?.[1] ?? keyEnd) : keyEnd;
-    const valueEnd = keyEnd + text.slice(frontMatter.start + keyEnd, frontMatter.start + rangeEnd).replace(/[\r\n]+$/, '').length;
-    return { start: frontMatter.start + keyEnd, end: frontMatter.start + valueEnd, insert: colonAndValue };
+    const start = frontMatter.start + keyEnd;
+    const oldColonAndValue = text.slice(start, frontMatter.start + rangeEnd).replace(/[\r\n]+$/, '');
+
+    return { start, end: start + oldColonAndValue.length, insert: colonAndValue };
   });
 
   // Splice from the end, so earlier offsets stay true. New fields share one offset: the later

@@ -1,5 +1,16 @@
-// Reads and writes a Note's body text: its `##` sections and its History lines.
+// Reads and writes a Note's body text: its `##` sections, the blocks in them and its History lines.
 import type { fromMarkdown } from 'mdast-util-from-markdown';
+
+/** The parsed top level of a file's text. Read-only: never stringify it (ADR 0007). */
+type MarkdownNodes = ReturnType<typeof fromMarkdown>['children'];
+
+type HeadingNode = Extract<MarkdownNodes[number], { type: 'heading' }>;
+
+/** A stretch of text, by its start and end offsets. */
+export interface Span {
+  start: number;
+  end: number;
+}
 
 /** A top-level `##` heading in a Note's body: its name as written, and its start and end offsets in the body. */
 export interface Heading {
@@ -10,33 +21,95 @@ export interface Heading {
 
 /**
  * Each top-level `##` heading among `nodes`, the parsed top level of `text`,
- * with offsets into the body, which starts at `bodyStart` in `text`. Only a
- * `#`-style heading counts: a line underlined with `---` (a pasted email's
+ * with offsets into the body, which starts at `bodyStart` in `text`.
+ *
+ * Only a `#`-style heading counts: a line underlined with `---` (a pasted email's
  * signature) stays body text. A `##` inside a code fence, list or quote is not
- * a heading here, so a pasted email's `##` is not a section. Read-only: never
- * stringify the tree (ADR 0007).
+ * a heading here, so a pasted email's `##` is not a section.
  */
-export function bodyHeadings(nodes: ReturnType<typeof fromMarkdown>['children'], text: string, bodyStart: number): Heading[] {
+export function bodyHeadings(nodes: MarkdownNodes, text: string, bodyStart: number): Heading[] {
   return nodes.flatMap((node) => {
     if (node.type !== 'heading' || node.depth !== 2) return [];
+
     const start = node.position?.start.offset ?? 0;
     // Only a heading that starts with `#` is a section. Skip a line underlined with `---`: the parser makes it a heading too.
     if (text[start] !== '#') return [];
-    const nameStart = node.children.at(0)?.position?.start.offset;
-    const nameEnd = node.children.at(-1)?.position?.end.offset;
-    const name = nameStart === undefined || nameEnd === undefined ? '' : text.slice(nameStart, nameEnd);
+
+    const words = wordsOf(node);
     const end = node.position?.end.offset ?? text.length;
-    return [{ name, start: start - bodyStart, end: end - bodyStart }];
+    return [{ name: text.slice(words.start, words.end), start: start - bodyStart, end: end - bodyStart }];
   });
 }
 
+/** Where a heading's words sit in the parsed text, between the marks that make it a heading; an empty span when it has none. */
+function wordsOf(heading: HeadingNode): Span {
+  const start = heading.children.at(0)?.position?.start.offset ?? 0;
+  const end = heading.children.at(-1)?.position?.end.offset ?? start;
+  return { start, end };
+}
+
+/**
+ * One block of a body as a reader sees it, such as a paragraph, a list item's paragraph, a heading or a code block.
+ *
+ * Its text is on one line, any run of spaces and line breaks as one space, with the marks inside it kept and
+ * the one that makes it a block off: a list item's `-`, a heading's `#`, a quoted line's `>`, a code block's fence.
+ */
+export interface Block {
+  text: string;
+  /** Where it starts in the body. */
+  start: number;
+}
+
+/**
+ * Every block among `nodes`, in order, those in a list or a quote too, with offsets into the body as in `bodyHeadings`.
+ *
+ * `quoteMarks` is where each `>` that opens a quoted line sits in `text`: the tree leaves out those inside a paragraph.
+ */
+export function bodyBlocks(nodes: MarkdownNodes, text: string, bodyStart: number, quoteMarks: readonly Span[]): Block[] {
+  const blocks = nodes.flatMap((node): Block[] => {
+    const start = node.position?.start.offset ?? 0;
+    const end = node.position?.end.offset ?? text.length;
+    const block = (written: string) => [{ text: oneSpaced(written), start: start - bodyStart }];
+
+    switch (node.type) {
+      case 'blockquote':
+      case 'list':
+      case 'listItem':
+        return bodyBlocks(node.children, text, bodyStart, quoteMarks);
+      case 'yaml':
+      case 'thematicBreak':
+        return [];
+      case 'heading':
+        return block(withoutMarks(text, wordsOf(node), quoteMarks));
+      case 'code':
+        return block(node.value);
+      default:
+        return block(withoutMarks(text, { start, end }, quoteMarks));
+    }
+  });
+  return blocks.filter((block) => block.text !== '');
+}
+
+/** The text in `span`, with each of `marks` inside it left out; `marks` are in order. */
+function withoutMarks(text: string, span: Span, marks: readonly Span[]): string {
+  const inside = marks.filter(({ start, end }) => start >= span.start && end <= span.end);
+  const starts = [span.start, ...inside.map(({ end }) => end)];
+  const ends = [...inside.map(({ start }) => start), span.end];
+  return starts.map((start, index) => text.slice(start, ends[index])).join('');
+}
+
+/** `text` with each run of spaces and line breaks as one space, and none at its ends: how a block's text reads. */
+export function oneSpaced(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 /** Where the text under `heading` sits in the body: from its end to the next heading, `next`, or the body's end. */
-function sectionSpan(body: string, heading: Heading, next: Heading | undefined): { start: number; end: number } {
+function sectionSpan(body: string, heading: Heading, next: Heading | undefined): Span {
   return { start: heading.end, end: next?.start ?? body.length };
 }
 
 /** Where the `## History` section's lines sit in the body. */
-function historySection(body: string, headings: readonly Heading[]): { start: number; end: number } | undefined {
+function historySection(body: string, headings: readonly Heading[]): Span | undefined {
   // The index finds the heading after History, which ends the section.
   const index = headings.findIndex((heading) => heading.name === 'History');
   const history = headings[index];
@@ -44,17 +117,35 @@ function historySection(body: string, headings: readonly Heading[]): { start: nu
   return sectionSpan(body, history, headings[index + 1]);
 }
 
+/** What a Note holds under one `##` heading. */
+export interface WrittenSection {
+  /** As the file has it, blank lines and all. */
+  text: string;
+  /** The text of each of its blocks, in order. */
+  blocks: readonly string[];
+}
+
+/** What one parse of a body finds in it. */
+interface ParsedBody {
+  body: string;
+  headings: readonly Heading[];
+  blocks: readonly Block[];
+}
+
 /**
- * The text under each `##` heading, by the heading's name, as the file has it, blank lines and all.
+ * What is under each `##` heading, by the heading's name.
  *
  * A heading written twice is left out: neither one is the section.
  */
-export function sectionTexts(body: string, headings: readonly Heading[]): Map<string, string> {
+export function writtenSections({ body, headings, blocks }: ParsedBody): Map<string, WrittenSection> {
   const names = headings.map(({ name }) => name);
   const once = headings.flatMap((heading, index) => {
     if (names.indexOf(heading.name) !== names.lastIndexOf(heading.name)) return [];
+
     const { start, end } = sectionSpan(body, heading, headings[index + 1]);
-    return [[heading.name, body.slice(start, end)] as const];
+    const inside = blocks.filter((block) => block.start >= start && block.start < end);
+    const section = { text: body.slice(start, end), blocks: inside.map(({ text }) => text) };
+    return [[heading.name, section] as const];
   });
   return new Map(once);
 }

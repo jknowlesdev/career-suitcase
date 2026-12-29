@@ -22,12 +22,14 @@ import {
   countedAnswers,
   coveredSentences,
   movedNotes,
+  silentPaths,
   unknownPaths,
   validStates,
   type State
 } from './test-utils/load-cases.ts';
 import {
   answerPath,
+  blankName,
   blankRoleAndSource,
   companyPath,
   contactPath,
@@ -213,18 +215,18 @@ describe('load', () => {
       const shown = notes.flatMap((note) => {
         if (note.kind !== 'job-opportunity') return [];
         const { id, fields: { stage, close_reason } } = note;
-        const posted_pay = notes.flatMap((other) => other.kind === 'job-posting' && other.fields.opportunity === id ? [other.fields.pay_posted_min] : []);
+        const postedPay = notes.flatMap((other) => other.kind === 'job-posting' && other.fields.opportunity === id ? [other.fields.pay_posted_min] : []);
         const rounds = notes.filter((other) => other.kind === 'interview-round' && other.fields.opportunity === id).length;
         const answers = notes.filter((other) => other.kind === 'career-answer' && other.fields.opportunity === id).length;
-        return [{ id, stage, close_reason, posted_pay, rounds, answers }];
+        return [{ id, stage, close_reason, postedPay, rounds, answers }];
       });
 
       expect(shown).toEqual([
-        { id: 'demo-academy.data-engineer.opportunity', stage: 'drafting', close_reason: null, posted_pay: [null], rounds: 0, answers: 0 },
-        { id: 'demo-academy.opportunity', stage: 'drafting', close_reason: null, posted_pay: [140000], rounds: 1, answers: 1 },
-        { id: 'example-freight.opportunity', stage: 'skipped', close_reason: 'role_fit', posted_pay: [], rounds: 0, answers: 0 },
-        { id: 'placeholder-press.opportunity', stage: 'applied', close_reason: null, posted_pay: [125000, 125000], rounds: 0, answers: 0 },
-        { id: 'sample-clinic.opportunity', stage: 'interviewing', close_reason: null, posted_pay: [135000], rounds: 3, answers: 0 }
+        { id: 'demo-academy.data-engineer.opportunity', stage: 'drafting', close_reason: null, postedPay: [null], rounds: 0, answers: 0 },
+        { id: 'demo-academy.opportunity', stage: 'drafting', close_reason: null, postedPay: [140000], rounds: 1, answers: 1 },
+        { id: 'example-freight.opportunity', stage: 'skipped', close_reason: 'role_fit', postedPay: [], rounds: 0, answers: 0 },
+        { id: 'placeholder-press.opportunity', stage: 'applied', close_reason: null, postedPay: [125000, 125000], rounds: 0, answers: 0 },
+        { id: 'sample-clinic.opportunity', stage: 'interviewing', close_reason: null, postedPay: [135000], rounds: 3, answers: 0 }
       ]);
     });
 
@@ -347,25 +349,53 @@ describe('load', () => {
       expect((await load(store.dir)).problems).toEqual([problem(moved, 'link-unresolved')]);
     });
 
-    test.for(brokenCompanies)('reports field-invalid for a Company with $why', async ({ from, to }, { store }) => {
-      const text = await readFile(join(demoStoreDir, companyPath), 'utf8');
-      expect(text).toContain(from);
-      // The Company alone: a Note linking to it would report its own Problem.
-      await store.write(companyPath, text.replace(from, to));
-
-      expect(await load(store.dir)).toEqual({ notes: [], problems: [problem(companyPath, 'field-invalid')] });
-    });
-
-    test.for(brokenPostings)('reports $rule for a Job posting with $why', async ({ rule, from, to }, { store }) => {
+    test('reports id-duplicate on each opportunity of one id in two Companies\' folders, not also on the parts that link it', async ({ store }) => {
+      const second = 'job-search/companies/z-co/demo-academy.opportunity.md';
       await store.copyDemoStore();
-      // The posting alone: the answer quotes it, so it would report its own Problems.
-      await rm(join(store.dir, answerPath));
-      const text = await store.read(postingPath);
-      expect(text).toContain(from);
-      await store.write(postingPath, text.replace(from, to));
+      await save(store.dir, [{ create: 'company', name: 'z-co' }], { today });
+      await store.write(second, (await store.read()).replace('[[demo-academy.company]]', '[[z-co.company]]'));
 
-      expect((await load(store.dir)).problems).toEqual([problem(postingPath, rule)]);
+      const { notes, problems } = await load(store.dir);
+
+      expect(problems).toEqual([
+        problem(opportunityPath, 'id-duplicate'),
+        problem(second, 'id-duplicate'),
+        blankName('job-search/companies/z-co/z-co.company.md')
+      ]);
+      expect(notes.filter(({ id }) => id === 'demo-academy.opportunity')).toEqual([]);
+      // With paths, only the named one's.
+      expect((await load(store.dir, { paths: [second] })).problems).toEqual([problem(second, 'id-duplicate')]);
     });
+
+    test.for(brokenCompanies)(
+      'reports field-invalid for a Company with $why, and loads it as a Note only if the Problem is a warning',
+      async ({ from, to, severity = 'error' as const }, { store }) => {
+        const text = await readFile(join(demoStoreDir, companyPath), 'utf8');
+        expect(text).toContain(from);
+        // The Company alone: a Note linking to it would report its own Problem.
+        await store.write(companyPath, text.replace(from, to));
+
+        const { notes, problems } = await load(store.dir);
+
+        expect(problems).toEqual([problem(companyPath, 'field-invalid', severity)]);
+        expect(notes.map(({ path }) => path)).toEqual(severity === 'warning' ? [companyPath] : []);
+      }
+    );
+
+    test.for(brokenPostings)(
+      'reports $rule for a Job posting with $why, and loads it as a Note only if the Problem is a warning',
+      async ({ rule, from, to, severity = 'error' as const }, { store }) => {
+        await store.copyDemoStore();
+        // The posting alone: the answer quotes it, so it would report its own Problems.
+        await rm(join(store.dir, answerPath));
+        await enterFile(store, postingPath, [[from, to]]);
+
+        const { notes, problems } = await load(store.dir);
+
+        expect(problems).toEqual([problem(postingPath, rule, severity)]);
+        expect(notes.some(({ path }) => path === postingPath)).toBe(severity === 'warning');
+      }
+    );
 
     test('accepts a Job posting with its optional sections deleted', async ({ store }) => {
       await store.copyDemoStore();
@@ -382,9 +412,7 @@ describe('load', () => {
       async ({ rule, opportunity = [], from, to, severity = 'error' as const }, { store }) => {
         await store.copyDemoStore();
         await enter(store, opportunity);
-        const text = await store.read(roundPath);
-        expect(text).toContain(from);
-        await store.write(roundPath, text.replace(from, to));
+        await enterFile(store, roundPath, [[from, to]]);
 
         const { notes, problems } = await load(store.dir);
 
@@ -405,9 +433,7 @@ describe('load', () => {
     test.for(acceptedRounds)('accepts an Interview round with $why', async ({ opportunity = [], from, to }, { store }) => {
       await store.copyDemoStore();
       await enter(store, opportunity);
-      const text = await store.read(roundPath);
-      expect(text).toContain(from);
-      await store.write(roundPath, text.replace(from, to));
+      await enterFile(store, roundPath, [[from, to]]);
 
       expect((await load(store.dir)).problems).toEqual([]);
     });
@@ -423,9 +449,7 @@ describe('load', () => {
 
     test.for(brokenFitCriteria)('reports field-invalid for a Fit criteria Note with $why', async ({ from, to }, { store }) => {
       await store.copyDemoStore();
-      const text = await store.read(fitCriteriaPath);
-      expect(text).toContain(from);
-      await store.write(fitCriteriaPath, text.replace(from, to));
+      await enterFile(store, fitCriteriaPath, [[from, to]]);
 
       expect((await load(store.dir)).problems).toEqual([problem(fitCriteriaPath, 'field-invalid')]);
     });
@@ -439,27 +463,28 @@ describe('load', () => {
       expect((await load(store.dir)).problems).toEqual([]);
     });
 
-    test.for(brokenContacts)('reports one error for a Contact with $why', async ({ from, to, rule = 'field-invalid' as const }, { store }) => {
-      await store.copyDemoStore();
-      // Nothing left may link the Contact: a Note linking to it would report its own Problem,
-      // and so would each part, without the opportunity it links.
-      await rm(join(store.dir, opportunityPath));
-      await store.removeParts();
-      const text = await store.read(contactPath);
-      expect(text).toContain(from);
-      await store.write(contactPath, text.replace(from, to));
+    test.for(brokenContacts)(
+      'reports one Problem for a Contact with $why, and loads it as a Note only if the Problem is a warning',
+      async ({ from, to, rule = 'field-invalid' as const, severity = 'error' as const }, { store }) => {
+        await store.copyDemoStore();
+        // Nothing left may link the Contact: a Note linking to it would report its own Problem,
+        // and so would each part, without the opportunity it links.
+        await rm(join(store.dir, opportunityPath));
+        await store.removeParts();
+        await enterFile(store, contactPath, [[from, to]]);
 
-      const { notes, problems } = await load(store.dir);
+        const { notes, problems } = await load(store.dir);
 
-      expect(problems).toEqual([problem(contactPath, rule)]);
-      expect(notes.map(({ path }) => path)).toEqual(demoStorePathsWithout(answerPath, opportunityPath, postingPath, roundPath, contactPath));
-    });
+        expect(problems).toEqual([problem(contactPath, rule, severity)]);
+        const all = demoStorePathsWithout(answerPath, opportunityPath, postingPath, roundPath);
+        const others = all.filter((path) => path !== contactPath);
+        expect(notes.map(({ path }) => path)).toEqual(severity === 'error' ? others : all);
+      }
+    );
 
     test.for(acceptedContacts)('accepts a Contact with $why', async ({ from, to }, { store }) => {
       await store.copyDemoStore();
-      const text = await store.read(contactPath);
-      expect(text).toContain(from);
-      await store.write(contactPath, text.replace(from, to));
+      await enterFile(store, contactPath, [[from, to]]);
 
       expect((await load(store.dir)).problems).toEqual([]);
     });
@@ -468,9 +493,7 @@ describe('load', () => {
       'reports $rule for a tailored Career answer with $why, and loads it as a Note only if the Problem is a warning',
       async ({ rule, from, to, severity = 'error' as const }, { store }) => {
         await store.copyDemoStore();
-        const text = await store.read(answerPath);
-        expect(text).toContain(from);
-        await store.write(answerPath, text.replace(from, to));
+        await enterFile(store, answerPath, [[from, to]]);
 
         const { notes, problems } = await load(store.dir);
 
@@ -481,9 +504,7 @@ describe('load', () => {
 
     test.for(acceptedAnswers)('accepts a tailored Career answer with $why', async ({ from, to }, { store }) => {
       await store.copyDemoStore();
-      const text = await store.read(answerPath);
-      expect(text).toContain(from);
-      await store.write(answerPath, text.replace(from, to));
+      await enterFile(store, answerPath, [[from, to]]);
 
       expect((await load(store.dir)).problems).toEqual([]);
     });
@@ -672,7 +693,7 @@ describe('load', () => {
 
     test('reports link-unresolved for a Note link to a file that fails its own check, since that file is not a Note', async ({ store }) => {
       await store.copyDemoStore();
-      await store.write(companyPath, (await store.read(companyPath)).replace('name: Demo Academy, LLC', 'name:'));
+      await enterFile(store, companyPath, [['name: Demo Academy, LLC', 'name: \'\'']]);
 
       const { notes, problems } = await load(store.dir);
 
@@ -712,7 +733,7 @@ describe('load', () => {
   describe.concurrent('which files', () => {
     test('ignores Plain folders, views and non-Markdown files', async ({ store }) => {
       await store.copyDemoStore();
-      await store.write('notes/scratch.md', 'A plain note with no schema line.\n');
+      await store.write('notes/scratch.md', 'A Plain file with no schema line.\n');
       await store.write('job-search/views/board.md', 'A view with no schema line.\n');
       await store.write('job-search/companies/demo-academy/demo-academy.posting.pdf', 'not Markdown');
 
@@ -776,7 +797,7 @@ describe('load', () => {
 
     test('with paths, reports path-unknown for a file outside the store, reached through ..', async ({ store }) => {
       await store.write('outside.md', 'A file beside the store.\n');
-      await store.write('private-store/notes/scratch.md', 'A plain note.\n');
+      await store.write('private-store/notes/scratch.md', 'A Plain file.\n');
 
       const { problems } = await load(join(store.dir, 'private-store'), { paths: ['../outside.md'] });
 
@@ -807,11 +828,7 @@ describe('load', () => {
       expect(problems).toEqual([problem(unknown, 'path-unknown'), problem(opportunityPath, 'field-invalid')]);
     });
 
-    test.for([
-      { why: 'a Plain file outside the Note folder', path: 'notes/scratch.md' },
-      { why: 'an Original beside its Note', path: 'job-search/companies/demo-academy/demo-academy.posting.original.pdf' },
-      { why: 'a view', path: 'job-search/views/board.md' }
-    ])('with paths, stays silent about $why', async ({ path }, { store }) => {
+    test.for(silentPaths)('with paths, stays silent about $why', async ({ path }, { store }) => {
       await store.copyDemoStore();
       await store.write(path, 'No schema line.\n');
 

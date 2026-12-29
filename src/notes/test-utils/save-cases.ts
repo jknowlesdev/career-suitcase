@@ -2,7 +2,7 @@
  * The tables of cases that `index.save.test.ts` runs against `save`.
  */
 import type { Change, RuleId } from '../index.ts';
-import { answerPath, opportunityPath } from './store.ts';
+import { answerPath, companyPath, opportunityPath } from './store.ts';
 
 /** Each row asks `save` for one change to the demo store that it must refuse. */
 export const refusedChanges: { rule: RuleId; why: string; change: Change; path: string }[] = [
@@ -237,6 +237,41 @@ export const refusedChanges: { rule: RuleId; why: string; change: Change; path: 
     change: { edit: 'demo-academy.opportunity', log: 'contact: emailed\n- 2026-12-11: contact: called' },
     path: opportunityPath
   }
+];
+
+/**
+ * Each row moves one demo store Note from `from` to another Company's folder, `to`, linking that Company when `relinked`,
+ * then asks for a create of the id it still has, whose own path is now free.
+ */
+export const heldIds: { why: string; from: string; to: string; relinked: boolean; change: Change }[] = [
+  {
+    why: 'an opportunity that belongs in another Company\'s folder',
+    from: opportunityPath,
+    to: 'job-search/companies/example-freight/demo-academy.opportunity.md',
+    relinked: true,
+    change: { create: 'job-opportunity', name: 'demo-academy' }
+  },
+  {
+    why: 'a misplaced Company Note',
+    from: companyPath,
+    to: 'job-search/companies/example-freight/demo-academy.company.md',
+    relinked: false,
+    change: { create: 'company', name: 'demo-academy' }
+  }
+];
+
+/** Each row asks for a round of the demo opportunity with `word` as its category, which `save` must refuse, listing the categories. */
+export const refusedCategories: { why: string; word?: string }[] = [
+  { why: 'a category outside the list', word: 'phone' },
+  { why: 'a category with a capital', word: 'Screening' },
+  { why: 'no category' }
+];
+
+/** Each row replaces `from` with `to` in the demo answer, a draft, whose Citations must then keep it from becoming ready. */
+export const unreadyCitations: { why: string; from: string; to: string }[] = [
+  { why: 'a passage that is not in Answer', from: '| I also mentor newer teammates', to: '| I also manage newer teammates' },
+  // Read against the store's Job postings, not the answer alone.
+  { why: 'a posting quote no Job posting holds', from: '| Time spent teaching or mentoring. |', to: '| Time spent leading a team. |' }
 ];
 
 /**

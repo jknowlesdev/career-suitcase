@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { HistoryLine } from './body.ts';
+import type { HistoryLine, WrittenSection } from './body.ts';
 import type { EditChange } from './change.ts';
 import type { KindId } from './kinds/note-kinds-roster.ts';
 import type { Note } from './note.ts';
@@ -35,8 +35,8 @@ export interface RuleInput<Fields = Record<string, unknown>> {
    * One the schema refused, or one left out, is absent, so a rule never judges it a second time.
    */
   fields: Partial<Fields>;
-  /** The text under each `##` heading, by its name, as the file has it; a section missing or written twice is absent. */
-  sections: ReadonlyMap<string, string>;
+  /** What is under each `##` heading, by its name; a section missing or written twice is absent. */
+  sections: ReadonlyMap<string, WrittenSection>;
   /** The name of each `##` heading, as written, so a rule can tell a section written twice from a missing one. */
   headings: readonly string[];
   /** History's lines, oldest first; undefined when History is missing, written twice, has a malformed line or is out of order. */
@@ -96,9 +96,9 @@ export interface NoteKind {
    * The rules that read this kind's Note against the rest of the store, such as `stage-behind-rounds`.
    *
    * `fields` are the Note's own, which passed its kind's rules; a link field holds the Note id it links.
-   * `sections` are its own too, the text under each `##` heading.
+   * `sections` are its own too, what is under each `##` heading.
    */
-  storeRules?(fields: Record<string, unknown>, notesById: ReadonlyMap<string, Note>, sections: ReadonlyMap<string, string>): Breach[];
+  storeRules?(fields: Record<string, unknown>, notesById: ReadonlyMap<string, Note>, sections: ReadonlyMap<string, WrittenSection>): Breach[];
   /**
    * The edit `save` writes: the one asked for, plus what follows from it, such as the `status` a new `stage` takes.
    *

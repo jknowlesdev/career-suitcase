@@ -55,6 +55,9 @@ export const demoStorePathsWithout = (...paths: string[]) => demoStorePaths.filt
 export const problem = (path: string, rule: RuleId, severity: 'error' | 'warning' = 'error') =>
   ({ path, rule, severity, message: expect.any(String) });
 
+/** What `load` reports for a Company, a Contact or a Job posting `save` has just created: a warning for its blank `name` or `title`. */
+export const blankName = (path: string) => problem(path, 'field-invalid', 'warning');
+
 /** What `load` reports for an opportunity `save` has just created: a warning each for its blank `role` and `source`. */
 export const blankRoleAndSource = (path: string) =>
   [problem(path, 'field-invalid', 'warning'), problem(path, 'field-invalid', 'warning')];

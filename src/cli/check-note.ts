@@ -1,7 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { load } from '../notes/index.ts';
-import { demoStoreDir, formatProblem, parseCliArgs, startDir } from './shared.ts';
+import { demoStoreDir, findStoreDir, formatProblem, parseCliArgs, startDir } from './shared.ts';
 
 /** A path that starts `./` or `../`, or is `.` or `..`. */
 const DOT_PATH = /^\.\.?(\/|$)/;
@@ -51,7 +51,8 @@ if (values.help) {
       'Usage: pnpm check:note [<path>...] [--store <dir>]',
       '',
       'Checks every Note in the store and prints each Problem found.',
-      'Exits 1 if any Problem is an error. --store defaults to the demo store.',
+      'Exits 1 if any Problem is an error. --store names a folder that exists; it defaults to',
+      'the demo store.',
       '',
       'With paths, prints only the named files\' Problems; their Note links still resolve against',
       'the whole store. A path is read from the store\'s root (job-search/...); one that starts',
@@ -60,7 +61,7 @@ if (values.help) {
     ].join('\n')
   );
 } else {
-  const storeDir = resolve(startDir, values.store);
+  const storeDir = await findStoreDir(values.store);
   const paths = await Promise.all(positionals.map((named) => fromStoreRoot(storeDir, named)));
   // No path means the whole store; an empty list would report nothing.
   const options = paths.length > 0 ? { paths } : {};

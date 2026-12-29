@@ -11,7 +11,7 @@ import { refusedChanges } from './test-utils/save-cases.ts';
 describe('rule ids', () => {
   test('every rule id has a failing case', () => {
     const cases = [...refusedChanges, ...brokenNotes, ...brokenRounds, ...brokenAnswers, ...movedNotes, ...unknownPaths];
-    const covered = new Set(cases.map((c) => c.rule));
+    const covered = new Set(cases.map(({ rule }) => rule));
 
     expect(ruleIds.filter((id) => !covered.has(id))).toEqual([]);
   });
