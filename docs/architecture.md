@@ -81,7 +81,7 @@ flowchart TB
   click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when I run a command?" _top
 ```
 
-**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
+**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
 
 ### Module map
 

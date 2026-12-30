@@ -29,3 +29,36 @@ flowchart TB
 **Who picks the folder:** `new:note` does, using the rules in [`placement.ts`](../../src/notes/placement.ts). `check:note` reports a Note that's in the wrong folder.
 
 **See the real folders:** [`demo-store/job-search/`](../../demo-store/job-search/).
+
+## File names
+
+A file name has up to four pieces, joined by dots. This example uses all four: `demo-academy.data-engineer.round.1.screening.md` would be the first Interview round, a screening, for the Data Engineer role at Demo Academy.
+
+```mermaid
+flowchart LR
+  WHO["<b>1. Whose</b><br/>demo-academy"]
+  WORD["<b>2. Which role</b><br/>data-engineer<br/><i>only if needed</i>"]
+  WHAT["<b>3. What it is</b><br/>round"]
+  MORE["<b>4. Which one</b><br/>1.screening<br/><i>only certain<br/>kinds</i>"]
+
+  WHO --> WORD
+  WORD --> WHAT
+  WHAT --> MORE
+```
+
+**Which one** depends on the kind of Note. An Interview round always has a number and a category, and a Career answer always has the question it answers. A Job posting gets a number only from the second one on: `posting`, then `posting.2`. A Company and a Job opportunity never have this piece.
+
+These files are in the [demo store](../../demo-store/job-search/companies/demo-academy/):
+
+| File | What the name says |
+|---|---|
+| `demo-academy.company.md` | the Company itself |
+| `demo-academy.opportunity.md` | the first role there |
+| `demo-academy.data-engineer.opportunity.md` | a second role, told apart by a word the User picks |
+| `demo-academy.round.1.screening.md` | the first role's first Interview round, a screening |
+| `demo-academy.answer.cover-letter.md` | the first role's cover letter |
+
+- **Contacts** are named for the person, as in `dana-example.contact.md`.
+- **Fit criteria** is always `fit-criteria.md`, because there's only one.
+
+**Names are for people:** the code finds what belongs together through the links inside the files, never by reading a name.
