@@ -4,40 +4,77 @@ The big picture of career-suitcase and what it works with: the private store, Gi
 
 **Keep it current:** the change that adds, moves or reshapes a part updates this page in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
 
-## 1. The system
+## 1. Outside career-suitcase
+
+career-suitcase is one public repo. This is what it works with: the User, their agents, and the tools and private data kept outside the repo.
 
 ```mermaid
-flowchart LR
-  subgraph CS["career-suitcase (public)"]
-    E["Steering Engine<br/>src/ · definitions"]
-    DS["demo-store/<br/>demo Notes"]
-    A["agent layer<br/>AGENTS.md · docs/agents · Skills · .claude/"]
-    DD["domain docs<br/>GLOSSARY · ADRs · standards · influences"]
-  end
-  PS["private store<br/>the User's Notes"]
-  GH["GitHub Issues<br/>the plan, tickets, decisions"]
-  SK["upstream Skills"]
-  E -- "creates, checks" --> PS
-  E -- "creates, checks" --> DS
-  A -- "reads, updates" --> GH
-  SK -- "installed into" --> A
+flowchart TB
+  U["The User"]
+  AG["Agents<br/>such as<br/>Claude Code"]
+  SK["Upstream Skills<br/>written by others"]
+  CS["<b>career-suitcase</b><br/>this public repo:<br/>rules, code,<br/>demo data"]
+  GH["GitHub Issues<br/>plan and tickets"]
+  PS["Private store<br/>the User's<br/>real Notes"]
+
+  U -- "works with" --> AG
+  U -- "runs commands" --> CS
+  AG -- "follow its rules,<br/>run its commands" --> CS
+  AG -- "read, update" --> GH
+  SK -- "installed into" --> CS
+  CS -- "creates, checks Notes" --> PS
+
+  style CS stroke-width:3px
 ```
 
+- **Agents:** do the work with the User, following the Steering Engine: the rules, Skills and decisions in this repo, starting from [`AGENTS.md`](../AGENTS.md).
 - **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
 - **GitHub Issues:** the plan and its order; how agents use it is in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md).
 - **Upstream Skills:** installed and pinned in [`skills-lock.json`](../skills-lock.json); updates follow [`docs/agents/dependency-updates.md`](agents/dependency-updates.md).
 
 ## 2. Inside career-suitcase
 
+This is what you find when you open the repo: five parts, each with its own job.
+
+```mermaid
+flowchart TB
+  SE["<b>Steering Engine</b><br/>how agents work<br/>with the User"]
+  DD["<b>Domain docs</b><br/>glossary, ADRs<br/>(decision records),<br/>code rules"]
+  G["<b>Guardrails</b><br/>checks and<br/>permission prompts"]
+  SRC["<b>src/</b><br/>creates and<br/>checks Notes"]
+  DS["<b>Demo store</b><br/>made-up Notes"]
+
+  SE -- "sends agents to" --> DD
+  DD -- "guide" --> SRC
+  G -- "typecheck, test" --> SRC
+  SRC -- "creates, checks Notes" --> DS
+```
+
 | Part | Owns | Home doc |
 |---|---|---|
-| Steering Engine, `src/` | creating and checking Notes | section 3 below |
+| Steering Engine | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/), [Skills](../.agents/skills/) |
+| `src/` | creating and checking Notes | section 3 below |
 | `demo-store/` | demo Notes for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
-| Agent layer | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/) |
 | Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
 
-## 3. The Steering Engine
+## 3. Creating and checking Notes
+
+`new:note` creates a Note, and `check:note` checks the Notes in a store. Both run the same checks, so `new:note` never creates a file that `check:note` would report as an error.
+
+```mermaid
+flowchart TB
+  CMD["<b>Commands</b><br/>new:note,<br/>check:note"]
+  LS["<b>load and save</b><br/>load only reads,<br/>save also writes"]
+  CHECKS["<b>Shared checks</b><br/>each file alone,<br/>then all together"]
+  KINDS["<b>Note kinds</b><br/>one file per kind,<br/>such as Company"]
+  STORE[("<b>Store</b><br/>the Note files")]
+
+  CMD -- "call" --> LS
+  LS -- "read, write" --> STORE
+  LS -- "run" --> CHECKS
+  CHECKS -- "use the rules of" --> KINDS
+```
 
 ### Module map
 
