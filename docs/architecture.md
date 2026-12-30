@@ -76,6 +76,8 @@ flowchart TB
   LS -- "read, write" --> STORE
   LS -- "run" --> CHECKS
   CHECKS -- "use the rules of" --> KINDS
+
+  click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when I run a command?" _top
 ```
 
 **Zoom in:** [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
