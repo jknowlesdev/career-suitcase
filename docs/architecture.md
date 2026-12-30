@@ -12,7 +12,7 @@ career-suitcase is one public repo. This is what it works with: the User, their 
 flowchart TB
   U["The User"]
   AG["Agents<br/>such as<br/>Claude Code"]
-  SK["Upstream Skills<br/>written by others"]
+  SK["Upstream Skills<br/>by other people"]
   CS["<b>career-suitcase</b><br/>this public repo:<br/>rules, code,<br/>demo data"]
   GH["GitHub Issues<br/>plan and tickets"]
   PS["Private store<br/>the User's<br/>real Notes"]
@@ -38,9 +38,9 @@ This is what you find when you open the repo: five parts, each with its own job.
 
 ```mermaid
 flowchart TB
-  SE["<b>Steering Engine</b><br/>how agents work<br/>with the User"]
-  DD["<b>Domain docs</b><br/>glossary, ADRs<br/>(decision records),<br/>code rules"]
-  G["<b>Guardrails</b><br/>checks and<br/>permission prompts"]
+  SE["<b>Steering Engine</b><br/>how agents<br/>work with<br/>the User"]
+  DD["<b>Domain docs</b><br/>glossary,<br/>code rules,<br/>decision records<br/>(ADRs)"]
+  G["<b>Guardrails</b><br/>checks and<br/>permission<br/>prompts"]
   SRC["<b>src/</b><br/>creates and<br/>checks Notes"]
   DS["<b>Demo store</b><br/>made-up Notes"]
 
@@ -48,6 +48,8 @@ flowchart TB
   DD -- "guide" --> SRC
   G -- "typecheck, test" --> SRC
   SRC -- "creates, checks Notes" --> DS
+
+  click SRC href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture.md#3-creating-and-checking-notes" "Go to section 3" _top
 ```
 
 | Part | Owns | Home doc |
@@ -66,8 +68,8 @@ flowchart TB
 flowchart TB
   CMD["<b>Commands</b><br/>new:note,<br/>check:note"]
   LS["<b>load and save</b><br/>load only reads,<br/>save also writes"]
-  CHECKS["<b>Shared checks</b><br/>each file alone,<br/>then all together"]
-  KINDS["<b>Note kinds</b><br/>one file per kind,<br/>such as Company"]
+  CHECKS["<b>Shared checks</b><br/>each file alone,<br/>then together"]
+  KINDS["<b>Note kinds</b><br/>one file each,<br/>like Company"]
   STORE[("<b>Store</b><br/>the Note files")]
 
   CMD -- "call" --> LS

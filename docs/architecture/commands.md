@@ -6,9 +6,9 @@
 
 ```mermaid
 flowchart TB
-  TYPED["<b>You type</b><br/>new:note company<br/>acme --store<br/>../my-store"]
-  SPLIT["<b>1. Sort the words</b><br/>options start with -,<br/>the rest keep order"]
-  KNOWN{{"<b>2. Known option?</b><br/>--store or --help"}}
+  TYPED["<b>You type</b><br/>new:note<br/>company acme<br/>--store ../mine"]
+  SPLIT["<b>1. Sort</b><br/>options from<br/>ordinary words"]
+  KNOWN{{"<b>2. Known?</b><br/>--store<br/>or --help"}}
   FOLDER{{"<b>3. Real folder?</b><br/>the one --store<br/>names"}}
   HAND["<b>4. Hand over</b><br/>to save or load"]
   STOP["<b>Stop</b><br/>say why,<br/>exit code 1"]
@@ -32,7 +32,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  TYPED["<b>You type</b><br/>new:note company<br/>acme"]
+  TYPED["<b>You type</b><br/>new:note<br/>company acme"]
   CHANGE["<b>1. Pack</b><br/>words become<br/>one request"]
   NAME{{"<b>2. Name</b><br/>kind and<br/>name valid?"}}
   BUILD["<b>3. Build</b><br/>fields, sections,<br/>folder, file name"]
@@ -63,12 +63,12 @@ flowchart TB
 flowchart TB
   TYPED["<b>You type</b><br/>check:note"]
   READ["<b>1. Read</b><br/>every .md file<br/>in job-search/"]
-  ALONE["<b>2. Check alone</b><br/>each file against<br/>its kind's rules"]
-  TOGETHER["<b>3. Check together</b><br/>links, folders,<br/>repeated names"]
+  ALONE["<b>2. Alone</b><br/>each file against<br/>its kind's rules"]
+  TOGETHER["<b>3. Together</b><br/>links, folders,<br/>repeated names"]
   PRINT["<b>4. Print</b><br/>one line for<br/>each Problem"]
   ERR{{"<b>5. Decide</b><br/>any error?"}}
   FAIL["<b>Fails</b><br/>exit code 1"]
-  PASS["<b>Passes</b><br/>exit code 0,<br/>even with warnings"]
+  PASS["<b>Passes</b><br/>exit code 0,<br/>warnings or not"]
 
   TYPED --> READ
   READ --> ALONE
