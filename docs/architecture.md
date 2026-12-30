@@ -76,6 +76,8 @@ flowchart TB
   CHECKS -- "use the rules of" --> KINDS
 ```
 
+**Zoom in:** [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
+
 ### Module map
 
 | Module | File | Owns (the knowledge) | Called by |
