@@ -42,7 +42,7 @@ flowchart TB
   DD["<b>Domain docs</b><br/>glossary,<br/>code rules,<br/>decision records<br/>(ADRs)"]
   G["<b>Guardrails</b><br/>checks and<br/>permission<br/>prompts"]
   SRC["<b>src/</b><br/>creates and<br/>checks Notes"]
-  DS["<b>Demo store</b><br/>made-up Notes"]
+  DS["<b>Demo store</b><br/>fictional Notes"]
 
   SE -- "sends agents to" --> DD
   DD -- "guide" --> SRC
@@ -80,7 +80,7 @@ flowchart TB
   click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when I run a command?" _top
 ```
 
-**Zoom in:** [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
+**Zoom in:** [What is a Job opportunity?](architecture/job-opportunity.md) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
 
 ### Module map
 
