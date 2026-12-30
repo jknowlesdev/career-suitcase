@@ -27,6 +27,7 @@ flowchart TB
   style CS stroke-width:3px
 ```
 
+- **The User:** the person interacting with this repo, through its agents, its commands or its files. One person for now; the full definition is in [`GLOSSARY.md`](../GLOSSARY.md).
 - **Agents:** do the work with the User, following the Steering Engine: the rules, Skills and decisions in this repo, starting from [`AGENTS.md`](../AGENTS.md).
 - **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
 - **GitHub Issues:** the plan and its order; how agents use it is in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md).
@@ -80,7 +81,7 @@ flowchart TB
   click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when I run a command?" _top
 ```
 
-**Zoom in:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
+**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
 
 ### Module map
 
