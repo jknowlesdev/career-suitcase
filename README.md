@@ -40,7 +40,7 @@ This was effective because everything about a role stayed in one place, and each
 
 career-suitcase is a more programmatic way to do the same work:
 
-- **Tracking:** each role, company and interview is a Markdown file called a **Note**. Code checks it, so mistakes are found sooner.
+- **Tracking:** each role, company and interview is a Markdown file called a [**Note**](GLOSSARY.md#notes). Code checks it, so mistakes are found sooner.
 - **Writing:** the plan is for agents to help draft from approved facts, so less time goes to searching and more to making each answer personal.
 - **Decisions:** the **User**, the person working with career-suitcase, reviews the work and decides what gets sent.
 
@@ -93,7 +93,7 @@ pnpm install
 pnpm check:note
 ```
 
-This checks every Note in the [**demo store**](demo-store/README.md). If it lists no **Problems**, they all passed.
+This checks every Note in the [**demo store**](demo-store/README.md). If it lists no [**Problems**](GLOSSARY.md#notes), they all passed.
 
 ---
 
