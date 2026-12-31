@@ -35,7 +35,7 @@ flowchart TB
 
 **Below the fields:** a Job opportunity can have Fit, Messages and Remarks. A Career answer always has Answer, the text exactly as sent, and can have Asked and Citations. Both end with History.
 
-**Full map:** [every part, with its fields and links](job-opportunity-parts.mmd). A filled diamond marks a part that belongs to the opportunity. A dashed arrow involves something not built yet.
+**Full map:** [every part, with its fields and links](diagrams/job-opportunity-parts.mmd). A filled diamond marks a part that belongs to the opportunity. A dashed arrow involves something not built yet.
 
 **See a fictional example:** [`demo-academy.opportunity.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.opportunity.md), with its parts in the same folder.
 

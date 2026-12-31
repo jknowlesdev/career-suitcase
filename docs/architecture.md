@@ -85,6 +85,8 @@ flowchart TB
   click JO href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/job-opportunity.md" "What is a Job opportunity?" _top
 ```
 
+**Full map of this diagram:** [every part of a Job opportunity, with its fields and links](architecture/diagrams/job-opportunity-parts.mmd)
+
 **More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [its parts](architecture/job-opportunity.md#parts) · [its stages](architecture/job-opportunity.md#stages) · [what a Note kind holds](architecture/notes-module.md#a-note-kind) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names)
 
 `new:note` creates a Note, and `check:note` checks the Notes in a store. Both run the same checks, so `new:note` never creates a file that `check:note` would report as an error.
@@ -106,6 +108,8 @@ flowchart TB
   click KINDS href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/notes-module.md#a-note-kind" "A Note kind" _top
   click STORE href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/store-layout.md" "Where does each Note live?" _top
 ```
+
+**Full maps of this diagram:** [every file in the Notes module, and the main links between them](architecture/diagrams/notes-module-files.mmd) · [the main types, with each Note kind's fields](architecture/diagrams/notes-module-types.mmd)
 
 **More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
 
