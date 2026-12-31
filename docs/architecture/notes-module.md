@@ -37,6 +37,8 @@ flowchart TB
 
 **Not in the diagram:** `save` also uses the list of kinds directly, to start a new Note. Smaller helper files, such as [`placement.ts`](../../src/notes/placement.ts) for folders and file names, are in the [module map](../architecture.md#module-map).
 
+**Full map:** [every file, and which file uses which](notes-module-files.mermaid). There, most arrows point the other way, from a file to the one that uses it. A dashed line is a part not built yet, or a link between types only.
+
 ## A Note kind
 
 Each Note kind has one file that says what its Notes hold. This is the Company's, [`company.ts`](../../src/notes/kinds/company.ts).
@@ -66,7 +68,11 @@ flowchart LR
 5. **Own rules:** checks that only this kind needs. A Company with a blank name gets a warning. Fit criteria has no rules of its own.
 6. **Extras:** parts that only certain kinds use, so the arrow is dashed. A Job posting links to its Job opportunity, and an Interview round has a number. A Company has neither.
 
+**Described as data:** a kind lists its links, its folder and how its files are named, and the shared code does the work. So a new link field needs no change to the shared checks.
+
 **The full shape:** every part a kind can have is listed in [`note-kind.ts`](../../src/notes/note-kind.ts).
+
+**Full map:** [every type, with each kind's fields](notes-module-types.mermaid). "Deferred" there means not built yet.
 
 **See a fictional example:** [`demo-academy.company.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.company.md).
 
@@ -99,3 +105,13 @@ flowchart TB
 **Warnings:** a file with only warnings is still a Note.
 
 **After this:** the file is checked against the rest of the store, such as whether its links name Notes that exist. That is step 3 of [`check:note`](commands.md#checknote-check-the-notes-in-a-store). A file that fails there isn't a Note either.
+
+## Decided in
+
+Read these before changing this module's design.
+
+- [ADR 0007](../adr/0007-notes-module-load-and-save.md): `load`, `save` and the types, built in [Cutover phase "Deepen": deepen the notes module to load and save (#114)](https://github.com/jknowlesdev/career-suitcase/issues/114).
+- [Which Note kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24): the kinds and their links.
+- [How does a new Note get created, starting with a Job opportunity? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32): what `new:note` does.
+- [How are answers to application and interview questions built from structured parts? (#34)](https://github.com/jknowlesdev/career-suitcase/issues/34): Career answers.
+- [How should the Fact bank and Impact log be stored? (#22)](https://github.com/jknowlesdev/career-suitcase/issues/22): kinds that aren't built yet.

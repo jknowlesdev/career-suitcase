@@ -1,0 +1,164 @@
+%% The full map of the Notes module's types, with each Note kind's own fields. Start from the small one: notes-module.md, "A Note kind".
+%% A hollow arrowhead means "is built from": solid for a schema that extends another, dashed for a kind that satisfies NoteKind.
+%% A filled diamond sits on the type that holds the other. An open arrowhead means "names" or "uses", such as a Note link.
+%% "(deferred)" marks what isn't built yet, with its ticket.
+classDiagram
+  direction TB
+
+  class NoteBase {
+    <<Zod schema, internal>>
+    schema: string
+    id: string
+  }
+  class JobOpportunity {
+    <<Zod schema + type>>
+    schema: job-opportunity/v1
+    company: Note link
+    status: open or closed
+    stage: Stage
+    close_reason: CloseReason or blank
+    fit, source, role
+    applied, last_contact: date or blank
+    recruiters: Note links
+    hiring_manager: Note link or blank
+    pay pairs, pay_period
+  }
+  class Company {
+    <<Zod schema + type>>
+    schema: company/v1
+    name: string or blank
+    website: URL or blank
+  }
+  class Contact {
+    <<Zod schema + type>>
+    schema: contact/v1
+    name, title, agency: string or blank
+    company: Note link or blank
+    email, phone, linkedin_url: or blank
+  }
+  class JobPosting {
+    <<Zod schema + type>>
+    schema: job-posting/v1
+    opportunity: Note link
+    captured: date
+    listing_url, apply_url: URL or blank
+    title: string or blank
+    date_posted, valid_through: date or blank
+    posting_id: string or blank
+    locations: string list
+    work_mode, employment_type: value or blank
+    pay_posted_min, pay_posted_max: number or blank
+    pay_period: year, hour or blank
+  }
+  class FitCriteria {
+    <<Zod schema + type>>
+    schema: fit-criteria/v1
+  }
+  class InterviewRound {
+    <<Zod schema + type>>
+    schema: interview-round/v1
+    opportunity: Note link
+    category: screening, interview or assessment
+    status: unscheduled, scheduled, done, passed, rejected or cancelled
+    date: date or blank
+    interviewers: Note links
+  }
+  class CareerAnswer {
+    <<Zod schema + type>>
+    schema: career-answer/v1
+    opportunity, question: Note links
+    status: draft, ready or sent
+    limit_words, limit_chars: number or blank
+  }
+  class NoteKind {
+    <<interface>>
+    kindId: KindId
+    schema: ZodType
+    part: last part of the name, or a single Note's whole name
+    folder: own, companyVia a link field, flat, or single
+    takesWord?: boolean
+    namedByPrefix?: boolean
+    numbered?: boolean or from-1
+    endingWord?: schema of the word a name ends in
+    initial(name, word, today) fields
+    initialHistoryTag?: string
+    rules?(fields, sections, headings, history) broken rules
+    storeRules?(fields, notesById, sections) broken rules
+    derived?: keys never stored
+    links?: field to kind id, or null for form only
+    sections: Section[]
+    settle?(input) edit
+  }
+  class Section {
+    <<interface>>
+    name: string
+    required: boolean
+    startingText?: string
+  }
+  NoteKind *-- Section : sections, in order, History last
+  class jobOpportunity {
+    <<kind object>>
+    kindId: job-opportunity
+    schema: JobOpportunity
+  }
+  class Note~K~ {
+    <<type, derived>>
+    kind: K
+    path: string
+    id: string
+    fields: FieldsOf~K~
+    text: string
+  }
+  class NoteCandidate {
+    <<interface, internal>>
+    path: string
+    text: string
+    fields: Record
+    body: string
+    headings: Heading[]
+    blocks: Block[]
+    history: HistoryLine[]
+    frontMatter?: start, end
+  }
+  NoteCandidate ..> Note~K~ : becomes, once it passes the rules
+  class Change {
+    <<type, union>>
+    create: kind id string, name?, word?
+    edit: note id, set?, log?
+    rename (deferred, #66 phase Convert)
+    reshape: path, text (deferred, #66 phase Convert)
+  }
+  class Problem {
+    <<interface>>
+    path: string
+    rule: RuleId
+    severity: error or warning
+    message: string
+  }
+  class notes {
+    <<module, public>>
+    load(store, paths) notes and problems
+    save(store, changes, dryRun) notes or problems
+  }
+
+  NoteBase <|-- JobOpportunity : extend
+  NoteBase <|-- Company : extend
+  NoteBase <|-- Contact : extend
+  NoteBase <|-- JobPosting : extend
+  NoteBase <|-- FitCriteria : extend
+  NoteBase <|-- InterviewRound : extend
+  JobOpportunity <.. InterviewRound : Note link
+  Contact <.. InterviewRound : Note links
+  NoteBase <|-- CareerAnswer : extend
+  JobOpportunity <.. CareerAnswer : Note link
+  NoteKind <|.. jobOpportunity : satisfies
+  jobOpportunity --> JobOpportunity : schema
+  Note~K~ *-- JobOpportunity : fields when K is job-opportunity
+  Company <.. JobOpportunity : Note link
+  Company <.. Contact : Note link
+  Contact <.. JobOpportunity : Note links
+  JobOpportunity <.. JobPosting : Note link
+  Change ..> Note~K~ : edits
+  notes ..> Note~K~ : returns
+  notes ..> Change : takes
+  notes ..> Problem : reports

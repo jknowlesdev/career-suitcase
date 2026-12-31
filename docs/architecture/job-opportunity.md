@@ -33,6 +33,10 @@ flowchart TB
 
 **Links the diagram leaves out:** an Interview round names its interviewers, who are Contacts. A Contact can name the Company they work for. A Career answer names the question it answers, but Career questions aren't built yet.
 
+**Below the fields:** a Job opportunity can have Fit, Messages and Remarks. A Career answer always has Answer, the text exactly as sent, and can have Asked and Citations. Both end with History.
+
+**Full map:** [every part, with its fields and links](job-opportunity-parts.mermaid). A filled diamond marks a part that belongs to the opportunity.
+
 **See a fictional example:** [`demo-academy.opportunity.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.opportunity.md), with its parts in the same folder.
 
 ## Stages
@@ -67,4 +71,12 @@ flowchart TB
 
 **What a stage change fills in:** when a change goes through [`save`](../../src/notes/save.ts), it adds a dated line to History and updates the status and dates to match. If the file is edited by hand, `check:note` reports anything that doesn't match.
 
+**What it never fills in:** the close reason. Closing an opportunity as anything but `accepted` needs one, and reopening it needs the old one removed. `save` refuses the change until that's done.
+
 **The arrows show the usual path, not a rule:** `check:note` doesn't stop an opportunity from jumping from `drafting` to `offer`.
+
+## Decided in
+
+- [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83): the parts.
+- [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80): each kind's fields.
+- [What fields and sections does a Job opportunity's root Note carry? (#93)](https://github.com/jknowlesdev/career-suitcase/issues/93): the Job opportunity's own.

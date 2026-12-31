@@ -62,3 +62,36 @@ These files are in the [demo store](../../demo-store/job-search/companies/demo-a
 - **Fit criteria** is always `fit-criteria.md`, because there's only one.
 
 **Names are for people:** the code finds what belongs together through the links inside the files, never by reading a name.
+
+## A longer example
+
+This is how one Company's folder could look later in a job search, with two roles there. It's made up: the demo store has only some of these files.
+
+```
+job-search/
+  companies/
+    demo-academy/
+      demo-academy.company.md
+      demo-academy.opportunity.md
+      demo-academy.posting.md
+      demo-academy.posting.2.md          a repost
+      demo-academy.posting.original.pdf  an Original, beside the Note it fed
+      demo-academy.round.1.screening.md
+      demo-academy.round.2.assessment.md
+      demo-academy.round.2.assessment.brief.pdf  a take-home brief, an Original
+      demo-academy.answer.cover-letter.md
+      demo-academy.data-engineer.opportunity.md  a second role there
+      demo-academy.data-engineer.posting.md
+  contacts/
+    dana-example.contact.md
+  fit-criteria.md                        the one Fit criteria Note
+  views/                                 generated, not built yet
+```
+
+**Originals:** a file kept as it arrived, such as a posting's PDF, sits beside the Note it fed and starts with that Note's name: `demo-academy.posting.original.pdf`. The word before the extension says what it is. `check:note` ignores it. Email text goes in the Job opportunity's Messages section, not in a file.
+
+## Decided in
+
+- [Where do a Job opportunity's Notes live, and how are their files named? (#88)](https://github.com/jknowlesdev/career-suitcase/issues/88): the folders.
+- [Spec: Cutover phase "Kinds", the Job opportunity's Note kinds (#98)](https://github.com/jknowlesdev/career-suitcase/issues/98): the file names, under Store layout.
+- [Where do originals live: a posting's PDF or email, a take-home's brief, and emails beyond Messages? (#96)](https://github.com/jknowlesdev/career-suitcase/issues/96): Originals.

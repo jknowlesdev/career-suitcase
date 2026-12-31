@@ -1,6 +1,6 @@
 # Architecture
 
-The big picture of career-suitcase and what it works with: the private store, GitHub Issues and the upstream Skills. What each part owns, how the parts connect, where the code is heading, and what lies ahead. This page links the decisions and rules rather than restating them: boundaries live in [`docs/adr/`](adr/), code rules in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), step order in the tickets, words in [`GLOSSARY.md`](../GLOSSARY.md). Design terms (module, interface, seam, adapter, depth) are the [`codebase-design` Skill](../.agents/skills/codebase-design/SKILL.md)'s.
+The big picture of career-suitcase and what it works with: the private store, GitHub Issues and the upstream Skills. What each part owns, how the parts connect, and what lies ahead. This page links the decisions and rules rather than restating them: boundaries live in [`docs/adr/`](adr/), code rules in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), step order in the tickets, words in [`GLOSSARY.md`](../GLOSSARY.md). Design terms (module, interface, seam, adapter, depth) are the [`codebase-design` Skill](../.agents/skills/codebase-design/SKILL.md)'s.
 
 **Keep it current:** the change that adds, moves or reshapes a part updates this page in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
 
@@ -63,6 +63,30 @@ flowchart TB
 
 ## 3. Creating and checking Notes
 
+<!-- Older links to #next, a heading this section once had, land here. -->
+<a id="next"></a>
+
+Most Notes are about a Job opportunity: one role the User looked at, whether or not they applied. Each Note is its own file, and an arrow starts at the file that names the other one.
+
+```mermaid
+flowchart TB
+  PARTS["<b>Its own parts</b><br/>postings,<br/>rounds,<br/>answers"]
+  JO["<b>Job<br/>opportunity</b><br/>one role the<br/>User looked at"]
+  CO["<b>Company</b><br/>who the role<br/>is with"]
+  CT["<b>Contact</b><br/>a recruiter or<br/>hiring manager"]
+
+  PARTS -- "belong to" --> JO
+  JO -- "is at" --> CO
+  JO -- "names" --> CT
+
+  style JO stroke-width:3px
+
+  click PARTS href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/job-opportunity.md#parts" "The parts of a Job opportunity" _top
+  click JO href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/job-opportunity.md" "What is a Job opportunity?" _top
+```
+
+**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [its parts](architecture/job-opportunity.md#parts) · [its stages](architecture/job-opportunity.md#stages) · [what a Note kind holds](architecture/notes-module.md#a-note-kind) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names)
+
 `new:note` creates a Note, and `check:note` checks the Notes in a store. Both run the same checks, so `new:note` never creates a file that `check:note` would report as an error.
 
 ```mermaid
@@ -81,7 +105,7 @@ flowchart TB
   click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when a career-suitcase command runs?" _top
 ```
 
-**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names) · [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
+**More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
 
 ### Module map
 
@@ -112,429 +136,6 @@ flowchart TB
 | contact | `src/notes/kinds/contact.ts` | the Contact kind: fields and their formats, link to their Company, part and flat folder, first fields, sections; the warning for a blank `name`; no status and no role | the kinds roster |
 | fit-criteria | `src/notes/kinds/fit-criteria.ts` | the Fit criteria kind: its one Note's part and folder rule, sections by reason; no field of its own | the kinds roster |
 | CLI | `src/cli/` | arguments, printing, exit codes; reading a relative `--store` from the folder the command was started in, and refusing one that is not an existing folder; turning a `./`, `../` or absolute path into a path from the store's root | `pnpm` scripts |
-
-### Now
-
-```mermaid
-flowchart LR
-  CLI["src/cli/<br/>check-note · new-note"] --> R["notes<br/>load · save"]
-  R --> KL["notes/kinds/note-kinds-roster.ts<br/>kinds roster"]
-  KL --> JO["job-opportunity"]
-  KL --> PO["job-posting"]
-  KL --> IR["interview-round"]
-  KL --> CA["career-answer"]
-  KL --> CO["company"]
-  KL --> CT["contact"]
-  KL --> FC["fit-criteria"]
-  JO -. fills .-> KS["notes/note-kind.ts<br/>NoteKind (the seam)"]
-  PO -. fills .-> KS
-  IR -. fills .-> KS
-  CA -. fills .-> KS
-  CO -. fills .-> KS
-  CT -. fills .-> KS
-  FC -. fills .-> KS
-```
-
-The notes module names no kind (**Modules** in `CODING_STANDARDS.md`): a new Note's first History line takes its tag from the kind's `initialHistoryTag`, never from its fields. A kind declares its link fields as data (`links: { company: 'company' }`, the field and the kind it links), so a new link field touches no rule. A kind declares where its Notes go as data too, its `part` and `folder` rule, so no kind computes a path; a Note's Company is found through its link fields, never read from a name. So a Job posting goes beside the opportunity it links, and is named by that opportunity's prefix (`namedByPrefix`), numbered after the first (`numbered`). An Interview round is numbered from 1 (`numbered: 'from-1'`), and its name ends in its category (`endingWord`), which a create gives where another takes a word. A tailored Career answer's name ends the same way, in the Career question it answers: `demo-academy.answer.cover-letter`. Fit criteria has one Note, `folder: 'single'`, so its create takes no name and its Note id is its `part` alone. A link may be blank or a list, such as the root's `hiring_manager` and `recruiters`; an edit's `set` takes one value, so it can set a link but not yet a list of them. A link may also be checked for its form alone, its kind `null` in `links`, such as a tailored Career answer's `question` until phase "Banks" builds the Career question kind. A rule that reads one value sits in the kind's schema and can name its own rule id (`stage-known`); one that reads a field against another, against a section or against History, or that only warns, is in the kind's `rules`. Those rules never see a value another rule has refused, a section that is missing or doubled, or a History that is missing, doubled, malformed or out of order, so one broken thing is one Problem. One that reads another Note is in the kind's `storeRules`: `stage-behind-rounds` warns, on the round, when its opportunity is still at `applied`, and a tailored Career answer's posting quotes are read against its opportunity's Job postings. A kind declares as data the keys no Note stores (`derived`), and a section's starting text.
-
-A kind's `settle` turns the edit a caller asks for into the edit `save` writes: the fields to set and the History line's text. It adds what follows from the edit, leaves a value the caller set for the rules to judge, and writes nothing that already holds. Only the Job opportunity has one.
-
-A Job opportunity's body is `Fit`, `Messages` and `Remarks`, each optional, then `History`. A new one has two `###` headings under `Fit`, `Fit criteria` and `Job posting`; each `Messages` entry is a `###` heading with its date and sender, `### 2026-12-10: from Dana Example`, then the pasted text. No rule reads either layout. A stage move is a History line tagged with the stage, `- 2026-12-11: applied: sent the application`. An edit that sets a new `stage` writes that line, with its `log` as the prose, and settles `status` from the stage and `applied` and `last_contact` from the tagged lines; a logged `contact:` line moves `last_contact`. `close_reason` is the caller's to set, and to blank when the stage reopens. A new one has a blank `role` and `source`, each a `field-invalid` warning until filled; so is a new Company's or Contact's `name`, and a new Job posting's `title`.
-
-A tailored Career answer's body is `Asked` (optional), `Answer` (required, the text exactly as sent), `Citations` (optional) and `History`. `Citations` is a pipe table with the columns `Passage`, `Posting`, `Facts` and `Story`, in any order. `citation-broken` reports a table whose header or divider line can't be read; a row with a cell too many; a passage not in `Answer`; a posting quote in none of the opportunity's Job postings, under their headings but History; and a row with no fact, any text being a fact id until phase "Banks". It is a warning while `status` is `draft`, else an error. A quote is exact, Markdown marks and all: it may run over a wrapped line, never from one paragraph, list item or heading into the next, and never starts or ends inside a word or number. `sentence-uncovered` warns for each `Answer` sentence that no passage shares a letter or digit with. A sentence ends at a block's end, or at `.`, `!`, `?` or `…` before a space and anything but a lowercase letter. `answer-within-limit` counts `Answer` as a form counts the pasted text: the source as written, Markdown marks and all, without the whitespace at its two ends; characters as UTF-16 code units with each line break 1, and words as the runs between spaces and line breaks. An answer over a limit is a warning while `status` is `draft`, and an error at `ready` and `sent`, or when `status` is itself refused.
-
-### Next
-
-The notes module's shape and types were decided in [ADR 0007](adr/0007-notes-module-load-and-save.md) and built in [Cutover phase "Deepen": deepen the notes module to load and save (#114)](https://github.com/jknowlesdev/career-suitcase/issues/114); what is still ahead is marked deferred. The store's layout and kinds were decided in [Which Note kinds does the private store have, and how do they link? (#24)](https://github.com/jknowlesdev/career-suitcase/issues/24), [How should the Fact bank and Impact log be stored? (#22)](https://github.com/jknowlesdev/career-suitcase/issues/22), [How does a new Note get created, starting with a Job opportunity? (#32)](https://github.com/jknowlesdev/career-suitcase/issues/32) and [How are answers to application and interview questions built from structured parts? (#34)](https://github.com/jknowlesdev/career-suitcase/issues/34); read them before designing in this module.
-
-Files and who calls what. Dashed is deferred to its first caller, or a type-only relation; more kinds take the same shape as `job-opportunity.ts`.
-
-```mermaid
-flowchart TB
-  file[("demo-academy.opportunity.md<br/>front matter + body")]
-
-  subgraph notes["src/notes/"]
-    direction TB
-    subgraph nk["note-kind.ts (internal)"]
-      NB["NoteBase<br/>Zod: schema · id"]
-      NK["interface NoteKind<br/>kindId · schema · part · folder · takesWord · namedByPrefix · numbered · endingWord · initial · initialHistoryTag · rules · storeRules · derived · links · sections · settle"]
-    end
-    subgraph kinds["kinds/"]
-      JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunity"]
-      CO["company.ts<br/>Company (schema + type)<br/>company"]
-      CT["contact.ts<br/>Contact (schema + type)<br/>contact"]
-      PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPosting"]
-      IR["interview-round.ts<br/>InterviewRound · RoundCategory (schema + type)<br/>interviewRound"]
-      FC["fit-criteria.ts<br/>FitCriteria (schema + type)<br/>fitCriteria"]
-      CA["career-answer.ts<br/>CareerAnswer (schema + type)<br/>careerAnswer"]
-      KL["note-kinds-roster.ts<br/>kindIds · noteKinds (closed lists)"]
-    end
-    PR["problem.ts<br/>Problem · RuleId · problem()"]
-    NT["note.ts<br/>Note#60;Kind#62;"]
-    CH["change.ts<br/>Change"]
-    NC["note-candidate.ts<br/>NoteCandidate: a file's text ⇄ its fields and body"]
-    RU["rules.ts<br/>checkFile: is this file a Note?<br/>the checks behind each Problem"]
-    SR["store-rules.ts<br/>checkInStore: is a Note's id its own, do its links name Notes of the right kind, and is it in its folder?"]
-    NL["note-link.ts<br/>[[note id]] in the file ⇄ Note id for callers"]
-    PL["placement.ts<br/>every folder and name, from each kind's part and folder rule"]
-    PA["pay.ts<br/>pay fields and pay-range-order"]
-    BO["body.ts<br/>a body's sections, blocks, table rows and History lines: date, tag, prose<br/>(read-only mdast-util-from-markdown)"]
-    PS["prose.ts<br/>a section's quotes and sentences"]
-    FS["field-schemas.ts<br/>field schemas more than one kind uses, and the warning for a blank field"]
-    LO["load.ts<br/>load: read and check, never write"]
-    SA["save.ts<br/>save: the only write path"]
-    API["index.ts (public, exports only, names no kind)<br/>load · save · kindIds, and the types callers read"]
-  end
-
-  NB -- ".extend" --> JO
-  NB -- ".extend" --> CO
-  NB -- ".extend" --> CT
-  NB -- ".extend" --> PO
-  NB -- ".extend" --> FC
-  NB -- ".extend" --> IR
-  IR -. "satisfies" .-> NK
-  IR --> KL
-  NL -- "NoteLink" --> IR
-  FS --> IR
-  PL -- "noteId" --> IR
-  NB -- ".extend" --> CA
-  CA -. "satisfies" .-> NK
-  CA --> KL
-  NL -- "NoteLink" --> CA
-  PL -- "noteId" --> CA
-  JO -. "satisfies" .-> NK
-  CO -. "satisfies" .-> NK
-  CT -. "satisfies" .-> NK
-  PO -. "satisfies" .-> NK
-  FC -. "satisfies" .-> NK
-  JO --> KL
-  CO --> KL
-  CT --> KL
-  PO --> KL
-  FC --> KL
-  CO -- "part" --> JO
-  JO -- "part" --> PO
-  JO -- "part" --> IR
-  JO -- "part" --> CA
-  KL -- "kindIds" --> API
-  KL --> RU
-  KL --> SA
-  KL --> SR
-  NL -- "NoteLink" --> JO
-  NL -- "NoteLink" --> PO
-  NL -- "NoteLink" --> CT
-  FS --> JO
-  FS --> CO
-  FS --> CT
-  FS --> PO
-  NL --> SR
-  NL --> SA
-  NL --> PL
-  PL -- "noteId" --> JO
-  PL -- "noteId" --> PO
-  PA --> JO
-  PA --> PO
-  PL --> SA
-  PL --> SR
-  PL --> LO
-  BO --> RU
-  BO --> NC
-  BO --> SA
-  BO --> JO
-  BO -- "pipeRows" --> CA
-  BO --> NT
-  BO --> PS
-  PS --> CA
-  NT -- "sectionsOf" --> CA
-  NT --> SR
-  RU -- "checkFile" --> LO
-  RU -- "checkFile" --> SA
-  SR -- "checkInStore" --> LO
-  SR -- "checkInStore" --> SA
-  LO -- "load" --> SA
-  NC -- "readCandidate" --> RU
-  NC --> SA
-  NC -.-> NT
-  PR --> NC
-  PR --> RU
-  PR --> SR
-  PR --> LO
-  PR --> SA
-  NT --> RU
-  NT -.-> LO
-  NT -.-> SA
-  CH -.-> SA
-  LO --> API
-  SA --> API
-  LO -- "reads" --> file
-  SA -- "splices" --> file
-
-  cli["src/cli/<br/>check:note · new:note"] --> API
-  tests["tests"] --> API
-  hook["pre-commit hook"] -- "runs" --> tests
-  skill["/job-search Skill"] -.-> adapter["JSON CLI adapter, ifMatch<br/>(deferred: first Skill call)"]
-  adapter -.-> API
-```
-
-The types, with each kind's own fields.
-
-```mermaid
-classDiagram
-  direction TB
-
-  class NoteBase {
-    <<Zod schema, internal>>
-    schema: string
-    id: string
-  }
-  class JobOpportunity {
-    <<Zod schema + type>>
-    schema: job-opportunity/v1
-    company: Note link
-    status: open or closed
-    stage: Stage
-    close_reason: CloseReason or blank
-    fit, source, role
-    applied, last_contact: date or blank
-    recruiters: Note links
-    hiring_manager: Note link or blank
-    pay pairs, pay_period
-  }
-  class Company {
-    <<Zod schema + type>>
-    schema: company/v1
-    name: string or blank
-    website: URL or blank
-  }
-  class Contact {
-    <<Zod schema + type>>
-    schema: contact/v1
-    name, title, agency: string or blank
-    company: Note link or blank
-    email, phone, linkedin_url: or blank
-  }
-  class JobPosting {
-    <<Zod schema + type>>
-    schema: job-posting/v1
-    opportunity: Note link
-    captured: date
-    listing_url, apply_url: URL or blank
-    title: string or blank
-    date_posted, valid_through: date or blank
-    posting_id: string or blank
-    locations: string list
-    work_mode, employment_type: value or blank
-    pay_posted_min, pay_posted_max: number or blank
-    pay_period: year, hour or blank
-  }
-  class FitCriteria {
-    <<Zod schema + type>>
-    schema: fit-criteria/v1
-  }
-  class InterviewRound {
-    <<Zod schema + type>>
-    schema: interview-round/v1
-    opportunity: Note link
-    category: screening, interview or assessment
-    status: unscheduled, scheduled, done, passed, rejected or cancelled
-    date: date or blank
-    interviewers: Note links
-  }
-  class CareerAnswer {
-    <<Zod schema + type>>
-    schema: career-answer/v1
-    opportunity, question: Note links
-    status: draft, ready or sent
-    limit_words, limit_chars: number or blank
-  }
-  class NoteKind {
-    <<interface>>
-    kindId: KindId
-    schema: ZodType
-    part: last part of the name, or a single Note's whole name
-    folder: own, companyVia a link field, flat, or single
-    takesWord?: boolean
-    namedByPrefix?: boolean
-    numbered?: boolean or from-1
-    endingWord?: schema of the word a name ends in
-    initial(name, word, today) fields
-    initialHistoryTag?: string
-    rules?(fields, sections, headings, history) broken rules
-    storeRules?(fields, notesById, sections) broken rules
-    derived?: keys never stored
-    links?: field to kind id, or null for form only
-    sections: Section[]
-    settle(input) edit
-  }
-  class Section {
-    <<interface>>
-    name: string
-    required: boolean
-    startingText?: string
-  }
-  NoteKind *-- Section : sections, in order, History last
-  class jobOpportunity {
-    <<kind object>>
-    kindId: job-opportunity
-    schema: JobOpportunity
-  }
-  class Note~K~ {
-    <<type, derived>>
-    kind: K
-    path: string
-    id: string
-    fields: FieldsOf~K~
-    text: string
-  }
-  class NoteCandidate {
-    <<interface, internal>>
-    path: string
-    text: string
-    fields: Record
-    body: string
-    headings: Heading[]
-    blocks: Block[]
-    history: HistoryLine[]
-    frontMatter?: start, end
-  }
-  NoteCandidate ..> Note~K~ : becomes, once it passes the rules
-  class Change {
-    <<type, union>>
-    create: kind id string, name?, word?, set?
-    edit: note id, set?, log?
-    rename (deferred, #66 phase Convert)
-    reshape: path, text (deferred, #66 phase Convert)
-  }
-  class Problem {
-    <<interface>>
-    path: string
-    rule: RuleId
-    severity: error or warning
-    message: string
-  }
-  class notes {
-    <<module, public>>
-    load(store, paths) notes and problems
-    save(store, changes, dryRun) notes or problems
-  }
-
-  NoteBase <|-- JobOpportunity : extend
-  NoteBase <|-- Company : extend
-  NoteBase <|-- Contact : extend
-  NoteBase <|-- JobPosting : extend
-  NoteBase <|-- FitCriteria : extend
-  NoteBase <|-- InterviewRound : extend
-  JobOpportunity <.. InterviewRound : Note link
-  Contact <.. InterviewRound : Note links
-  NoteBase <|-- CareerAnswer : extend
-  JobOpportunity <.. CareerAnswer : Note link
-  NoteKind <|.. jobOpportunity : satisfies
-  jobOpportunity --> JobOpportunity : schema
-  Note~K~ *-- JobOpportunity : fields when K is job-opportunity
-  Company <.. JobOpportunity : Note link
-  Company <.. Contact : Note link
-  Contact <.. JobOpportunity : Note links
-  JobOpportunity <.. JobPosting : Note link
-  Change ..> Note~K~ : edits
-  notes ..> Note~K~ : returns
-  notes ..> Change : takes
-  notes ..> Problem : reports
-```
-
-A Job opportunity's parts, decided in [Which parts of a Job opportunity get their own Note kind? (#83)](https://github.com/jknowlesdev/career-suitcase/issues/83). The root holds stage, status and History, drawn first. A part the root owns (`*--`) links up to it with `opportunity` and exists only for it; a Note the root only references (`-->`), such as its Company or a Contact, is shared and outlives it. Each kind's fields were decided on [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80), the root's in [What fields and sections does a Job opportunity's root Note carry? (#93)](https://github.com/jknowlesdev/career-suitcase/issues/93). Where the files live is below.
-
-```mermaid
-classDiagram
-  direction TB
-
-  class JobOpportunity {
-    <<root Note>>
-    stage, status, close_reason, fit
-    applied, last_contact: written by save, checked against History
-    company: Note link, a stand-in while the client is unnamed
-    role, source
-    recruiters, hiring_manager: Note links
-    pay_posted_min/_max, pay_ask_min/_max, pay_period
-    Fit, Messages, Remarks and History sections
-  }
-  class Company {
-    <<Note kind>>
-    name, website
-    Research and History sections
-  }
-  class JobPosting {
-    <<Note kind>>
-    opportunity: Note link
-    captured, title, listing_url, apply_url
-    date_posted, valid_through, posting_id
-    locations, work_mode, employment_type
-    pay_posted_min/_max, pay_period
-    eight optional sections and History
-  }
-  class InterviewRound {
-    <<Note kind>>
-    opportunity: Note link
-    category, status, date
-    interviewers: Note links
-    Prep, Debrief, Thank-you and History sections
-  }
-  class CareerAnswer {
-    <<Note kind, tailored>>
-    opportunity, question: Note links
-    status, limit_words, limit_chars
-    Asked, Answer, Citations and History sections
-  }
-  class Contact {
-    <<Note kind>>
-    name, title, agency
-    email, phone, linkedin_url
-    company: Note link, blank for an agency recruiter
-    Remarks and History sections
-  }
-  class CareerQuestion {
-    <<Note kind>>
-  }
-  class InterviewGuide {
-    <<generated view>>
-  }
-
-  JobOpportunity --> Company : company
-  JobOpportunity *-- JobPosting : opportunity
-  JobOpportunity *-- InterviewRound : opportunity
-  JobOpportunity *-- CareerAnswer : opportunity
-  JobOpportunity --> Contact : recruiters, hiring_manager
-  InterviewRound --> Contact : interviewers
-  Contact --> Company : company
-  CareerQuestion <.. CareerAnswer : question
-  InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
-```
-
-Where the files live, decided in [Where do a Job opportunity's Notes live, and how are their files named? (#88)](https://github.com/jknowlesdev/career-suitcase/issues/88), and how they are named, in the Store layout of [Spec: Cutover phase "Kinds", the Job opportunity's Note kinds (#98)](https://github.com/jknowlesdev/career-suitcase/issues/98). Each Company has one folder, holding its Company Note and every opportunity's root and owned parts; Contacts are shared across Companies, so they sit in one flat folder. A Company Note is `<co>.company` and an opportunity `<co>[.<word>].opportunity`: the first at a Company is bare, and a later one takes a word the User picks. That `<co>[.<word>]` is the prefix its parts share: `<prefix>.posting[.<n>]`, `<prefix>.round.<n>.<category>`, numbered from 1 across the opportunity, and `<prefix>.answer.<question>`. A Contact is `<first>-<last>[.<word>].contact`. Fit criteria is the store's one Note of its kind, `job-search/fit-criteria.md`. The links carry who owns what; the folders only group, and no code reads meaning from a name.
-
-```
-job-search/
-  companies/
-    demo-academy/
-      demo-academy.company.md
-      demo-academy.opportunity.md
-      demo-academy.posting.md
-      demo-academy.posting.2.md          a repost
-      demo-academy.posting.original.pdf  an Original, beside the Note it fed
-      demo-academy.round.1.screening.md
-      demo-academy.round.2.assessment.md
-      demo-academy.round.2.assessment.brief.pdf  a take-home brief, an Original
-      demo-academy.answer.cover-letter.md
-      demo-academy.data-engineer.opportunity.md  a second role there
-      demo-academy.data-engineer.posting.md
-  contacts/
-    dana-example.contact.md
-  fit-criteria.md                        the one Fit criteria Note
-  views/                                 generated
-```
-
-An **Original** sits beside the Note it fed as `<note-stem>.<label>.<ext>`, the label a kebab-case word for what it is; the shared stem is the link, so no field holds it, and the check reads only `.md` files. Email text goes in the root's `Messages` section, not in files. Decided in [Where do originals live: a posting's PDF or email, a take-home's brief, and emails beyond Messages? (#96)](https://github.com/jknowlesdev/career-suitcase/issues/96).
-
-Placement lives once: each kind declares its `part` and its `folder` rule, and the internal `placement.ts` in the notes module computes every folder and name. A Note outside its Company's folder, a Contact outside `contacts/`, or a Fit criteria Note anywhere but `job-search/fit-criteria.md`, is a Problem (`note-misplaced`); a Contact's `company` link never places it. Built so far: the Company Note, the opportunity, the Job posting and Interview round with their numbers, the tailored Career answer, the Contact and Fit criteria.
 
 ## 4. Ahead
 
