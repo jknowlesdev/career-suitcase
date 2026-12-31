@@ -61,11 +61,11 @@ These files are in the [demo store](../../demo-store/job-search/companies/demo-a
 - **Contacts** are named for the person, as in `dana-example.contact.md`.
 - **Fit criteria** is always `fit-criteria.md`, because there's only one.
 
-**Names are for people:** the code finds what belongs together through the links inside the files, never by reading a name.
+**Names are for people:** the code finds what belongs together through the links inside the files, never by reading a name. The folders only group them.
 
 ## A longer example
 
-This is how one Company's folder could look later in a job search, with two roles there. It's made up: the demo store has only some of these files.
+This is how `job-search/` could look later on, with two roles at one Company. It's made up: the demo store has only some of these files.
 
 ```
 job-search/
@@ -88,7 +88,7 @@ job-search/
   views/                                 generated, not built yet
 ```
 
-**Originals:** a file kept as it arrived, such as a posting's PDF, sits beside the Note it fed and starts with that Note's name: `demo-academy.posting.original.pdf`. The word before the extension says what it is. `check:note` ignores it. Email text goes in the Job opportunity's Messages section, not in a file.
+**Originals:** a file kept as it arrived, such as a posting's PDF, sits beside the Note it fed and starts with that Note's name: `demo-academy.posting.original.pdf`. That shared name is what ties it to the Note, so no field lists it. The word before the extension, in kebab-case, says what it is. `check:note` ignores it, because it reads only `.md` files. Email text goes in the Job opportunity's Messages section, not in a file.
 
 ## Decided in
 

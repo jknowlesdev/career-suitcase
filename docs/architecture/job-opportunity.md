@@ -35,7 +35,7 @@ flowchart TB
 
 **Below the fields:** a Job opportunity can have Fit, Messages and Remarks. A Career answer always has Answer, the text exactly as sent, and can have Asked and Citations. Both end with History.
 
-**Full map:** [every part, with its fields and links](job-opportunity-parts.mermaid). A filled diamond marks a part that belongs to the opportunity.
+**Full map:** [every part, with its fields and links](job-opportunity-parts.mmd). A filled diamond marks a part that belongs to the opportunity. A dashed arrow involves something not built yet.
 
 **See a fictional example:** [`demo-academy.opportunity.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.opportunity.md), with its parts in the same folder.
 
@@ -69,9 +69,9 @@ flowchart TB
 - `rejected`: the Company said no.
 - `unresponsive`: the Company never answered, or stopped answering.
 
-**What a stage change fills in:** when a change goes through [`save`](../../src/notes/save.ts), it adds a dated line to History and updates the status and dates to match. If the file is edited by hand, `check:note` reports anything that doesn't match.
+**What a stage change fills in:** when a change goes through [`save`](../../src/notes/save.ts), it adds a dated line to History and updates the status and dates to match. No other kind does this yet. If the file is edited by hand, `check:note` reports anything that doesn't match.
 
-**What it never fills in:** the close reason. Closing an opportunity as anything but `accepted` needs one, and reopening it needs the old one removed. `save` refuses the change until that's done.
+**What it never fills in:** the close reason. Closing an opportunity as anything but `accepted` needs one, and reopening it needs the field blanked. For `skipped`, `withdrawn` and `declined`, the History line must also say why. `save` refuses the change until that's done.
 
 **The arrows show the usual path, not a rule:** `check:note` doesn't stop an opportunity from jumping from `drafting` to `offer`.
 

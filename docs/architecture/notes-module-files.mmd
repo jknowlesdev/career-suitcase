@@ -1,6 +1,6 @@
-%% The full map of the Notes module's files, and which file uses which. Start from the small one: notes-module.md, "Files".
-%% Most arrows point from a file to the one that uses it. The callers outside src/notes/, "reads" and "splices" point the other way, at what is used.
-%% Dashed: deferred to its first caller, or a relation between types only.
+%% The full map of the Notes module's files, and the main links between them. Start from the small one: notes-module.md, "Files".
+%% Most arrows point from a file to the one that uses it. The callers outside src/notes/, "satisfies", "reads" and "splices" point the other way, at what is used.
+%% Dashed: deferred to its first caller, or a relation between types only. Most type-only imports are left out.
 %% More Note kinds take the same shape as job-opportunity.ts.
 flowchart TB
   file[("demo-academy.opportunity.md<br/>front matter + body")]
@@ -68,6 +68,8 @@ flowchart TB
   JO -- "part" --> PO
   JO -- "part" --> IR
   JO -- "part" --> CA
+  nk -- "schemaOf" --> KL
+  nk -- "schemaOf" --> SA
   KL -- "kindIds" --> API
   KL --> RU
   KL --> SA

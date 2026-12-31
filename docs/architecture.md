@@ -2,7 +2,7 @@
 
 The big picture of career-suitcase and what it works with: the private store, GitHub Issues and the upstream Skills. What each part owns, how the parts connect, and what lies ahead. This page links the decisions and rules rather than restating them: boundaries live in [`docs/adr/`](adr/), code rules in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), step order in the tickets, words in [`GLOSSARY.md`](../GLOSSARY.md). Design terms (module, interface, seam, adapter, depth) are the [`codebase-design` Skill](../.agents/skills/codebase-design/SKILL.md)'s.
 
-**Keep it current:** the change that adds, moves or reshapes a part updates this page in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
+**Keep it current:** the change that adds, moves or reshapes a part updates this page, and the pages and full maps in [`docs/architecture/`](architecture/), in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
 
 ## 1. Outside career-suitcase
 
@@ -103,6 +103,8 @@ flowchart TB
   CHECKS -- "use the rules of" --> KINDS
 
   click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when a career-suitcase command runs?" _top
+  click KINDS href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/notes-module.md#a-note-kind" "A Note kind" _top
+  click STORE href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/store-layout.md" "Where does each Note live?" _top
 ```
 
 **More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
