@@ -19,7 +19,7 @@ An extension to the installed `/implement-spec` Skill: how the User follows a ru
 Once every ticket is merged, in this order:
 
 1. **Review.** Run `/code-review` on the branch. One fresh implementer fixes what it and the User find, and its work merges as a ticket's does.
-2. **Architecture.** Read `docs/architecture.md`, and every page and full map in `docs/architecture/`, end to end against the code, and fix what is stale.
+2. **Architecture.** Read `docs/architecture.md`, and every page and full diagram in `docs/architecture/`, end to end against the code, and fix what is stale.
 3. **Condense** the history once, after the last fix, per **Settled: ready to merge** in `docs/agents/commits.md`. Keep the old tip as a `backup/` branch; done when `git diff` between the two is empty.
 4. **Reading guide.** Give the User the order to read the commits in, what to look for and what to skip, in short sittings.
 5. **PR.** Build its body from the reading guide, per **Link a PR to its issue** in `docs/agents/issue-tracker.md`, and name each commit that changes a rule or an agent doc. The push and the merge into `main` each need their own yes.

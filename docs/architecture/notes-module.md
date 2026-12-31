@@ -37,7 +37,7 @@ flowchart TB
 
 **Not in the diagram:** `save` also uses the list of kinds directly, to start a new Note. Smaller helper files, such as [`placement.ts`](../../src/notes/placement.ts) for folders and file names, are in the [module map](../architecture.md#module-map).
 
-**Full map:** [every file, and the main links between them](diagrams/notes-module-files.mmd). There, most arrows point the other way, from a file to the one that uses it. A dashed line is a part not built yet, or a link between types only.
+**Full diagram:** [every file, and the main links between them](diagrams/notes-module-files.mmd). There, most arrows point the other way, from a file to the one that uses it. A dashed line is a part not built yet, or a link between types only.
 
 ## A Note kind
 
@@ -72,7 +72,7 @@ flowchart LR
 
 **The full shape:** every part a kind can have is listed in [`note-kind.ts`](../../src/notes/note-kind.ts).
 
-**Full map:** [the main types, with each kind's fields](diagrams/notes-module-types.mmd). "Deferred" there means not built yet.
+**Full diagram:** [the main types, with each kind's fields](diagrams/notes-module-types.mmd). "Deferred" there means not built yet.
 
 **See a fictional example:** [`demo-academy.company.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.company.md).
 

@@ -25,4 +25,4 @@ A link field in a **Note**'s front matter holds a **Note link**: the target's **
 - A Note may open with an H1 title before its first section: the checker ignores it, `save` never writes one, and conversion keeps it.
 - The CLI defaults to the **Demo store**; the private store is named with `--store <path>`, so a command without `--store` never touches private data.
 - The stage vocabulary of a Job opportunity is not decided here: it moved to [Map: the Job opportunity data model (#80)](https://github.com/jknowlesdev/career-suitcase/issues/80).
-- Diagrams of the layout and types: [How does the Notes module work?](../architecture/notes-module.md), with the full maps in [`notes-module-files.mmd`](../architecture/diagrams/notes-module-files.mmd) and [`notes-module-types.mmd`](../architecture/diagrams/notes-module-types.mmd).
+- Diagrams of the layout and types: [How does the Notes module work?](../architecture/notes-module.md), with the full diagrams in [`notes-module-files.mmd`](../architecture/diagrams/notes-module-files.mmd) and [`notes-module-types.mmd`](../architecture/diagrams/notes-module-types.mmd).

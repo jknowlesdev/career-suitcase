@@ -2,7 +2,13 @@
 
 The big picture of career-suitcase and what it works with: the private store, GitHub Issues and the upstream Skills. What each part owns, how the parts connect, and what lies ahead. This page links the decisions and rules rather than restating them: boundaries live in [`docs/adr/`](adr/), code rules in [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), step order in the tickets, words in [`GLOSSARY.md`](../GLOSSARY.md). Design terms (module, interface, seam, adapter, depth) are the [`codebase-design` Skill](../.agents/skills/codebase-design/SKILL.md)'s.
 
-**Keep it current:** the change that adds, moves or reshapes a part updates this page, and the pages and full maps in [`docs/architecture/`](architecture/), in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
+**Keep it current:** the change that adds, moves or reshapes a part updates this page, and the pages and full diagrams in [`docs/architecture/`](architecture/), in the same PR or commit. Where a future home is a guess, it says so; fog stays marked as fog.
+
+## Full diagrams
+
+- [Job opportunity parts](architecture/diagrams/job-opportunity-parts.mmd): the Notes that make up a Job opportunity, with their fields and links.
+- [Notes module files](architecture/diagrams/notes-module-files.mmd): the code files that read, check and write Notes, and how they connect.
+- [Notes module types](architecture/diagrams/notes-module-types.mmd): the main types in that code, with each Note kind's fields.
 
 ## 1. Outside career-suitcase
 
@@ -85,7 +91,7 @@ flowchart TB
   click JO href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/job-opportunity.md" "What is a Job opportunity?" _top
 ```
 
-**Full map of this diagram:** [every part of a Job opportunity, with its fields and links](architecture/diagrams/job-opportunity-parts.mmd)
+**Full diagram:** [every part of a Job opportunity, with its fields and links](architecture/diagrams/job-opportunity-parts.mmd)
 
 **More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [its parts](architecture/job-opportunity.md#parts) · [its stages](architecture/job-opportunity.md#stages) · [what a Note kind holds](architecture/notes-module.md#a-note-kind) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names)
 
@@ -109,7 +115,7 @@ flowchart TB
   click STORE href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/store-layout.md" "Where does each Note live?" _top
 ```
 
-**Full maps of this diagram:** [every file in the Notes module, and the main links between them](architecture/diagrams/notes-module-files.mmd) · [the main types, with each Note kind's fields](architecture/diagrams/notes-module-types.mmd)
+**Full diagrams:** [every file in the Notes module, and the main links between them](architecture/diagrams/notes-module-files.mmd) · [the main types, with each Note kind's fields](architecture/diagrams/notes-module-types.mmd)
 
 **More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
 
