@@ -4,7 +4,7 @@ An extension to the installed `/implement-spec` Skill: how the User follows a ru
 
 ## Each ticket
 
-**Batches.** Before building, group the tickets into batches of two or three and show the User the list, with the one thing each ticket makes work. Recommend which tickets to build with the User through `/implement`: the ones they would most want to explain. Run `/code-review` on each batch before its recap. End each batch with a recap: one small diagram, one real example the User can run, and the decisions made inside it. When the batch changed `docs/architecture.md`, recap from its diagram. Then answer the User's questions, for as long as they have any. The next batch starts when the User says go.
+**Batches.** Before building, group the tickets into batches of two or three and show the User the list, with the one thing each ticket makes work. Recommend which tickets to build with the User through `/implement`: the ones they would most want to explain. Run `/code-review` on each batch before its recap. End each batch with a recap: one small diagram, one real example the User can run, and the decisions made inside it. When the batch changed a diagram in `docs/architecture.md` or `docs/architecture/`, recap from it. Then answer the User's questions, for as long as they have any. The next batch starts when the User says go.
 
 1. **Brief.** Run up to three implementers at once, per `docs/agents/subagents.md`. Beyond the ticket, each brief says:
    - Commit with plain `git commit` from inside the worktree. The guard hook skips its dialog only for that form; `git -C <path> commit` stops the User at every commit.
@@ -19,7 +19,7 @@ An extension to the installed `/implement-spec` Skill: how the User follows a ru
 Once every ticket is merged, in this order:
 
 1. **Review.** Run `/code-review` on the branch. One fresh implementer fixes what it and the User find, and its work merges as a ticket's does.
-2. **Architecture.** Read `docs/architecture.md` end to end against the code, and fix what is stale.
+2. **Architecture.** Read `docs/architecture.md`, and every page and full map in `docs/architecture/`, end to end against the code, and fix what is stale.
 3. **Condense** the history once, after the last fix, per **Settled: ready to merge** in `docs/agents/commits.md`. Keep the old tip as a `backup/` branch; done when `git diff` between the two is empty.
 4. **Reading guide.** Give the User the order to read the commits in, what to look for and what to skip, in short sittings.
 5. **PR.** Build its body from the reading guide, per **Link a PR to its issue** in `docs/agents/issue-tracker.md`, and name each commit that changes a rule or an agent doc. The push and the merge into `main` each need their own yes.
