@@ -11,7 +11,7 @@ career-suitcase is one public repo. This is what it works with: the User, their 
 ```mermaid
 flowchart TB
   U["The User"]
-  AG["Agents<br/>such as<br/>Claude Code"]
+  AG["Agents<br/>running in<br/>Claude Code"]
   SK["Upstream Skills<br/>by other people"]
   CS["<b>career-suitcase</b><br/>this public repo:<br/>rules, code,<br/>demo data"]
   GH["GitHub Issues<br/>plan and tickets"]
@@ -28,7 +28,7 @@ flowchart TB
 ```
 
 - **The User:** the person interacting with this repo, through its agents, its commands or its files. One person for now; the full definition is in [`GLOSSARY.md`](../GLOSSARY.md).
-- **Agents:** do the work with the User, following the Steering Engine: the rules, Skills and decisions in this repo, starting from [`AGENTS.md`](../AGENTS.md).
+- **Agents:** do the work with the User. An agent is an AI model and a harness working together: the model (Claude) decides the next step, and the harness (Claude Code) gives it tools and carries the step out. Anthropic explains this in [How Claude Code works](https://code.claude.com/docs/en/how-claude-code-works). Agents here follow the Steering Engine: the rules, Skills and decisions in this repo, starting from [`AGENTS.md`](../AGENTS.md).
 - **Private store:** the User's Notes. The Steering Engine and the definitions are public; the data stays outside: [ADR 0001](adr/0001-engine-lives-in-public-career-suitcase.md), [ADR 0002](adr/0002-definitions-in-career-suitcase-data-outside.md), [ADR 0003](adr/0003-private-store-local-boundaries-at-push.md). Its Notes are moving from hand-made formats onto the definitions: [Cutover: the private store onto the schemas (#66)](https://github.com/jknowlesdev/career-suitcase/issues/66).
 - **GitHub Issues:** the plan and its order; how agents use it is in [`docs/agents/issue-tracker.md`](agents/issue-tracker.md).
 - **Upstream Skills:** installed and pinned in [`skills-lock.json`](../skills-lock.json); updates follow [`docs/agents/dependency-updates.md`](agents/dependency-updates.md).
