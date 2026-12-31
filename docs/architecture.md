@@ -117,7 +117,7 @@ flowchart TB
 
 **Full diagrams:** [every file in the Notes module, and the main links between them](architecture/diagrams/notes-module-files.mmd) · [the main types, with each Note kind's fields](architecture/diagrams/notes-module-types.mmd)
 
-**More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
+**More details:** [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md) · [when a file counts as a Note](architecture/notes-module.md#from-file-to-note)
 
 ### Module map
 
