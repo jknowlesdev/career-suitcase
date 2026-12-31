@@ -7,7 +7,7 @@ The shared vocabulary for career-suitcase: the public home of the **Steering Eng
 ### People
 
 **User**:
-The one person career-suitcase belongs to, who works with the agents.
+The person interacting with career-suitcase: they work with its agents, run its commands and keep their **Notes** in the **private store**. One person for now; someone who only reads the repo is a visitor.
 _Avoid_: owner, me, the person's name
 
 ### career-suitcase, the Steering Engine, and where they run

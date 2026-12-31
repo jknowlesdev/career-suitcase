@@ -1,0 +1,130 @@
+%% The full diagram of the Notes module's files, and the main links between them. Start from the small one: ../notes-module.md, "Files".
+%% Most arrows point from a file to the one that uses it. The callers outside src/notes/, "satisfies", "reads" and "splices" point the other way, at what is used.
+%% Dashed: deferred to its first caller, or a relation between types only. Most type-only imports are left out.
+%% More Note kinds take the same shape as job-opportunity.ts.
+flowchart TB
+  file[("demo-academy.opportunity.md<br/>front matter + body")]
+
+  subgraph notes["src/notes/"]
+    direction TB
+    subgraph nk["note-kind.ts (internal)"]
+      NB["NoteBase<br/>Zod: schema · id"]
+      NK["interface NoteKind<br/>kindId · schema · part · folder · takesWord · namedByPrefix · numbered · endingWord · initial · initialHistoryTag · rules · storeRules · derived · links · sections · settle"]
+    end
+    subgraph kinds["kinds/"]
+      JO["job-opportunity.ts<br/>JobOpportunity (schema + type)<br/>jobOpportunity"]
+      CO["company.ts<br/>Company (schema + type)<br/>company"]
+      CT["contact.ts<br/>Contact (schema + type)<br/>contact"]
+      PO["job-posting.ts<br/>JobPosting (schema + type)<br/>jobPosting"]
+      IR["interview-round.ts<br/>InterviewRound · RoundCategory (schema + type)<br/>interviewRound"]
+      FC["fit-criteria.ts<br/>FitCriteria (schema + type)<br/>fitCriteria"]
+      CA["career-answer.ts<br/>CareerAnswer (schema + type)<br/>careerAnswer"]
+      KL["note-kinds-roster.ts<br/>kindIds · noteKinds (closed lists)"]
+    end
+    PR["problem.ts<br/>Problem · RuleId · problem()"]
+    NT["note.ts<br/>Note#60;Kind#62;"]
+    CH["change.ts<br/>Change"]
+    NC["note-candidate.ts<br/>NoteCandidate: a file's text ⇄ its fields and body"]
+    RU["rules.ts<br/>checkFile: is this file a Note?<br/>the checks behind each Problem"]
+    SR["store-rules.ts<br/>checkInStore: is a Note's id its own, do its links name Notes of the right kind, and is it in its folder?"]
+    NL["note-link.ts<br/>[[note id]] in the file ⇄ Note id for callers"]
+    PL["placement.ts<br/>every folder and name, from each kind's part and folder rule"]
+    PA["pay.ts<br/>pay fields and pay-range-order"]
+    BO["body.ts<br/>a body's sections, blocks, table rows and History lines: date, tag, prose<br/>(read-only mdast-util-from-markdown)"]
+    PS["prose.ts<br/>a section's quotes and sentences"]
+    FS["field-schemas.ts<br/>field schemas more than one kind uses, and the warning for a blank field"]
+    LO["load.ts<br/>load: read and check, never write"]
+    SA["save.ts<br/>save: the only write path"]
+    API["index.ts (public, exports only, names no kind)<br/>load · save · kindIds, and the types callers read"]
+  end
+
+  NB -- ".extend" --> JO
+  NB -- ".extend" --> CO
+  NB -- ".extend" --> CT
+  NB -- ".extend" --> PO
+  NB -- ".extend" --> FC
+  NB -- ".extend" --> IR
+  IR -. "satisfies" .-> NK
+  IR --> KL
+  NL -- "NoteLink" --> IR
+  FS --> IR
+  PL -- "noteId" --> IR
+  NB -- ".extend" --> CA
+  CA -. "satisfies" .-> NK
+  CA --> KL
+  NL -- "NoteLink" --> CA
+  PL -- "noteId" --> CA
+  JO -. "satisfies" .-> NK
+  CO -. "satisfies" .-> NK
+  CT -. "satisfies" .-> NK
+  PO -. "satisfies" .-> NK
+  FC -. "satisfies" .-> NK
+  JO --> KL
+  CO --> KL
+  CT --> KL
+  PO --> KL
+  FC --> KL
+  CO -- "part" --> JO
+  JO -- "part" --> PO
+  JO -- "part" --> IR
+  JO -- "part" --> CA
+  nk -- "schemaOf" --> KL
+  nk -- "schemaOf" --> SA
+  KL -- "kindIds" --> API
+  KL --> RU
+  KL --> SA
+  KL --> SR
+  NL -- "NoteLink" --> JO
+  NL -- "NoteLink" --> PO
+  NL -- "NoteLink" --> CT
+  FS --> JO
+  FS --> CO
+  FS --> CT
+  FS --> PO
+  NL --> SR
+  NL --> SA
+  NL --> PL
+  PL -- "noteId" --> JO
+  PL -- "noteId" --> PO
+  PA --> JO
+  PA --> PO
+  PL --> SA
+  PL --> SR
+  PL --> LO
+  BO --> RU
+  BO --> NC
+  BO --> SA
+  BO --> JO
+  BO -- "pipeRows" --> CA
+  BO --> NT
+  BO --> PS
+  PS --> CA
+  NT -- "sectionsOf" --> CA
+  NT --> SR
+  RU -- "checkFile" --> LO
+  RU -- "checkFile" --> SA
+  SR -- "checkInStore" --> LO
+  SR -- "checkInStore" --> SA
+  LO -- "load" --> SA
+  NC -- "readCandidate" --> RU
+  NC --> SA
+  NC -.-> NT
+  PR --> NC
+  PR --> RU
+  PR --> SR
+  PR --> LO
+  PR --> SA
+  NT --> RU
+  NT -.-> LO
+  NT -.-> SA
+  CH -.-> SA
+  LO --> API
+  SA --> API
+  LO -- "reads" --> file
+  SA -- "splices" --> file
+
+  cli["src/cli/<br/>check:note · new:note"] --> API
+  tests["tests"] --> API
+  hook["pre-commit hook"] -- "runs" --> tests
+  skill["/job-search Skill"] -.-> adapter["JSON CLI adapter, ifMatch<br/>(deferred: first Skill call)"]
+  adapter -.-> API

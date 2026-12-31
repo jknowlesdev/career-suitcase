@@ -1,0 +1,68 @@
+%% The full diagram of a Job opportunity's parts, with their fields and sections. Start from the small one: ../job-opportunity.md, "Parts".
+%% A line with a filled diamond: a part the Job opportunity owns. The part links up to it with its opportunity field, and exists only for it.
+%% A solid arrow: a Note that another one only names, such as a Company or a Contact, which is shared and outlives it.
+%% A dashed arrow: a link to or from something the code doesn't have yet, marked "not built yet".
+%% notes-module-types.mmd lists most of these fields too: change both.
+classDiagram
+  direction TB
+
+  class JobOpportunity {
+    <<root Note>>
+    stage, status, close_reason, fit
+    applied, last_contact: written by save, checked against History
+    company: Note link, a stand-in while the client is unnamed
+    role, source
+    recruiters, hiring_manager: Note links
+    pay_posted_min/_max, pay_ask_min/_max, pay_period
+    Fit, Messages, Remarks and History sections
+  }
+  class Company {
+    <<Note kind>>
+    name, website
+    Research and History sections
+  }
+  class JobPosting {
+    <<Note kind>>
+    opportunity: Note link
+    captured, title, listing_url, apply_url
+    date_posted, valid_through, posting_id
+    locations, work_mode, employment_type
+    pay_posted_min/_max, pay_period
+    eight optional sections and History
+  }
+  class InterviewRound {
+    <<Note kind>>
+    opportunity: Note link
+    category, status, date
+    interviewers: Note links
+    Prep, Debrief, Thank-you and History sections
+  }
+  class CareerAnswer {
+    <<Note kind, tailored>>
+    opportunity, question: Note links
+    status, limit_words, limit_chars
+    Asked, Answer, Citations and History sections
+  }
+  class Contact {
+    <<Note kind>>
+    name, title, agency
+    email, phone, linkedin_url
+    company: Note link, blank for an agency recruiter
+    Remarks and History sections
+  }
+  class CareerQuestion {
+    <<Note kind, not built yet>>
+  }
+  class InterviewGuide {
+    <<generated view, not built yet>>
+  }
+
+  JobOpportunity --> Company : company
+  JobOpportunity *-- JobPosting : opportunity
+  JobOpportunity *-- InterviewRound : opportunity
+  JobOpportunity *-- CareerAnswer : opportunity
+  JobOpportunity --> Contact : recruiters, hiring_manager
+  InterviewRound --> Contact : interviewers
+  Contact --> Company : company
+  CareerQuestion <.. CareerAnswer : question
+  InterviewGuide ..> JobOpportunity : built from its answers, Company, next round's Prep
