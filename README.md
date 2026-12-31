@@ -4,17 +4,17 @@ A public workspace and knowledge base for a software career: applying for jobs, 
 
 ```mermaid
 flowchart TB
-  F["<b>career-suitcase</b><br/>rules, Notes,<br/>checks<br/>(here now)"]
-  A["<b>Apply</b><br/>one role, from<br/>posting to sent<br/>(planned)"]
-  S["<b>Show</b><br/>an interactive<br/>portfolio<br/>(planned)"]
-  L["<b>Learn</b><br/>new tools and<br/>practices, used<br/>(ongoing)"]
-  C["<b>Carry forward</b><br/>a base for<br/>future projects<br/>(planned)"]
-  F -.-> A
-  F -.-> S
-  F --> L
-  F -.-> C
+  Foundation["<b>career-suitcase</b><br/>rules, Notes,<br/>checks<br/>(here now)"]
+  Apply["<b>Apply</b><br/>one role, from<br/>posting to sent<br/>(planned)"]
+  Show["<b>Show</b><br/>an interactive<br/>portfolio<br/>(planned)"]
+  Learn["<b>Learn</b><br/>new tools and<br/>practices, used<br/>(ongoing)"]
+  CarryForward["<b>Carry forward</b><br/>a base for<br/>future projects<br/>(planned)"]
+  Foundation -.-> Apply
+  Foundation -.-> Show
+  Foundation --> Learn
+  Foundation -.-> CarryForward
 
-  style F stroke-width:3px
+  style Foundation stroke-width:3px
 ```
 
 - [About](#about)
@@ -76,10 +76,10 @@ The rules, Notes and checks here today are the foundation for what comes next:
 
 ```mermaid
 flowchart LR
-  A["Rules"] --> S["<b>career-suitcase</b><br/>knowledge base"]
-  B["Checks"] --> S
-  C["Ways of<br/>working"] --> S
-  S --> P["Future<br/>projects"]
+  Rules["Rules"] --> KnowledgeBase["<b>career-suitcase</b><br/>knowledge base"]
+  Checks["Checks"] --> KnowledgeBase
+  WaysOfWorking["Ways of<br/>working"] --> KnowledgeBase
+  KnowledgeBase --> FutureProjects["Future<br/>projects"]
 ```
 
 The [architecture page](docs/architecture.md#4-ahead) links the tickets behind these plans.
