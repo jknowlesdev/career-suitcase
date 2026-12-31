@@ -21,7 +21,7 @@ flowchart TB
 - [What's here now](#whats-here-now)
   - [How it works](#how-it-works)
   - [How agents are guided](#how-agents-are-guided)
-  - [The thinking behind it](#the-thinking-behind-it)
+  - [How decisions are made](#how-decisions-are-made)
 - [What's ahead](#whats-ahead)
 - [Getting started](#getting-started)
 
@@ -59,7 +59,7 @@ Real job search data stays in the **private store**, outside this repo.
 - [Rules for agents (`AGENTS.md`)](AGENTS.md): where agents start. It covers how they work with the User, when they must stop and ask, and which doc to read for each task.
 - [Safety check for commands](.claude/hooks/guard-commands.sh): asks before an agent runs a risky command.
 
-### The thinking behind it
+### How decisions are made
 
 - [Decision records](docs/adr/): the choices made, and the options turned down.
 - [Coding standards](CODING_STANDARDS.md): the rules the code follows.
