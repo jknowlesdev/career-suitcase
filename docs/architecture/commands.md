@@ -1,4 +1,4 @@
-# What happens when a career-suitcase command runs?
+# How do the career-suitcase commands work?
 
 [Back to the overview](../architecture.md#3-creating-and-checking-notes)
 
