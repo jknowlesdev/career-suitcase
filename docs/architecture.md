@@ -6,9 +6,9 @@ The big picture of career-suitcase and what it works with: the private store, Gi
 
 ## Full diagrams
 
-- [Job opportunity parts](architecture/diagrams/job-opportunity-parts.mmd): the Notes that make up a Job opportunity, with their fields and links.
 - [Notes module files](architecture/diagrams/notes-module-files.mmd): the code files that read, check and write Notes, and how they connect.
 - [Notes module types](architecture/diagrams/notes-module-types.mmd): the main types in that code, with each Note kind's fields.
+- [Job opportunity parts](architecture/diagrams/job-opportunity-parts.mmd): the Notes that make up a Job opportunity, with their fields and links.
 
 ## 1. Outside career-suitcase
 
