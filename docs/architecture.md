@@ -61,10 +61,10 @@ flowchart TB
 | Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
 
-## 3. Creating and checking Notes
+<!-- Older links to #next, a heading this section once had, land here. GitHub follows name, not id. -->
+<a name="next"></a>
 
-<!-- Older links to #next, a heading this section once had, land here. -->
-<a id="next"></a>
+## 3. Creating and checking Notes
 
 Most Notes are about a Job opportunity: one role the User looked at, whether or not they applied. Each Note is its own file, and an arrow starts at the file that names the other one.
 
