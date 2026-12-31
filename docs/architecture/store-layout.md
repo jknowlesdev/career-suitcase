@@ -28,7 +28,7 @@ flowchart TB
 
 **Who picks the folder:** `new:note` does, using the rules in [`placement.ts`](../../src/notes/placement.ts). `check:note` reports a Note that's in the wrong folder.
 
-**See the real folders:** [`demo-store/job-search/`](../../demo-store/job-search/).
+**See the demo store's folders:** [`demo-store/job-search/`](../../demo-store/job-search/).
 
 ## File names
 

@@ -68,4 +68,34 @@ flowchart LR
 
 **The full shape:** every part a kind can have is listed in [`note-kind.ts`](../../src/notes/note-kind.ts).
 
-**See a real one:** [Demo Academy's Company Note](../../demo-store/job-search/companies/demo-academy/demo-academy.company.md).
+**See a fictional example:** [`demo-academy.company.md`](../../demo-store/job-search/companies/demo-academy/demo-academy.company.md).
+
+## From file to Note
+
+A file counts as a Note only once it passes its kind's rules. `checkFile`, in [`rules.ts`](../../src/notes/rules.ts), decides that for one file at a time.
+
+```mermaid
+flowchart TB
+  FILE["<b>One file</b><br/>demo-academy<br/>.company.md"]
+  READ{{"<b>1. Readable?</b><br/>the fields<br/>at the top"}}
+  KIND{{"<b>2. Known kind?</b><br/>the one schema<br/>names"}}
+  RULES{{"<b>3. Any error?</b><br/>shared rules,<br/>then the kind's"}}
+  NOTE["<b>A Note</b><br/>with warnings,<br/>if any"]
+  STOP["<b>Not a Note</b><br/>a list of<br/>Problems"]
+
+  FILE --> READ
+  READ -- "yes" --> KIND
+  READ -- "no" --> STOP
+  KIND -- "yes" --> RULES
+  KIND -- "no" --> STOP
+  RULES -- "no" --> NOTE
+  RULES -- "yes" --> STOP
+```
+
+1. **Readable?** The lines between the two `---` marks at the top must be fields, such as `name: Demo Academy, LLC`. [`note-candidate.ts`](../../src/notes/note-candidate.ts) reads them.
+2. **Known kind?** The `schema` field names the kind, such as `company/v1`. The file stops here if that field is missing or names no kind.
+3. **Any error?** The shared rules run first: the fields, the file name, the sections and the History. The [kind's own rules](#a-note-kind) run last. All of them run, so one check finds every Problem in the file.
+
+**Warnings:** a file with only warnings is still a Note.
+
+**After this:** the file is checked against the rest of the store, such as whether its links name Notes that exist. That is step 3 of [`check:note`](commands.md#checknote-check-the-notes-in-a-store). A file that fails there isn't a Note either.

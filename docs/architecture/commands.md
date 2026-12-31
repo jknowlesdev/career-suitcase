@@ -83,7 +83,7 @@ flowchart TB
 
 1. **Read:** [`check-note.ts`](../../src/cli/check-note.ts) calls [`load`](../../src/notes/load.ts), which reads every `.md` file in the store's `job-search/` folder, except its generated `views/`. It never changes a file.
 2. **Check alone:** [`rules.ts`](../../src/notes/rules.ts) finds each file's kind and checks its fields, sections and History.
-3. **Check together:** [`store-rules.ts`](../../src/notes/store-rules.ts) checks the files that passed against each other: every link names a real Note, every Note is in its folder, and no two share a name.
+3. **Check together:** [`store-rules.ts`](../../src/notes/store-rules.ts) checks the files that passed against each other: every link names a Note that exists, every Note is in its folder, and no two share a name.
 4. **Print:** each Problem is one line: the file, the rule and what's wrong.
 5. **Decide:** one error is enough to fail. A warning is worth a look, but doesn't fail the check.
 
