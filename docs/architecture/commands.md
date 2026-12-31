@@ -1,12 +1,14 @@
-# What happens when I run a command?
+# What happens when a career-suitcase command runs?
 
 [Back to the overview](../architecture.md#3-creating-and-checking-notes)
 
-## How the words you type are read
+career-suitcase has two commands for Notes: `new:note` creates one, and `check:note` checks the ones in a store. The User or an agent can run them.
+
+## How a command is read
 
 ```mermaid
 flowchart TB
-  TYPED["<b>You type</b><br/>new:note<br/>company acme<br/>--store ../mine"]
+  TYPED["<b>Command</b><br/>new:note<br/>company acme<br/>--store ../mine"]
   SPLIT["<b>1. Sort</b><br/>options from<br/>ordinary words"]
   KNOWN{{"<b>2. Known?</b><br/>--store<br/>or --help"}}
   FOLDER{{"<b>3. Real folder?</b><br/>the one --store<br/>names"}}
@@ -32,7 +34,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  TYPED["<b>You type</b><br/>new:note<br/>company acme"]
+  TYPED["<b>Command</b><br/>new:note<br/>company acme"]
   CHANGE["<b>1. Pack</b><br/>words become<br/>one request"]
   NAME{{"<b>2. Name</b><br/>kind and<br/>name valid?"}}
   BUILD["<b>3. Build</b><br/>fields, sections,<br/>folder, file name"]
@@ -49,7 +51,7 @@ flowchart TB
   CHECK -- "yes" --> STOP
 ```
 
-1. **Pack:** [`new-note.ts`](../../src/cli/new-note.ts) turns the words you typed into one request and hands it to [`save`](../../src/notes/save.ts).
+1. **Pack:** [`new-note.ts`](../../src/cli/new-note.ts) turns the command's words into one request and hands it to [`save`](../../src/notes/save.ts).
 2. **Name:** `save` stops here if the kind doesn't exist or the name isn't valid.
 3. **Build:** the kind, such as [`company.ts`](../../src/notes/kinds/company.ts), gives the starting fields and sections. [`placement.ts`](../../src/notes/placement.ts) works out the folder and file name.
 4. **Check:** the new file must pass the same checks as `check:note`, and no file may have its name already.
@@ -61,7 +63,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-  TYPED["<b>You type</b><br/>check:note"]
+  TYPED["<b>Command</b><br/>check:note"]
   READ["<b>1. Read</b><br/>every .md file<br/>in job-search/"]
   ALONE["<b>2. Alone</b><br/>each file against<br/>its kind's rules"]
   TOGETHER["<b>3. Together</b><br/>links, folders,<br/>repeated names"]

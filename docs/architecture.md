@@ -50,13 +50,13 @@ flowchart TB
   G -- "typecheck, test" --> SRC
   SRC -- "creates, checks Notes" --> DS
 
-  click SRC href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture.md#3-creating-and-checking-notes" "Go to section 3" _top
+  click SRC href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture.md#3-creating-and-checking-notes" "Creating and checking Notes" _top
 ```
 
 | Part | Owns | Home doc |
 |---|---|---|
 | Steering Engine | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/), [Skills](../.agents/skills/) |
-| `src/` | creating and checking Notes | section 3 below |
+| `src/` | creating and checking Notes | [Creating and checking Notes](#3-creating-and-checking-notes) |
 | `demo-store/` | demo Notes for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
 | Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
@@ -78,10 +78,10 @@ flowchart TB
   LS -- "run" --> CHECKS
   CHECKS -- "use the rules of" --> KINDS
 
-  click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when I run a command?" _top
+  click CMD href "https://github.com/jknowlesdev/career-suitcase/blob/main/docs/architecture/commands.md" "What happens when a career-suitcase command runs?" _top
 ```
 
-**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names) · [What happens when I run a command?](architecture/commands.md) · [the words you type](architecture/commands.md#how-the-words-you-type-are-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store)
+**More details:** [What is a Job opportunity?](architecture/job-opportunity.md) · [stages of a Job opportunity](architecture/job-opportunity.md#stages) · [Where does each Note live?](architecture/store-layout.md) · [how files are named](architecture/store-layout.md#file-names) · [What happens when a career-suitcase command runs?](architecture/commands.md) · [how a command is read](architecture/commands.md#how-a-command-is-read) · [`new:note`](architecture/commands.md#newnote-create-a-note) · [`check:note`](architecture/commands.md#checknote-check-the-notes-in-a-store) · [How does the Notes module work?](architecture/notes-module.md)
 
 ### Module map
 
