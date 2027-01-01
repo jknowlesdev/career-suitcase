@@ -119,8 +119,8 @@ check_perl() {
 
 while IFS= read -r part; do
   read -ra words <<< "$part"
-  # skip leading VAR=value assignments and wrappers
-  while [ ${#words[@]} -gt 0 ] && [[ "${words[0]}" =~ ^[A-Za-z_][A-Za-z0-9_]*=|^(env|command|time|nohup)$ ]]; do
+  # skip leading VAR=value assignments, wrappers and shell keywords
+  while [ ${#words[@]} -gt 0 ] && [[ "${words[0]}" =~ ^[A-Za-z_][A-Za-z0-9_]*=|^(env|command|time|nohup|if|then|elif|else|while|until|do|!|\{)$ ]]; do
     words=("${words[@]:1}")
   done
   [ ${#words[@]} -eq 0 ] && continue
