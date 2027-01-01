@@ -165,7 +165,7 @@ A credential that grants access to something: a password, API key, token, or `.e
 _Avoid_: sensitive, private data
 
 **Sensitive material**:
-Job search details, **Employer material**, finances, and personal details. Agents may read it locally when the task needs it, but it never enters career-suitcase. It differs from a **Secret** by its risk: leaking it exposes the **User**'s private life, but grants no access.
+Job search details, **Employer material**, finances, and personal details. Personal details are facts about the **User**'s private life, such as their health, family or home address; what they are learning, and their decisions and preferences about the work, are not. Agents may read it locally when the task needs it, but it never enters career-suitcase. It differs from a **Secret** by its risk: leaking it exposes the **User**'s private life, but grants no access.
 _Avoid_: secrets, private data
 
 **Exposure**:

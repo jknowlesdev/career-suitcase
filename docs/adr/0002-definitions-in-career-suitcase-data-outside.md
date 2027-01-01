@@ -5,7 +5,7 @@ The **User**'s private data (the **Fact bank**, private **Impact log** entries, 
 ## Considered Options
 
 - **Everything private, definitions included.** Rejected: the schemas and checker are the reusable, showable part, and they hold no Sensitive material.
-- **Split the data itself by Exposure (public claims here, the rest private).** Rejected for the Fact bank: one source of truth across two Exposures invites drift, and its cautions and interview defenses are Sensitive. Only **Impact log** entries about public work, citing public evidence, live here.
+- **Split the data itself by Exposure (public claims here, the rest private).** Rejected for the Fact bank: one source of truth across two Exposures invites drift, and its cautions and interview defenses are Sensitive. Only **Impact log** entries about public work, citing public evidence, live here. Reopened 2027-01-01 in [Cutover phase "Exposure": where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43): the banks are built in the private store with their public-safe parts kept apart, and the User decides whether to publish those once the first batch of facts is approved, in [Cutover phase "Banks": the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116).
 - **A database for the private data.** Rejected for now: text gives readable diffs, Obsidian editing and plain-file agent access, and works with any encryption; a database may later become an index built from the text, never the source of truth.
 
 ## Consequences

@@ -155,9 +155,9 @@ A skeleton, not a plan: each line points to the ticket that owns it. Redrawn whe
 
 | Part | Ticket | State |
 |---|---|---|
-| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover phase "Banks": the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after phases "Convert" and "Workflow" |
-| The private store's pre-commit check | [Cutover phase "Hooks": port, then retire, the private store's git hooks (#123)](https://github.com/jknowlesdev/career-suitcase/issues/123) | ticketed |
-| What is public about the User | [Cutover phase "Exposure": where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | being grilled |
+| The banks: Fact bank and Impact log, feeding answers, cover letters and resume variants; Career questions, stories and answers | [Cutover phase "Banks": the banks (#116)](https://github.com/jknowlesdev/career-suitcase/issues/116) | charted as a map after phase "Audit" |
+| The private store's pre-commit check | [Port, then retire, the private store's git hooks (#123)](https://github.com/jknowlesdev/career-suitcase/issues/123) | ticketed, after the Cutover |
+| What is public about the User | [Cutover phase "Exposure": where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | decided: **Public by default** in `AGENTS.md` |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
 | Guards for the public repo | [Stopgap pre-push check for Sensitive material until the guard is built (#21)](https://github.com/jknowlesdev/career-suitcase/issues/21) | ticketed |
 | Code conventions and tooling | [Conventions for career-suitcase's code: what they are, what enforces them, what code review checks (#64)](https://github.com/jknowlesdev/career-suitcase/issues/64) | needs triage |
