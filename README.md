@@ -27,7 +27,7 @@ flowchart TB
 
 ## About
 
-The idea for **career-suitcase** started with something I needed: a better way to run my job search, with AI agents helping. It's also how I keep up with AI and keep my skills sharp, by using them on something real.
+The idea for **career-suitcase** started with something I needed: a better way to run my job search, with AI agents helping. It's also how I stay current with AI and keep my skills sharp, by using them on something real.
 
 Automated checks catch mistakes in my job search [**Notes**](GLOSSARY.md#notes) early, such as a missing date or a broken link. AI agents follow written rules that I define and review. Planned next: agents that help with applications, and an interactive portfolio. The code and decisions are public, so others can see how I work and borrow what's useful.
 
