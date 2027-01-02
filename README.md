@@ -58,6 +58,7 @@ Real job search data stays in the **private store**, outside this repo.
 
 - [Rules for agents (`AGENTS.md`)](AGENTS.md): where agents start. It covers how they work with the User, when they must stop and ask, and which doc to read for each task.
 - [Safety check for commands](.claude/hooks/guard-commands.sh): asks before an agent runs a risky command.
+- [Safety check for pushes](.githooks/pre-push): stops a push that holds a private name or detail from a list kept outside this repo. [git-secrets](https://github.com/awslabs/git-secrets) does the matching.
 
 ### How decisions are made
 

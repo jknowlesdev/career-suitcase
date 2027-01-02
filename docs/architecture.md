@@ -64,7 +64,7 @@ flowchart TB
 | Steering Engine | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/), [Skills](../.agents/skills/) |
 | `src/` | creating and checking Notes | [Creating and checking Notes](#3-creating-and-checking-notes) |
 | `demo-store/` | demo Notes for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
-| Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
+| Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands; stopping a push that holds a denied term | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.githooks/pre-push`](../.githooks/pre-push), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
 
 <!-- Older links to #next, a heading this section once had, land here. Above the heading, so it stays in view. -->
@@ -159,6 +159,6 @@ A skeleton, not a plan: each line points to the ticket that owns it. Redrawn whe
 | The private store's pre-commit check | [Port, then retire, the private store's git hooks (#123)](https://github.com/jknowlesdev/career-suitcase/issues/123) | ticketed, after the Cutover |
 | What is public about the User | [Cutover phase "Exposure": where does a new file go, public in career-suitcase by default or private only for Sensitive material? (#43)](https://github.com/jknowlesdev/career-suitcase/issues/43) | decided: **Public by default** in `AGENTS.md` |
 | The job search workflow on demo data | [/job-search happy path on the Demo Academy posting (#59)](https://github.com/jknowlesdev/career-suitcase/issues/59) | ticketed |
-| Guards for the public repo | [Stopgap pre-push check for Sensitive material until the guard is built (#21)](https://github.com/jknowlesdev/career-suitcase/issues/21) | ticketed |
+| The full guard for the public repo | [Later, after the Cutover: Steering Engine and initiatives (#67)](https://github.com/jknowlesdev/career-suitcase/issues/67) | decided, no ticket of its own yet; [`.githooks/pre-push`](../.githooks/pre-push) stands in |
 | Code conventions and tooling | [Conventions for career-suitcase's code: what they are, what enforces them, what code review checks (#64)](https://github.com/jknowlesdev/career-suitcase/issues/64) | needs triage |
 | Showcase and initiatives | [Portfolio initiative: what should the portfolio demonstrate? (#16)](https://github.com/jknowlesdev/career-suitcase/issues/16), [Explorer initiative: how should the User explore and show knowledge across workspaces? (#19)](https://github.com/jknowlesdev/career-suitcase/issues/19) | fog |
