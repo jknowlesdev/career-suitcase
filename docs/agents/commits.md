@@ -2,7 +2,7 @@
 
 ## Every commit
 
-Group related small changes into one commit; split what the User might keep apart. Before every commit, a squash merge's included, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command.
+Group related small changes into one commit; split what the User might keep apart. Before every commit, a squash merge's included, list the files and show the changed lines and the message (for a long diff, what changed per file and the lines that change meaning); run the commit as its own plain command. Pass the message with `-m`, once per paragraph, so the dialog shows it.
 
 **Session switch.** The guard hook shows a dialog for each of the main session's commits. When the User says "commits OK this session", and only then, run `touch .scratch/commits-ok-$CLAUDE_CODE_SESSION_ID` in the main checkout: the dialog stays off for commits off `main` until the session ends or `/clear` gives it a new id. The message still goes in the conversation first. A subagent's commits off `main` never show the dialog.
 
