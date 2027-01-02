@@ -1,0 +1,65 @@
+#!/bin/sh
+# Stops a push that would publish a term from the private store's denied-terms
+# list, or a *.local.* file. git-secrets (brew install git-secrets) does the
+# matching; this hook hands it each outgoing commit's message, file names and
+# added lines, and the branch and tag names. It prints each line that holds a
+# term: never copy one into a ticket, a PR or a commit message.
+# Installed by `pnpm install`: the `prepare` script points core.hooksPath here.
+# Known gaps: `git push --no-verify`; edits made only in a merge of three or
+# more branches; a term split across lines; an accented capital (É for é).
+# Tests: .githooks/pre-push.test.sh (run it after any change here).
+
+fail() { echo "Push blocked: $1" >&2; exit 1; }
+
+# The list, one term per line, as git-secrets patterns: comments and blank lines
+# dropped, regex characters escaped, a space also matching a hyphen.
+store=$(git config --get career-suitcase.privateStore) ||
+  fail "career-suitcase.privateStore is not set; name the private store's folder, or none (git config --global)"
+if [ "$store" = none ]; then
+  patterns=
+else
+  list="$store/guards/denied-terms.txt"
+  [ -r "$list" ] || fail "can't read $list"
+  grep -q '^[[:space:]]*re:' "$list" && fail "$list has a re: line, which this hook can't check; list plain terms"
+  patterns=$(LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' \
+    -e 's/[].[|$(){}?+*^\\]/\\&/g' -e 's/[[:space:]]\{1,\}/[[:space:]-]+/g' "$list" | LC_ALL=C tr '[:upper:]_' '[:lower:] ')
+  [ -n "$patterns" ] || fail "$list lists no terms"
+  command -v git-secrets >/dev/null || fail "git-secrets is not installed (brew install git-secrets)"
+fi
+
+# True when the text holds no denied term. Matching is in lower case, with each
+# underscore read as a space, since git-secrets counts one as part of a word.
+# Otherwise it prints each line that holds one.
+is_clean() {
+  [ -z "$patterns" ] && return
+  found=$(printf '%s\n' "$1" | LC_ALL=C tr '[:upper:]_' '[:lower:] ' |
+    git -c secrets.patterns="$patterns" secrets --scan - 2>&1) && return
+  printf '%s\n' "$found" | sed -n 's/^(standard input):[0-9]*://p' >&2
+  return 1
+}
+
+# Shows one commit, a merge's own edits included.
+show() {
+  git -c core.quotePath=false show --format= --no-color --no-renames --diff-merges=remerge "$@"
+}
+
+while read -r _ tip ref _; do
+  case $tip in *[!0]*) ;; *) continue ;; esac # all zeros: a deletion, which publishes nothing
+  is_clean "$ref" || fail "a branch or tag name holds a denied term"
+
+  # every commit the remote lacks: one that a later commit undoes is still published
+  commits=$(git rev-list "$tip" --not --remotes="$1") || fail "can't list the outgoing commits"
+  for commit in $commits; do
+    message=$(git show --no-patch --format=%B "$commit") &&
+      files=$(show --name-only --diff-filter=d "$commit") &&
+      patch=$(show --patch --unified=0 --text --no-ext-diff --no-textconv "$commit") ||
+      fail "can't read commit $commit"
+    added=$(printf '%s\n' "$patch" | LC_ALL=C grep -a '^+')
+
+    short=$(git rev-parse --short "$commit")
+    case $files in *.local.*) fail "commit $short holds a *.local.* file" ;; esac
+    is_clean "$message
+$files
+$added" || fail "commit $short holds a denied term"
+  done
+done

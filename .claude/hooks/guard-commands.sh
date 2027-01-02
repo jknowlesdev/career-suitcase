@@ -10,6 +10,12 @@
 # Each part of a chained command (&&, ||, ;, |, newline) is checked on its own,
 # and options before the subcommand (git -C <path>, gh -R <repo>) are skipped.
 # Tests: .claude/hooks/guard-commands.test.sh (run it after any change here).
+#
+# Known gaps, and who owns each:
+#   bash -c "...", scripts and $(...) go unseen: the full guard (#8)
+#   a quoted && or ; still splits the command, so text inside quotes can be
+#     read as a command; that errs toward asking: the full guard (#8)
+#   what a push holds is not checked here: .githooks/pre-push (#21)
 
 INPUT=$(cat)
 COMMAND=$(jq -r '.tool_input.command // empty' <<< "$INPUT")
