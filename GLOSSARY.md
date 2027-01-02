@@ -21,7 +21,7 @@ The rules, **Skills**, and decisions that steer how agents work with the **User*
 _Avoid_: Engine (as the default name), harness, setup, rules (one part of it), playbook, foundation, framework, hub, home repo, workbench, dotfiles
 
 **Private store**:
-Wherever the **User**'s private **Notes** and **Plain files** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the blocked terms.
+Wherever the **User**'s private **Notes** and **Plain files** live, such as the **Fact bank** and private **Impact log** entries, whatever form it takes. When career-suitcase works with it, its **Notes** follow definitions kept there. There is one private store; career-suitcase finds it through one setting on each machine, and it also holds the **User**'s private lists that guard against leaks, such as the denied terms.
 _Avoid_: private repo, data store, database, record store, note store (it holds more than **Notes**), "store" alone in UI code (see **Store**), Vault, notes Vault (retired: career-suitcase names the store, not the folder or project that fills it), user config, Suitcase folder (retired: the private store holds those lists)
 
 **Demo store**:

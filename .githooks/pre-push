@@ -5,14 +5,34 @@
 # added lines, and the branch and tag names. It prints each line that holds a
 # term: never copy one into a ticket, a PR or a commit message.
 # Installed by `pnpm install`: the `prepare` script points core.hooksPath here.
-# Known gaps: `git push --no-verify`; edits made only in a merge of three or
-# more branches; a term split across lines; an accented capital (É for é).
+# Known gaps, which go through unseen:
+#   a push from a branch that doesn't have this file yet, or with --no-verify
+#   an annotated tag's message, and the commit author's name
+#   edits made only in a merge of three or more branches
+#   text inside a compressed file, such as a .zip (likely PDF and Word files too)
+#   a term split across lines, run together (demoacademy.com), or with an accent
+#     as a capital (É for é) or typed as a separate character
+#   a commit the remote no longer has, until `git fetch --prune`
 # Tests: .githooks/pre-push.test.sh (run it after any change here).
 
 fail() { echo "Push blocked: $1" >&2; exit 1; }
 
+# scan the commits that are pushed, not what `git replace` shows in their place
+export GIT_NO_REPLACE_OBJECTS=1
+mark=$(printf '\357\273\277')   # byte order mark
+curly=$(printf '\342\200\231')  # curly apostrophe
+nbsp=$(printf '\302\240')       # no-break space
+
+# Spells the list and the pushed text the same way, so they can match: lower
+# case, straight apostrophes, and a space for each hyphen, underscore, no-break
+# space, %20 and escaped line break or tab.
+normalize() {
+  LC_ALL=C sed -e "s/$curly/'/g" -e "s/$nbsp/ /g" -e 's/%20/ /g' -e 's/\\[nrt]/ /g' |
+    LC_ALL=C tr '[:upper:]_-' '[:lower:]  '
+}
+
 # The list, one term per line, as git-secrets patterns: comments and blank lines
-# dropped, regex characters escaped, a space also matching a hyphen.
+# dropped, regex characters escaped.
 store=$(git config --get career-suitcase.privateStore) ||
   fail "career-suitcase.privateStore is not set; name the private store's folder, or none (git config --global)"
 if [ "$store" = none ]; then
@@ -20,27 +40,37 @@ if [ "$store" = none ]; then
 else
   list="$store/guards/denied-terms.txt"
   [ -r "$list" ] || fail "can't read $list"
-  grep -q '^[[:space:]]*re:' "$list" && fail "$list has a re: line, which this hook can't check; list plain terms"
-  patterns=$(LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' \
-    -e 's/[].[|$(){}?+*^\\]/\\&/g' -e 's/[[:space:]]\{1,\}/[[:space:]-]+/g' "$list" | LC_ALL=C tr '[:upper:]_' '[:lower:] ')
-  [ -n "$patterns" ] || fail "$list lists no terms"
+  terms=$(LC_ALL=C sed "1s/^$mark//" "$list" | normalize |
+    LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d')
+  [ -n "$terms" ] || fail "$list lists no terms"
+  printf '%s\n' "$terms" | grep -q '^re:' && fail "$list has a re: line, which this hook can't check; list plain terms"
+  printf '%s\n' "$terms" | grep -q '[[:space:]]#' && fail "$list has a comment after a term; put it on its own line"
+  patterns=$(printf '%s\n' "$terms" |
+    LC_ALL=C sed -e 's/[].[|$(){}?+*^\\]/\\&/g' -e 's/[[:space:]]\{1,\}/[[:space:]]+/g')
   command -v git-secrets >/dev/null || fail "git-secrets is not installed (brew install git-secrets)"
 fi
 
-# True when the text holds no denied term. Matching is in lower case, with each
-# underscore read as a space, since git-secrets counts one as part of a word.
-# Otherwise it prints each line that holds one.
+# True when the text holds no denied term. Otherwise it prints each line that
+# holds one, as normalized.
 is_clean() {
   [ -z "$patterns" ] && return
-  found=$(printf '%s\n' "$1" | LC_ALL=C tr '[:upper:]_' '[:lower:] ' |
-    git -c secrets.patterns="$patterns" secrets --scan - 2>&1) && return
-  printf '%s\n' "$found" | sed -n 's/^(standard input):[0-9]*://p' >&2
+  found=$(printf '%s\n' "$1" | normalize | git_secrets --scan - 2>&1) && return
+  lines=$(printf '%s\n' "$found" | sed -n 's/^(standard input):[0-9]*://p')
+  [ -n "$lines" ] || fail "git-secrets failed: $found"
+  printf '%s\n' "$lines" >&2
   return 1
 }
 
+# Runs git-secrets outside the repo and without the User's git config, either of
+# which could allow a term (.gitallowed, secrets.allowed).
+git_secrets() (
+  unset $(git rev-parse --local-env-vars)
+  cd / && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c secrets.patterns="$patterns" secrets "$@"
+)
+
 # Shows one commit, a merge's own edits included.
 show() {
-  git -c core.quotePath=false show --format= --no-color --no-renames --diff-merges=remerge "$@"
+  git -c core.quotePath=false -c log.showRoot=true show --format= --no-color --no-renames --diff-merges=remerge "$@"
 }
 
 while read -r _ tip ref _; do

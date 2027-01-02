@@ -79,6 +79,21 @@ test_push pass  'takes no term from a comment'   'deny "# People\n\n  Ann  \n"; 
 test_push block 'a *.local.* file'               'deny "Zephyr\n"; add a/settings.local.json "{}\n"; push main' '.local.'
 test_push block 'a *.local.* file, with no private store' 'git config --global career-suitcase.privateStore none; add notes.local.md "x\n"; push main' '.local.'
 
+# spellings of one term
+test_push block 'a term after %20 in a link'     'deny "Zephyr\n"; add n.md "[x](notes/Lunch%%20Zephyr.md)\n"; push main' '+[x]'
+test_push block 'a term after an escaped line break' 'deny "Zephyr\n"; add n.ts "\"hi\\\\nZephyr\"\n"; push main' '+"hi'
+test_push block 'a curly apostrophe for a straight one' 'deny "O'"'"'Zephyr\n"; add n.md "I met O\342\200\231Zephyr\n"; push main' '+i met'
+test_push block 'a no-break space in a two-word term' 'deny "Zephyr Robotics\n"; add n.md "At Zephyr\302\240Robotics\n"; push main' '+at'
+test_push block 'a space for the hyphen in the list' 'deny "Zephyr-Robotics\n"; add n.md "At Zephyr Robotics\n"; push main' '+at'
+test_push block 'a list with a byte order mark'  'deny "\357\273\277Zephyr\n"; add n.md "I met Zephyr\n"; push main' '+i met'
+test_push block 'a list line with a comment after the term' 'deny "Ann\nZephyr  # a person\n"; add n.md "x\n"; push main' 'own line'
+
+# settings that would hide a term
+test_push block 'allowed by a .gitallowed file'  'deny "Zephyr\n"; add .gitallowed "met\n"; add n.md "I met Zephyr\n"; push main' '+i met'
+test_push block 'allowed by the git config'      'deny "Zephyr\n"; git config --global secrets.allowed "(oops"; add n.md "I met Zephyr\n"; push main' '+i met'
+test_push block 'in a first commit git is set to hide' 'deny "Zephyr\n"; git config --global log.showRoot false; add n.md "I met Zephyr\n"; push main' '+i met'
+test_push block 'in a commit git replace covers' 'deny "Zephyr\n"; add n.md "x\n"; add n.md "I met Zephyr\n"; git replace HEAD HEAD~1; push main' '+i met'
+
 # git-secrets itself
 test_push block 'git-secrets not installed'      'deny "Zephyr\n"; add n.md "x\n"; PATH=/usr/bin:/bin push main' 'git-secrets'
 

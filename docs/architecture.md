@@ -64,7 +64,7 @@ flowchart TB
 | Steering Engine | how agents work with the User | [`AGENTS.md`](../AGENTS.md), [`docs/agents/`](agents/), [Skills](../.agents/skills/) |
 | `src/` | creating and checking Notes | [Creating and checking Notes](#3-creating-and-checking-notes) |
 | `demo-store/` | demo Notes for tests and the showcase | [`demo-store/README.md`](../demo-store/README.md) |
-| Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands; stopping a push that holds a listed private term | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.githooks/pre-push`](../.githooks/pre-push), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
+| Guardrails | stopping a failing typecheck or test before it reaches `main`; asking before risky agent commands; stopping a push that holds a denied term | [`.githooks/pre-commit`](../.githooks/pre-commit), [`.githooks/pre-push`](../.githooks/pre-push), [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), [`.claude/hooks/guard-commands.sh`](../.claude/hooks/guard-commands.sh) |
 | Domain docs | words, decisions, code rules, lenses | [`GLOSSARY.md`](../GLOSSARY.md), [`docs/adr/`](adr/), [`CODING_STANDARDS.md`](../CODING_STANDARDS.md), [`docs/influences.md`](influences.md) |
 
 <!-- Older links to #next, a heading this section once had, land here. Above the heading, so it stays in view. -->

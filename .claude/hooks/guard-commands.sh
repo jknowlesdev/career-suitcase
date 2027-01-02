@@ -14,7 +14,7 @@
 # Known gaps, and who owns each:
 #   bash -c "...", scripts and $(...) go unseen: the full guard (#8)
 #   a quoted && or ; still splits the command, so text inside quotes can be
-#     read as a command; that errs toward asking: the full guard (#8)
+#     read as a command; that errs toward asking or blocking: the full guard (#8)
 #   what a push holds is not checked here: .githooks/pre-push (#21)
 
 INPUT=$(cat)
