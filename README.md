@@ -1,6 +1,6 @@
 # career-suitcase
 
-A public workspace and knowledge base for a software career: applying for jobs, showing work and learning, with help from AI agents.
+Public workspace for managing, showcasing and advancing my career in agentic software engineering.
 
 ```mermaid
 flowchart TB
